@@ -170,8 +170,8 @@ $('#exportKey').onclick = async () => {
 async function loadWasm() {
   if (wasm) return wasm;
   if (!wasmPromise) wasmPromise = (async () => {
-    const url = new URL('./pkg/pocketpet_wasm.js?build=ios-audio-v5', import.meta.url);
-    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=ios-audio-v5', import.meta.url);
+    const url = new URL('./pkg/pocketpet_wasm.js?build=pix-rtc-v8', import.meta.url);
+    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=pix-rtc-v8', import.meta.url);
     const { default: initialize } = await import(url); await initialize({ module_or_path: wasmUrl }); return import(url);
   })();
   wasm = await wasmPromise; return wasm;
