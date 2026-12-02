@@ -76,6 +76,7 @@ function updateStatus(text, isRunning = false) {
 }
 function stop() {
   running = false; cancelAnimationFrame(raf); clearInterval(autoSave);
+  releaseAllButtons();
   stopParadiseVoices();
   stopLegacyToneForParadise();
   if (core && activeRom) saveState(false).catch(() => {});
@@ -219,6 +220,7 @@ $('#launch').onclick = async () => {
     setLoading('Booting firmware', `${MODELS[model].title} · initializing display, input and real-time clock`, 0.82);
     if (core) stop();
     core = new wasm.BrowserCore(); core.load(MODELS[model].id, bytes, key || 0, key !== null);
+    if (buttonMask) core.input(buttonMask, 0);
     $('#screen').width = core.width(); $('#screen').height = core.height(); frameImage = null;
     if (model === 'paradise') core.set_rom_name(launchRom.name);
     const saved = await getSave(activeRom);
@@ -248,34 +250,65 @@ function loop(now) {
   } catch (error) { stop(); updateStatus('CORE STOPPED'); toast(error.message || String(error)); }
 }
 
-function button(which, down) {
-  if (which === 'wheel') { if (down && core) core.input(buttonMask, 1); return; }
-  const bit = { a: 1, b: 2, c: 4 }[which]; buttonMask = down ? buttonMask | bit : buttonMask & ~bit;
+const heldButtons = { a: new Set(), b: new Set(), c: new Set() };
+const pointerButtons = new Map();
+function syncButtons() {
+  const next = (heldButtons.a.size ? 1 : 0) | (heldButtons.b.size ? 2 : 0) | (heldButtons.c.size ? 4 : 0);
+  if (next === buttonMask) return;
+  buttonMask = next;
   if (core) core.input(buttonMask, 0);
+  document.querySelectorAll('.controls [data-key]').forEach((element) => {
+    if (element.dataset.key !== 'wheel') element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
+  });
+}
+function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
+function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
+function releaseAllButtons() {
+  pointerButtons.clear();
+  Object.values(heldButtons).forEach((sources) => sources.clear());
+  syncButtons();
 }
 document.querySelectorAll('[data-key]').forEach((element) => {
   const key = element.dataset.key;
-  const down = (event) => {
-    event.preventDefault(); void resumeAudio();
-    if (key === 'wheel') { if (core) core.input(buttonMask, event.clientX < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
-    if (event.pointerId !== undefined && element.setPointerCapture) element.setPointerCapture(event.pointerId);
-    button(key, true);
+  const press = (id, x) => {
+    void resumeAudio();
+    if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
+    pointerButtons.set(id, key); holdButton(key, id);
   };
-  const up = (event) => { event.preventDefault?.(); if (key !== 'wheel') button(key, false); };
-  element.addEventListener('pointerdown', down, { passive: false });
-  element.addEventListener('pointerup', up, { passive: false });
-  element.addEventListener('pointercancel', up, { passive: false });
+  const release = (id) => {
+    const pressed = pointerButtons.get(id);
+    if (pressed) { pointerButtons.delete(id); releaseButton(pressed, id); }
+  };
+  element.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    const id = `pointer:${event.pointerId}`;
+    if (element.setPointerCapture) element.setPointerCapture(event.pointerId);
+    press(id, event.clientX);
+  }, { passive: false });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    element.addEventListener(name, (event) => { event.preventDefault(); release(`pointer:${event.pointerId}`); }, { passive: false });
+  }
   if (!('PointerEvent' in window)) {
-    element.addEventListener('touchstart', down, { passive: false });
-    element.addEventListener('touchend', up, { passive: false });
-    element.addEventListener('touchcancel', up, { passive: false });
+    element.addEventListener('touchstart', (event) => {
+      event.preventDefault();
+      for (const touch of event.changedTouches) press(`touch:${touch.identifier}`, touch.clientX);
+    }, { passive: false });
+    for (const name of ['touchend', 'touchcancel']) {
+      element.addEventListener(name, (event) => {
+        event.preventDefault();
+        for (const touch of event.changedTouches) release(`touch:${touch.identifier}`);
+      }, { passive: false });
+    }
+    element.addEventListener('mousedown', (event) => { event.preventDefault(); press('mouse', event.clientX); });
+    window.addEventListener('mouseup', () => release('mouse'));
   }
 });
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return; const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'wheel', ArrowDown: 'wheel' }[event.key];
-  if (!key) return; event.preventDefault(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else button(key, true);
+  if (!key) return; event.preventDefault(); void resumeAudio(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else holdButton(key, `keyboard:${key}`);
 });
-window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) button(key, false); });
+window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
+window.addEventListener('blur', releaseAllButtons);
 $('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { running = false; cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = () => { stop(); if (activeRom) $('#launch').click(); };
