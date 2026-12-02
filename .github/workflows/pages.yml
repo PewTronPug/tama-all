@@ -1,4 +1,4 @@
-name: Publish PocketPet web build
+name: Publish Tama All web build
 on:
   push:
     branches: [main]
