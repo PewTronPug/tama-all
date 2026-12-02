@@ -169,8 +169,8 @@ $('#exportKey').onclick = async () => {
 async function loadWasm() {
   if (wasm) return wasm;
   if (!wasmPromise) wasmPromise = (async () => {
-    const url = new URL('./pkg/pocketpet_wasm.js?build=pix-ppu-timers-v4', import.meta.url);
-    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=pix-ppu-timers-v4', import.meta.url);
+    const url = new URL('./pkg/pocketpet_wasm.js?build=ios-audio-v5', import.meta.url);
+    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=ios-audio-v5', import.meta.url);
     const { default: initialize } = await import(url); await initialize({ module_or_path: wasmUrl }); return import(url);
   })();
   wasm = await wasmPromise; return wasm;
@@ -195,6 +195,7 @@ async function recoverParadiseKey(bytes, rom) {
   return parseInt(hexKey, 16);
 }
 $('#launch').onclick = async () => {
+  void resumeAudio();
   try {
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
@@ -275,7 +276,7 @@ window.addEventListener('keydown', (event) => {
   if (!key) return; event.preventDefault(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else button(key, true);
 });
 window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) button(key, false); });
-$('#play').onclick = () => { if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
+$('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { running = false; cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = () => { stop(); if (activeRom) $('#launch').click(); };
 $('#fullscreen').onclick = () => $('#shell').requestFullscreen?.();
@@ -321,7 +322,24 @@ $('#clearLibrary').onclick = async () => {
 async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; }
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioMonitorGain = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
 async function resumeAudio() {
-  try { audioContext ??= new AudioContext(); audioGain ??= audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; audioGain.connect(audioContext.destination); audioAnalyser ??= audioContext.createAnalyser(); audioAnalyser.fftSize = 256; if (!audioAnalyserConnected) { audioMonitorGain = audioContext.createGain(); audioMonitorGain.gain.value = 0; audioGain.connect(audioAnalyser); audioAnalyser.connect(audioMonitorGain).connect(audioContext.destination); audioAnalyserConnected = true; } if (audioContext.state === 'suspended') await audioContext.resume(); updateAudioStatus(); return audioContext.state === 'running'; }
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
+    const newlyCreated = !audioContext;
+    audioContext ??= new AudioContextClass();
+    if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; audioGain.connect(audioContext.destination); }
+    if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
+    if (!audioAnalyserConnected) { audioMonitorGain = audioContext.createGain(); audioMonitorGain.gain.value = 0; audioGain.connect(audioAnalyser); audioAnalyser.connect(audioMonitorGain).connect(audioContext.destination); audioAnalyserConnected = true; }
+    if (newlyCreated) {
+      const unlock = audioContext.createBufferSource();
+      unlock.buffer = audioContext.createBuffer(1, 1, audioContext.sampleRate);
+      unlock.connect(audioContext.destination);
+      unlock.onended = () => unlock.disconnect();
+      unlock.start(0);
+    }
+    if (audioContext.state !== 'running') await audioContext.resume();
+    updateAudioStatus(); return audioContext.state === 'running';
+  }
   catch (e) { console.warn('Web Audio unavailable', e); return false; }
 }
 let audioOscillator=null,audioOscGain=null,audioFilter=null,audioPeak=null,lastToneHz=0;
@@ -435,6 +453,8 @@ function updateAudioStatus() {
 }
 document.addEventListener('pointerdown', () => { void resumeAudio(); });
 document.addEventListener('touchstart', () => { void resumeAudio(); }, { passive: true });
+document.addEventListener('pointerup', () => { if (audioContext?.state !== 'running') void resumeAudio(); });
+document.addEventListener('touchend', () => { if (audioContext?.state !== 'running') void resumeAudio(); }, { passive: true });
 $('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
 $('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
