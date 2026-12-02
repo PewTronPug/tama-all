@@ -17,8 +17,8 @@ const MODELS = {
   tamago: { id: 11, title: 'TamaTown Tama-Go', badge: 'T7 · 640 KB', desc: 'Tama-Go monochrome firmware and EEPROM' },
   friends: { id: 12, title: 'Tamagotchi Friends', badge: 'T7 · 768 KB', desc: 'Friends monochrome firmware and EEPROM' },
   smart: { id: 13, title: 'Tamagotchi Smart', badge: 'CORE REQUIRED', desc: 'Local ROM storage is ready. Smart hardware emulation is not implemented.', available: false },
-  pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · 8 MiB', desc: 'Sonix load-table firmware · shared Thumb-2 core · A/B/C controls' },
-  pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · 8 MiB', desc: 'Sonix load-table firmware route · A/B/C controls; Pix Party dump not yet validated' },
+  pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Firmware and startup display run; touch input and audio hardware are still being mapped.' },
+  pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Pix Party firmware route is available; touch, audio and model-specific behavior remain unverified.' },
 };
 const db = new Promise((resolve, reject) => {
   const request = indexedDB.open(DB_NAME, 2);
