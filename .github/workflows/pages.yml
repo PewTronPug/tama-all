@@ -2,7 +2,6 @@ name: Publish Tama All web build
 on:
   push:
     branches: [main]
-    paths: ['**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
       - id: deployment
