@@ -76,7 +76,6 @@ function updateStatus(text, isRunning = false) {
 }
 function stop() {
   running = false; cancelAnimationFrame(raf); clearInterval(autoSave);
-  releaseAllButtons();
   stopParadiseVoices();
   stopLegacyToneForParadise();
   if (core && activeRom) saveState(false).catch(() => {});
@@ -170,8 +169,8 @@ $('#exportKey').onclick = async () => {
 async function loadWasm() {
   if (wasm) return wasm;
   if (!wasmPromise) wasmPromise = (async () => {
-    const url = new URL('./pkg/pocketpet_wasm.js?build=ios-audio-v5', import.meta.url);
-    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=ios-audio-v5', import.meta.url);
+    const url = new URL('./pkg/pocketpet_wasm.js?build=pix-ppu-timers-v4', import.meta.url);
+    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=pix-ppu-timers-v4', import.meta.url);
     const { default: initialize } = await import(url); await initialize({ module_or_path: wasmUrl }); return import(url);
   })();
   wasm = await wasmPromise; return wasm;
@@ -196,7 +195,6 @@ async function recoverParadiseKey(bytes, rom) {
   return parseInt(hexKey, 16);
 }
 $('#launch').onclick = async () => {
-  void resumeAudio();
   try {
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
@@ -220,7 +218,6 @@ $('#launch').onclick = async () => {
     setLoading('Booting firmware', `${MODELS[model].title} · initializing display, input and real-time clock`, 0.82);
     if (core) stop();
     core = new wasm.BrowserCore(); core.load(MODELS[model].id, bytes, key || 0, key !== null);
-    if (buttonMask) core.input(buttonMask, 0);
     $('#screen').width = core.width(); $('#screen').height = core.height(); frameImage = null;
     if (model === 'paradise') core.set_rom_name(launchRom.name);
     const saved = await getSave(activeRom);
@@ -250,66 +247,35 @@ function loop(now) {
   } catch (error) { stop(); updateStatus('CORE STOPPED'); toast(error.message || String(error)); }
 }
 
-const heldButtons = { a: new Set(), b: new Set(), c: new Set() };
-const pointerButtons = new Map();
-function syncButtons() {
-  const next = (heldButtons.a.size ? 1 : 0) | (heldButtons.b.size ? 2 : 0) | (heldButtons.c.size ? 4 : 0);
-  if (next === buttonMask) return;
-  buttonMask = next;
+function button(which, down) {
+  if (which === 'wheel') { if (down && core) core.input(buttonMask, 1); return; }
+  const bit = { a: 1, b: 2, c: 4 }[which]; buttonMask = down ? buttonMask | bit : buttonMask & ~bit;
   if (core) core.input(buttonMask, 0);
-  document.querySelectorAll('.controls [data-key]').forEach((element) => {
-    if (element.dataset.key !== 'wheel') element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
-  });
-}
-function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
-function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
-function releaseAllButtons() {
-  pointerButtons.clear();
-  Object.values(heldButtons).forEach((sources) => sources.clear());
-  syncButtons();
 }
 document.querySelectorAll('[data-key]').forEach((element) => {
   const key = element.dataset.key;
-  const press = (id, x) => {
-    void resumeAudio();
-    if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
-    pointerButtons.set(id, key); holdButton(key, id);
+  const down = (event) => {
+    event.preventDefault(); void resumeAudio();
+    if (key === 'wheel') { if (core) core.input(buttonMask, event.clientX < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
+    if (event.pointerId !== undefined && element.setPointerCapture) element.setPointerCapture(event.pointerId);
+    button(key, true);
   };
-  const release = (id) => {
-    const pressed = pointerButtons.get(id);
-    if (pressed) { pointerButtons.delete(id); releaseButton(pressed, id); }
-  };
-  element.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    const id = `pointer:${event.pointerId}`;
-    if (element.setPointerCapture) element.setPointerCapture(event.pointerId);
-    press(id, event.clientX);
-  }, { passive: false });
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    element.addEventListener(name, (event) => { event.preventDefault(); release(`pointer:${event.pointerId}`); }, { passive: false });
-  }
+  const up = (event) => { event.preventDefault?.(); if (key !== 'wheel') button(key, false); };
+  element.addEventListener('pointerdown', down, { passive: false });
+  element.addEventListener('pointerup', up, { passive: false });
+  element.addEventListener('pointercancel', up, { passive: false });
   if (!('PointerEvent' in window)) {
-    element.addEventListener('touchstart', (event) => {
-      event.preventDefault();
-      for (const touch of event.changedTouches) press(`touch:${touch.identifier}`, touch.clientX);
-    }, { passive: false });
-    for (const name of ['touchend', 'touchcancel']) {
-      element.addEventListener(name, (event) => {
-        event.preventDefault();
-        for (const touch of event.changedTouches) release(`touch:${touch.identifier}`);
-      }, { passive: false });
-    }
-    element.addEventListener('mousedown', (event) => { event.preventDefault(); press('mouse', event.clientX); });
-    window.addEventListener('mouseup', () => release('mouse'));
+    element.addEventListener('touchstart', down, { passive: false });
+    element.addEventListener('touchend', up, { passive: false });
+    element.addEventListener('touchcancel', up, { passive: false });
   }
 });
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return; const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'wheel', ArrowDown: 'wheel' }[event.key];
-  if (!key) return; event.preventDefault(); void resumeAudio(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else holdButton(key, `keyboard:${key}`);
+  if (!key) return; event.preventDefault(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else button(key, true);
 });
-window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
-window.addEventListener('blur', releaseAllButtons);
-$('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
+window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) button(key, false); });
+$('#play').onclick = () => { if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { running = false; cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = () => { stop(); if (activeRom) $('#launch').click(); };
 $('#fullscreen').onclick = () => $('#shell').requestFullscreen?.();
@@ -355,24 +321,7 @@ $('#clearLibrary').onclick = async () => {
 async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; }
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioMonitorGain = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
 async function resumeAudio() {
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
-    const newlyCreated = !audioContext;
-    audioContext ??= new AudioContextClass();
-    if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; audioGain.connect(audioContext.destination); }
-    if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
-    if (!audioAnalyserConnected) { audioMonitorGain = audioContext.createGain(); audioMonitorGain.gain.value = 0; audioGain.connect(audioAnalyser); audioAnalyser.connect(audioMonitorGain).connect(audioContext.destination); audioAnalyserConnected = true; }
-    if (newlyCreated) {
-      const unlock = audioContext.createBufferSource();
-      unlock.buffer = audioContext.createBuffer(1, 1, audioContext.sampleRate);
-      unlock.connect(audioContext.destination);
-      unlock.onended = () => unlock.disconnect();
-      unlock.start(0);
-    }
-    if (audioContext.state !== 'running') await audioContext.resume();
-    updateAudioStatus(); return audioContext.state === 'running';
-  }
+  try { audioContext ??= new AudioContext(); audioGain ??= audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; audioGain.connect(audioContext.destination); audioAnalyser ??= audioContext.createAnalyser(); audioAnalyser.fftSize = 256; if (!audioAnalyserConnected) { audioMonitorGain = audioContext.createGain(); audioMonitorGain.gain.value = 0; audioGain.connect(audioAnalyser); audioAnalyser.connect(audioMonitorGain).connect(audioContext.destination); audioAnalyserConnected = true; } if (audioContext.state === 'suspended') await audioContext.resume(); updateAudioStatus(); return audioContext.state === 'running'; }
   catch (e) { console.warn('Web Audio unavailable', e); return false; }
 }
 let audioOscillator=null,audioOscGain=null,audioFilter=null,audioPeak=null,lastToneHz=0;
@@ -486,8 +435,6 @@ function updateAudioStatus() {
 }
 document.addEventListener('pointerdown', () => { void resumeAudio(); });
 document.addEventListener('touchstart', () => { void resumeAudio(); }, { passive: true });
-document.addEventListener('pointerup', () => { if (audioContext?.state !== 'running') void resumeAudio(); });
-document.addEventListener('touchend', () => { if (audioContext?.state !== 'running') void resumeAudio(); }, { passive: true });
 $('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
 $('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
