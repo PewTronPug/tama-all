@@ -9,3 +9,39 @@ html,body{width:100%;min-height:100%;overflow-x:hidden}body{min-height:100vh;min
 .controls [data-key]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.controls [data-key].held{background:#aee77d;color:#172016;border-color:#d9ffad;box-shadow:0 0 0 3px #aee77d33}
 
 .device.pending{border-style:dashed;opacity:.72}.device.pending i{font-size:9px;color:var(--peach)}
+
+/* The Paradise wheel has three separate, holdable touch targets. */
+.paradise-wheel{display:flex;justify-content:flex-end;gap:8px;margin:12px 0 0}
+.paradise-wheel[hidden]{display:none}
+.paradise-wheel button{display:grid;place-items:center;align-content:center;width:58px;height:55px;border:1px solid #536554;border-radius:13px;background:#26352a;color:#edf2e9;font:700 21px var(--sans);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.paradise-wheel button small{font:9px var(--mono);letter-spacing:.04em}
+.paradise-wheel button.held{background:#d8f184;color:#172016}
+.controls [data-key]{touch-action:manipulation}
+body.immersive{overflow:hidden}
+body.immersive .player-card{position:fixed;z-index:30;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;margin:0;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-radius:0;display:flex;flex-direction:column;align-items:stretch;overflow:auto;background:#151d18}
+body.immersive .player-top{flex:0 0 auto}
+body.immersive .paradise-wheel{flex:0 0 auto;margin:6px 0 0}
+body.immersive .shell{flex:0 1 auto;width:min(64dvh,90vw,520px);max-height:min(64dvh,90vw,520px);margin:auto;min-height:0}
+body.immersive .player-bottom,body.immersive .audio-controls,body.immersive .controls,body.immersive .key-hint{flex:0 0 auto}
+body.immersive .controls{justify-content:space-around;padding:8px 0 4px}
+body.immersive .controls button{min-width:64px;min-height:58px}
+@media(max-height:500px) and (orientation:landscape){body.immersive .player-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:4px 10px}body.immersive .player-top{grid-column:1/-1}body.immersive .shell{grid-column:1;grid-row:2/5;width:min(62dvh,42vw);max-height:62dvh;margin:auto}body.immersive .paradise-wheel{grid-column:2;grid-row:2;align-self:start}body.immersive .controls{grid-column:2;grid-row:3}body.immersive .player-bottom,body.immersive .audio-controls,body.immersive .key-hint{grid-column:2}body.immersive .key-hint{display:none}}
+
+header{gap:10px}header #enableCareAlerts{margin-left:auto}.collection-status{display:block;color:#b9d4ac;font:9px var(--mono);letter-spacing:.08em}.care-badge{display:block;color:#ffe1a8;font:10px var(--mono);margin-top:5px}.care-alert-strip{display:grid;gap:8px;margin:18px 0 0}.care-alert-strip[hidden]{display:none}.care-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #675947;border-radius:12px;background:#29251c;font-size:12px}.care-alert strong{color:#ffe3ae}
+.tutorial{position:fixed;z-index:60;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#07100bc4}.tutorial[hidden]{display:none}.tutorial-card{width:min(520px,100%);border:1px solid #789073;border-radius:18px;background:#1c2920;padding:22px;box-shadow:0 20px 70px #0009}.tutorial-card h2{font:500 26px var(--display);margin:8px 0}.tutorial-card p{color:#c1cec0;font-size:14px;margin:0 0 19px}.tutorial-actions{display:flex;gap:8px;flex-wrap:wrap}.tutorial-actions #tutorialNext{margin-left:auto;min-width:80px}.tour-target{position:relative;z-index:61;outline:3px solid #d8f184;outline-offset:4px}
+@media(max-width:560px){header{flex-wrap:wrap;height:auto;min-height:62px;padding:9px 0;margin-bottom:20px}.brand{margin-right:auto}header #enableCareAlerts{order:3;margin-left:0;width:100%;padding:8px}.device-grid{margin-top:20px}.tutorial-card{padding:18px}.tutorial-card h2{font-size:22px}}
+
+.speed-controls{display:flex;align-items:center;gap:12px;margin:11px 0 0;color:#b8c7b8;font:10px var(--mono);letter-spacing:.05em}.speed-controls label{white-space:nowrap}.speed-controls input{flex:1;min-width:70px;accent-color:var(--lime);touch-action:manipulation}.speed-controls output{min-width:30px;text-align:right;color:var(--lime);font-weight:700}
+.tutorial:not([open]){display:none}
+.tutorial[open]{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:transparent;color:var(--ink);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.tutorial::backdrop{background:#07100be0;backdrop-filter:blur(3px)}
+.tutorial-card{max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+.tour-target{z-index:auto;outline:3px solid var(--lime);outline-offset:4px}
+body.immersive .speed-controls{flex:0 0 auto}
+@media(max-height:500px) and (orientation:landscape){body.immersive .speed-controls{grid-column:2;grid-row:2;align-self:end;margin-bottom:2px}body.immersive .paradise-wheel{margin-bottom:38px}}
+
+/* Give the LCD a definite box in fullscreen. A flex-shrunk grid shell left its
+   implicit grid track at zero, making the canvas invisible on every profile. */
+body.immersive .shell{display:flex;align-items:stretch;justify-content:stretch;flex:0 0 auto;height:min(64dvh,90vw,520px);padding:28px}
+body.immersive #screen{display:block;flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%}
+@media(max-height:500px) and (orientation:landscape){body.immersive .shell{height:min(62dvh,42vw)}}

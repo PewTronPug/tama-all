@@ -1,3 +1,6 @@
+import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
+import { preparePush, enablePush, schedulePush, cancelPush, sendTestPush, hasPushSubscription } from './push-client.mjs';
+void preparePush();
 const $ = (selector) => document.querySelector(selector);
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache unavailable:', error)));
@@ -54,6 +57,19 @@ const toast = (message) => { const node = $('#toast'); node.textContent = messag
 
 let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
 let buttonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
+const SPEED_KEY = 'tama-all-emulation-speed';
+let emulationSpeed = 1;
+try { emulationSpeed = Math.max(1, Math.min(10, Math.round(Number(localStorage.getItem(SPEED_KEY)) || 1))); } catch {}
+$('#speed').value = String(emulationSpeed);
+$('#speedValue').textContent = `${emulationSpeed}×`;
+$('#speed').addEventListener('input', event => {
+  emulationSpeed = Math.max(1, Math.min(10, Number(event.target.value) || 1));
+  $('#speedValue').textContent = `${emulationSpeed}×`;
+  last = performance.now();
+  try { localStorage.setItem(SPEED_KEY, String(emulationSpeed)); } catch {}
+});
+let careSampleSecond = -1;
+const careSignals = new Map(), careNames = new Map(), careLastSent = new Map(), careAcknowledged = new Set();
 
 function show(which) {
   $('#home').hidden = which !== 'home'; $('#workspace').hidden = which !== 'workspace'; $('#library').hidden = which !== 'library';
@@ -90,16 +106,17 @@ async function openWorkspace(nextModel) {
   $('#modelTitle').textContent = spec.title; $('#modelDescription').textContent = spec.desc; $('#modelBadge').textContent = spec.badge;
   updateStatus(spec.available === false ? 'EMULATOR CORE UNAVAILABLE' : 'DEVICE READY');
   $('#launch').textContent = spec.available === false ? 'EMULATOR CORE UNAVAILABLE' : 'LAUNCH DEVICE ↗';
-  for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume']) $(`#${id}`).disabled = spec.available === false;
+  for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
   $('#keysPanel').hidden = model !== 'paradise';
+  $('#paradiseWheel').hidden = model !== 'paradise';
   $('#editorNote').textContent = spec.available === false ? 'Save editing and audio require a compatible emulator core.' : model === 'paradise'
     ? 'No Paradise game RAM/flash fields are mapped yet; these are local notes only.'
     : `No game RAM/flash fields are mapped for ${spec.title}; these are local notes only.`;
   show('workspace'); await refreshRoms(); await refreshKey(); drawIdle();
 }
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
-$('#backHome').onclick = () => { stop(); show('home'); };
+$('#backHome').onclick = () => { stop(); show('home'); void refreshShelf(); };
 $('#libraryButton').onclick = async () => { await refreshLibrary(); show('library'); };
 $('#libraryBack').onclick = () => show('home');
 
@@ -170,8 +187,8 @@ $('#exportKey').onclick = async () => {
 async function loadWasm() {
   if (wasm) return wasm;
   if (!wasmPromise) wasmPromise = (async () => {
-    const url = new URL('./pkg/pocketpet_wasm.js?build=pix-ppu-v9', import.meta.url);
-    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=pix-ppu-v9', import.meta.url);
+    const url = new URL('./pkg/pocketpet_wasm.js?build=paradise-speed-v1', import.meta.url);
+    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=paradise-speed-v1', import.meta.url);
     const { default: initialize } = await import(url); await initialize({ module_or_path: wasmUrl }); return import(url);
   })();
   wasm = await wasmPromise; return wasm;
@@ -235,35 +252,49 @@ $('#launch').onclick = async () => {
 const canvasContext = $('#screen').getContext('2d', { alpha: false });
 function loop(now) {
   if (!running || !core) return;
-  const elapsed = Math.min(50000, Math.max(0, Math.round((now - last) * 1000 * 1.04))); last = now;
+  const wallUs = Math.min(50_000, Math.max(0, (now - last) * 1000));
+  const elapsed = Math.round(wallUs * 1.04 * emulationSpeed); last = now;
   try {
     core.tick(elapsed); const w = core.width(), h = core.height(), rgba = core.frame();
     if (!frameImage || frameImage.width !== w || frameImage.height !== h) frameImage = new ImageData(w, h);
     if (rgba.length === frameImage.data.length) { frameImage.data.set(rgba); canvasContext.putImageData(frameImage, 0, 0); }
     $('#status').dataset.pc = `0x${core.program_counter().toString(16).padStart(8, '0')}`;
     $('#status').dataset.cycles = String(core.execution_cycles());
+    if (model === 'paradise') {
+      $('#status').dataset.rtcSeconds = String(core.rtc_seconds());
+      $('#status').dataset.deepSleep = String(core.deep_sleep());
+    }
   if (model === 'paradise') audioParadise(core.audio(), core.audio_generation());
   else audioTone(core.audio_hz());
     updateAudioStatus();
-    $('#clock').textContent = `RTC · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    if (model && activeRom && Math.floor(now / 1000) !== careSampleSecond) {
+      careSampleSecond = Math.floor(now / 1000);
+      readVerifiedCareSignals();
+    }
+    $('#clock').textContent = model === 'paradise'
+      ? `DEVICE RTC · ${core.rtc_seconds().toLocaleString()}s · ${emulationSpeed}×${core.deep_sleep() ? ' · SLEEP' : ''}`
+      : `RTC · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
     raf = requestAnimationFrame(loop);
   } catch (error) { stop(); updateStatus('CORE STOPPED'); toast(error.message || String(error)); }
 }
 
-const heldButtons = { a: new Set(), b: new Set(), c: new Set() };
+const heldButtons = { a: new Set(), b: new Set(), c: new Set(), select: new Set() };
 const pointerButtons = new Map();
+const wheelRepeat = new Map();
 function syncButtons() {
-  const next = (heldButtons.a.size ? 1 : 0) | (heldButtons.b.size ? 2 : 0) | (heldButtons.c.size ? 4 : 0);
+  const next = (heldButtons.a.size ? 1 : 0) | (heldButtons.b.size ? 2 : 0) | (heldButtons.c.size ? 4 : 0) | (heldButtons.select.size ? 8 : 0);
   if (next === buttonMask) return;
   buttonMask = next;
   if (core) core.input(buttonMask, 0);
   document.querySelectorAll('.controls [data-key]').forEach((element) => {
-    if (element.dataset.key !== 'wheel') element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
+    if (heldButtons[element.dataset.key]) element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
   });
 }
 function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
 function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
 function releaseAllButtons() {
+  for (const timer of wheelRepeat.values()) clearInterval(timer);
+  wheelRepeat.clear();
   pointerButtons.clear();
   Object.values(heldButtons).forEach((sources) => sources.clear());
   syncButtons();
@@ -272,10 +303,19 @@ document.querySelectorAll('[data-key]').forEach((element) => {
   const key = element.dataset.key;
   const press = (id, x) => {
     void resumeAudio();
+    if (key === 'up' || key === 'down') {
+      if (wheelRepeat.has(id)) return;
+      const step = key === 'up' ? 1 : -1;
+      if (core) core.input(buttonMask, step);
+      wheelRepeat.set(id, setInterval(() => { if (core && running) core.input(buttonMask, step); }, 140));
+      element.classList.add('held');
+      return;
+    }
     if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
     pointerButtons.set(id, key); holdButton(key, id);
   };
   const release = (id) => {
+    if (wheelRepeat.has(id)) { clearInterval(wheelRepeat.get(id)); wheelRepeat.delete(id); element.classList.remove('held'); }
     const pressed = pointerButtons.get(id);
     if (pressed) { pointerButtons.delete(id); releaseButton(pressed, id); }
   };
@@ -304,15 +344,27 @@ document.querySelectorAll('[data-key]').forEach((element) => {
   }
 });
 window.addEventListener('keydown', (event) => {
-  if (event.repeat) return; const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'wheel', ArrowDown: 'wheel' }[event.key];
-  if (!key) return; event.preventDefault(); void resumeAudio(); if (key === 'wheel') { if (core) core.input(buttonMask, event.key === 'ArrowUp' ? 1 : -1); } else holdButton(key, `keyboard:${key}`);
+  const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'up', ArrowDown: 'down', Enter: 'select' }[event.key];
+  if (!key || (key === 'select' && model !== 'paradise') || (event.repeat && key !== 'up' && key !== 'down')) return;
+  event.preventDefault(); void resumeAudio();
+  if (key === 'up' || key === 'down') { if (model === 'paradise' && core) core.input(buttonMask, key === 'up' ? 1 : -1); }
+  else holdButton(key, `keyboard:${key}`);
 });
-window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
+window.addEventListener('keyup', (event) => { const key = { a: 'a', s: 'b', d: 'c', Enter: 'select' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
 window.addEventListener('blur', releaseAllButtons);
 $('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); updateStatus('EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { running = false; cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = () => { stop(); if (activeRom) $('#launch').click(); };
-$('#fullscreen').onclick = () => $('#shell').requestFullscreen?.();
+$('#fullscreen').onclick = async () => {
+  void resumeAudio();
+  if (document.fullscreenElement) { document.body.classList.remove('immersive'); await document.exitFullscreen(); return; }
+  if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); return; }
+  document.body.classList.add('immersive');
+  if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    try { if ($('#workspace').requestFullscreen) await $('#workspace').requestFullscreen(); } catch {}
+  }
+};
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.body.classList.remove('immersive'); });
 
 async function saveState(notify = true) {
   if (!core || !activeRom) return;
@@ -320,6 +372,7 @@ async function saveState(notify = true) {
   await put('saves', { id: activeRom.id, romHash: activeRom.hash, model, romName: activeRom.name,
     state: state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength), updated: Date.now(),
     meta: { points: Number($('#points').value) || 0, character: $('#character').value } });
+  void refreshShelf();
   if (notify) toast('Checkpoint saved locally');
 }
 $('#saveNow').onclick = () => saveState().catch((error) => toast(error.message));
@@ -352,25 +405,126 @@ $('#clearLibrary').onclick = async () => {
   for (const store of ['roms', 'keys', 'saves', 'meta']) for (const row of await all(store)) await del(store, row.id);
   activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
 };
-async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; }
+async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }
+async function refreshShelf() {
+  const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
+  const byModel = new Map();
+  for (const rom of roms) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
+  const saved = new Set(saves.map(row => row.id));
+  for (const card of document.querySelectorAll('.device[data-model]')) {
+    const id = card.dataset.model, count = byModel.get(id) || 0;
+    let badge = card.querySelector('.collection-status');
+    if (!badge) { badge = document.createElement('span'); badge.className = 'collection-status'; card.append(badge); }
+    const checkpoint = roms.some(row => row.model === id && saved.has(row.id));
+    badge.textContent = count ? `${count} ROM${count === 1 ? '' : 'S'}${checkpoint ? ' · CHECKPOINT' : ''}` : 'NO ROM YET';
+  }
+  renderCareAlerts();
+}
+function activeAlerts() {
+  const alerts = [];
+  for (const [deviceId, reasons] of careSignals) for (const reason of reasons) {
+    const alert = formatCareAlert(deviceId, careNames.get(deviceId), reason);
+    if (alert && !careAcknowledged.has(alert.key)) alerts.push(alert);
+  }
+  return alerts;
+}
+function renderCareAlerts() {
+  const alerts = activeAlerts(), strip = $('#careAlertStrip');
+  strip.hidden = alerts.length === 0;
+  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}</span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
+  strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
+    const alert = alerts.find(item => item.key === button.dataset.tend);
+    if (!alert) return;
+    careAcknowledged.add(alert.key); void cancelPush(alert.deviceId, alert.reason);
+    renderCareAlerts(); await openDeviceId(alert.deviceId);
+  });
+  for (const card of document.querySelectorAll('.device[data-model]')) {
+    const badge = card.querySelector('.care-badge');
+    badge?.remove();
+    const alert = alerts.find(item => item.deviceId.startsWith(`${card.dataset.model}:`));
+    if (alert) { const node = document.createElement('span'); node.className = 'care-badge'; node.textContent = alert.need; card.append(node); }
+  }
+}
+function readVerifiedCareSignals() {
+  if (!core || !activeRom || typeof core.care_signals !== 'function') return;
+  const reasons = [...new Set(core.care_signals().split(',').filter(reason => formatCareAlert(activeRom.id, activeRom.name, reason)))];
+  const old = careSignals.get(activeRom.id) || [];
+  for (const reason of old) if (!reasons.includes(reason)) {
+    careAcknowledged.delete(`${activeRom.id}:${reason}`);
+    void cancelPush(activeRom.id, reason);
+  }
+  careSignals.set(activeRom.id, reasons); careNames.set(activeRom.id, activeRom.name);
+  const fresh = newCareAlerts(new Map([[activeRom.id, reasons.filter(reason => !careAcknowledged.has(`${activeRom.id}:${reason}`))]]), careNames, careLastSent, Date.now());
+  renderCareAlerts();
+  for (const alert of fresh) { void notifyCare(alert).catch(error => console.warn('Care notification unavailable:', error)); playCareChime(); }
+}
+async function openDeviceId(deviceId) {
+  const rom = await get('roms', deviceId);
+  if (!rom || !MODELS[rom.model]) return;
+  await openWorkspace(rom.model); selectRom(rom);
+}
+async function notifyCare(alert) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  try { if (await schedulePush(alert)) return; } catch (error) {
+    console.warn('Push scheduling unavailable; showing local alert:', error);
+  }
+  const registration = await navigator.serviceWorker.ready;
+  await registration.showNotification(alert.deviceName, { body: alert.need, tag: careNotificationTag(alert), data: { deviceId: alert.deviceId }, icon: './icon.svg' });
+}
+function playCareChime() {
+  if (!audioContext || audioContext.state !== 'running' || audioMuted || !audioGain) return;
+  const tone = audioContext.createOscillator(), gain = audioContext.createGain(), now = audioContext.currentTime;
+  tone.type = 'sine'; tone.frequency.value = 660; gain.gain.value = .08;
+  tone.connect(gain).connect(audioGain); tone.start(now); tone.stop(now + .11);
+  tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+}
+async function requestCareAlertPermission() {
+  void resumeAudio();
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !isSecureContext) return toast('Care notifications need HTTPS or an installed Home Screen app');
+  try {
+    const permission = Notification.requestPermission();
+    const result = await permission;
+    const pushReady = result === 'granted' && await enablePush().catch(error => {
+      console.warn('Closed-app push unavailable:', error); return false;
+    });
+    $('#testPush').hidden = !pushReady;
+    $('#enableCareAlerts').textContent = result === 'granted' ? 'CARE ALERTS ON' : 'ENABLE CARE ALERTS';
+    toast(result !== 'granted' ? 'Notification permission was not granted'
+      : pushReady ? 'Push alerts enabled; install this app to Home Screen on iOS'
+      : 'In-app care alerts enabled. Closed-app push needs an HTTPS push service.');
+  } catch (error) { toast(error.message || String(error)); }
+}
+$('#enableCareAlerts').onclick = requestCareAlertPermission;
+$('#testPush').hidden = !hasPushSubscription();
+$('#testPush').onclick = async () => {
+  try { await sendTestPush(); toast('Close the app now; a push test is scheduled in 15 seconds'); }
+  catch (error) { toast(error.message || String(error)); }
+};
+navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
+const routedDevice = new URL(location.href).searchParams.get('device');
+if (routedDevice) void openDeviceId(routedDevice);
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioMonitorGain = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
 async function resumeAudio() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
-    const newlyCreated = !audioContext;
     audioContext ??= new AudioContextClass();
+    audioContext.onstatechange = updateAudioStatus;
     if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; audioGain.connect(audioContext.destination); }
     if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
     if (!audioAnalyserConnected) { audioMonitorGain = audioContext.createGain(); audioMonitorGain.gain.value = 0; audioGain.connect(audioAnalyser); audioAnalyser.connect(audioMonitorGain).connect(audioContext.destination); audioAnalyserConnected = true; }
-    if (newlyCreated) {
+    // Call resume and start the unlock buffer in this same user-gesture stack.
+    // Safari can suspend an existing context again after an interruption.
+    const needsUnlock = audioContext.state !== 'running';
+    const resumed = needsUnlock ? audioContext.resume() : Promise.resolve();
+    if (needsUnlock) {
       const unlock = audioContext.createBufferSource();
       unlock.buffer = audioContext.createBuffer(1, 1, audioContext.sampleRate);
       unlock.connect(audioContext.destination);
       unlock.onended = () => unlock.disconnect();
       unlock.start(0);
     }
-    if (audioContext.state !== 'running') await audioContext.resume();
+    await resumed;
     updateAudioStatus(); return audioContext.state === 'running';
   }
   catch (e) { console.warn('Web Audio unavailable', e); return false; }
@@ -484,12 +638,60 @@ function updateAudioStatus() {
   status.dataset.activeFrames = String(audioActiveFrames);
   status.dataset.maxSinkPeak = String(audioPeakMaximum);
 }
-document.addEventListener('pointerdown', () => { void resumeAudio(); });
-document.addEventListener('touchstart', () => { void resumeAudio(); }, { passive: true });
+document.addEventListener('pointerdown', () => { void resumeAudio(); }, { capture: true });
+document.addEventListener('touchstart', () => { void resumeAudio(); }, { passive: true, capture: true });
 document.addEventListener('pointerup', () => { if (audioContext?.state !== 'running') void resumeAudio(); });
 document.addEventListener('touchend', () => { if (audioContext?.state !== 'running') void resumeAudio(); }, { passive: true });
 $('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
 $('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
 window.addEventListener('pagehide', () => { stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (core && activeRom) saveState(false).catch(() => {}); }
+  else { last = performance.now(); void refreshShelf(); }
+});
+const TOUR_KEY = 'tama-all-tour-v1';
+const tourSteps = [
+  { title: 'Welcome to your collection', body: 'Choose a Tamagotchi from the shelf. Each workspace keeps its own ROMs and checkpoints in this browser.', target: '.device-grid', view: 'home' },
+  { title: 'Add your own ROM', body: 'In a device workspace, add your own .bin dump. Paradise can pair a device key locally; select a ROM and tap Launch.', target: '#addRom', view: 'paradise' },
+  { title: 'Play with direct controls', body: 'Use A, B and C together. On Paradise, Up and Down turn the wheel and Select presses it; you can hold a button.', target: '.player-card', view: 'paradise' },
+  { title: 'Keep a checkpoint', body: 'Save Now stores the active device state. Export gives you a portable backup, and Import restores one.', target: '#saveNow', view: 'paradise' },
+  { title: 'Make it feel at home', body: 'On iPhone or iPad, use Safari Share → Add to Home Screen. Then tap Enable Alerts to allow notifications when a core exposes a verified care need. Browsers cannot promise background care alerts without a push service.', target: '#enableCareAlerts', view: 'home' },
+];
+let tourStep = 0;
+let tourRenderId = 0;
+async function renderTutorial() {
+  const renderId = ++tourRenderId;
+  const step = tourSteps[tourStep];
+  document.querySelector('.tour-target')?.classList.remove('tour-target');
+  if (step.view === 'paradise' && $('#workspace').hidden) await openWorkspace('paradise');
+  if (renderId !== tourRenderId) return;
+  if (step.view === 'home' && $('#home').hidden) { stop(); show('home'); }
+  $('#tutorialStep').textContent = `STEP ${tourStep + 1} OF ${tourSteps.length}`;
+  $('#tutorialTitle').textContent = step.title;
+  $('#tutorialBody').textContent = step.body;
+  $('#tutorialBack').hidden = tourStep === 0;
+  $('#tutorialEnable').hidden = tourStep !== tourSteps.length - 1;
+  $('#tutorialNext').textContent = tourStep === tourSteps.length - 1 ? 'DONE' : 'NEXT';
+  const target = $(step.target);
+  if (target) { target.classList.add('tour-target'); target.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (!$('#tutorial').open) $('#tutorial').showModal();
+  $('#tutorialNext').focus();
+}
+function closeTutorial() {
+  tourRenderId++;
+  if ($('#tutorial').open) $('#tutorial').close();
+  document.querySelector('.tour-target')?.classList.remove('tour-target');
+}
+$('#tutorialSkip').onclick = closeTutorial;
+$('#tutorialBack').onclick = () => { if (tourStep > 0) { tourStep--; void renderTutorial(); } };
+$('#tutorialNext').onclick = () => { if (tourStep === tourSteps.length - 1) closeTutorial(); else { tourStep++; void renderTutorial(); } };
+$('#tutorialEnable').onclick = requestCareAlertPermission;
+$('#tutorial').addEventListener('cancel', event => { event.preventDefault(); closeTutorial(); });
 updateCount(); drawIdle();
+try {
+  if (!routedDevice && !localStorage.getItem(TOUR_KEY)) {
+    localStorage.setItem(TOUR_KEY, 'seen');
+    void renderTutorial();
+  }
+} catch { if (!routedDevice) void renderTutorial(); }

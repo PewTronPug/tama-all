@@ -1,5 +1,5 @@
-const CACHE = 'tama-all-shell-v10';
-const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm'];
+const CACHE = 'tama-all-shell-v23';
+const ASSETS = ['./', './index.html', './app.js', './care-alerts.mjs', './push-client.mjs', './style.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -7,9 +7,40 @@ self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))), self.clients.claim()]));
 });
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin ||
+      new URL(event.request.url).pathname.startsWith('/api/')) return;
   event.respondWith(fetch(event.request).then(response => {
     if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); }
     return response;
   }).catch(() => caches.match(event.request, { ignoreSearch: true }).then(cached => cached || (event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+});
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; } catch {}
+  if (payload.type === 'test') {
+    event.waitUntil(self.registration.showNotification('Tama All', {
+      body: 'Push test delivered after app closed', tag: 'tama-all-push-test',
+      data: {type: 'test'}, icon: './icon.svg',
+    }));
+    return;
+  }
+  const allowed = ['hungry', 'bored', 'sick', 'dirty', 'sleepy', 'attention'];
+  if (!payload.deviceId || !allowed.includes(payload.reason)) return;
+  event.waitUntil(self.registration.showNotification(String(payload.name || 'Tama All'), {
+    body: String(payload.need || 'Needs care'),
+    tag: String(payload.tag || `care-${payload.deviceId}-${payload.reason}`),
+    data: {deviceId: String(payload.deviceId)}, icon: './icon.svg',
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const deviceId = event.notification.data?.deviceId;
+  const target = new URL('./', self.registration.scope);
+  if (deviceId) target.searchParams.set('device', deviceId);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).origin === target.origin);
+    if (existing) { await existing.focus(); if (deviceId) existing.postMessage({ type: 'open-device', deviceId }); }
+    else await self.clients.openWindow(target.href);
+  })());
 });
