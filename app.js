@@ -35,7 +35,7 @@ const db = new Promise((resolve, reject) => {
 });
 const all = async (store) => new Promise(async (resolve, reject) => {
   const request = (await db).transaction(store, 'readonly').objectStore(store).getAll();
-  request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+  request.onsuccess = () => resolve(request.result.filter(row => row && typeof row === 'object')); request.onerror = () => reject(request.error);
 });
 const get = async (store, id) => new Promise(async (resolve, reject) => {
   const request = (await db).transaction(store, 'readonly').objectStore(store).get(id);
@@ -409,13 +409,13 @@ async function updateCount() { $('#libraryCount').textContent = (await all('roms
 async function refreshShelf() {
   const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
   const byModel = new Map();
-  for (const rom of roms) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
-  const saved = new Set(saves.map(row => row.id));
+  for (const rom of roms) if (rom?.model) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
+  const saved = new Set(saves.filter(row => row?.id).map(row => row.id));
   for (const card of document.querySelectorAll('.device[data-model]')) {
     const id = card.dataset.model, count = byModel.get(id) || 0;
     let badge = card.querySelector('.collection-status');
     if (!badge) { badge = document.createElement('span'); badge.className = 'collection-status'; card.append(badge); }
-    const checkpoint = roms.some(row => row.model === id && saved.has(row.id));
+    const checkpoint = roms.some(row => row?.model === id && saved.has(row.id));
     badge.textContent = count ? `${count} ROM${count === 1 ? '' : 'S'}${checkpoint ? ' · CHECKPOINT' : ''}` : 'NO ROM YET';
   }
   renderCareAlerts();
