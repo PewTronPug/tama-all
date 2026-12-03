@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="4U device icon">
+<defs><filter id="shadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#E68379" flood-opacity=".16"/></filter></defs>
+<style>.shell{fill:none;stroke:#E68379;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.sub{fill:none;stroke:#6BC4E5;stroke-width:5}.screen{fill:none;stroke:#E68379;stroke-width:5}.button{fill:none;stroke:#6BC4E5;stroke-width:5}</style>
+<g filter="url(#shadow)"><rect x="27" y="24" width="186" height="194" rx="70" class="shell"/><path d="M120 65 C100 48 91 65 120 82 C149 65 140 48 120 65 Z" fill="none" stroke="#6BC4E5" stroke-width="4"/><rect x="55" y="82" width="130" height="86" rx="23" class="screen"/><circle cx="77" cy="186" r="11" class="button"/><circle cx="120" cy="191" r="11" class="button"/><circle cx="163" cy="186" r="11" class="button"/></g></svg>
