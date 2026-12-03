@@ -47,6 +47,43 @@ export class BrowserCore {
         return v1;
     }
     /**
+     * @param {number} addr
+     * @returns {number}
+     */
+    care_probe(addr) {
+        const ret = wasm.browsercore_care_probe(this.__wbg_ptr, addr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    care_profile() {
+        const ret = wasm.browsercore_care_profile(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {string}
+     */
+    care_signals() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.browsercore_care_signals(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {boolean}
+     */
+    deep_sleep() {
+        const ret = wasm.browsercore_deep_sleep(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * @returns {number | undefined}
      */
     device_key() {
@@ -167,6 +204,13 @@ export class BrowserCore {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * @returns {number}
+     */
+    rtc_seconds() {
+        const ret = wasm.browsercore_rtc_seconds(this.__wbg_ptr);
+        return ret >>> 0;
     }
     /**
      * @returns {Uint8Array}
