@@ -9,6 +9,8 @@ html,body{width:100%;min-height:100%;overflow-x:hidden}body{min-height:100vh;min
 .controls [data-key]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.controls [data-key].held{background:#aee77d;color:#172016;border-color:#d9ffad;box-shadow:0 0 0 3px #aee77d33}
 
 .device.pending{border-style:dashed;opacity:.72}.device.pending i{font-size:9px;color:var(--peach)}
+.device-art{width:72px;height:72px;border-radius:0;background:transparent!important;box-shadow:none;padding:0;overflow:visible;flex:none}.device-art img{display:block;width:100%;height:100%;object-fit:contain}.device:hover .device-art img{transform:scale(1.06)}.device-art img{transition:transform .18s ease}
+@media(max-width:560px){.device-art{width:62px;height:62px;border-radius:15px;padding:2px}}
 
 /* The Paradise wheel has three separate, holdable touch targets. */
 .paradise-wheel{display:flex;justify-content:flex-end;gap:8px;margin:12px 0 0}
