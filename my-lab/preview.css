@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+  --bg:#171625; --ink:#f3f1fc; --muted:#c0bad2; --panel:#232237;
+  --edge:#45405e; --accent:#9ce4dc; --violet:#cdbbff;
+  font-family: system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size: 16px;
+}
+*,*::before,*::after { box-sizing:border-box }
+html { background:var(--bg); color:var(--ink) }
+body { margin:0 }
+main {
+  width:min(100%,620px); margin-inline:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.lab-header { display:flex; align-items:center; gap:10px; margin:0 0 10px; min-width:0 }
+.lab-logo { width:52px; height:52px; flex:none }
+.lab-header h1 { font-size:clamp(1.22rem,5vw,1.65rem); line-height:1.15; margin:0 }
+.eyebrow { color:var(--accent); font-size:.64rem; font-weight:750; letter-spacing:.14em; margin:0 0 2px }
+.launch { display:grid; gap:4px; min-width:0; margin:0 0 8px }
+.launch label { color:var(--muted); font-size:.84rem; font-weight:650 }
+input,button,select { font:inherit; min-width:0; max-width:100%; }
+input[type=file] { width:100%; font-size:1rem; overflow:hidden }
+input[type=file]::file-selector-button { margin-right:.6rem }
+button,select,input[type=file]::file-selector-button {
+  border:1px solid var(--edge); border-radius:9px; background:var(--panel); color:var(--ink);
+  min-height:44px; padding:6px 10px; font-size:1rem;
+}
+button:disabled,select:disabled { opacity:.55 }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+#status { margin:0 0 8px; min-height:1.22em; color:var(--accent); font-size:.82rem; overflow-wrap:anywhere }
+.play { min-width:0; margin:0 auto 14px; display:grid; gap:6px; justify-items:center }
+.screen-frame {
+  margin:0; width:min(100%,22rem,max(10rem,calc(100svh - 13rem)));
+  padding:4px; border:1px solid var(--edge); border-radius:14px; background:#12121e;
+}
+canvas {
+  background:#1f2230; display:block; width:100%; height:auto; object-fit:contain;
+  image-rendering:pixelated; border-radius:8px;
+}
+fieldset {
+  margin:0; padding:0; border:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+  width:min(100%,22rem); min-width:0;
+}
+fieldset legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+fieldset button {
+  min-height:48px; border-radius:14px; color:var(--violet); font-weight:760;
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+fieldset button:active:not(:disabled) { color:#131725; background:var(--accent) }
+.lab-tools { border-top:1px solid var(--edge); padding-top:10px; }
+.storage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 14px; min-width:0 }
+.storage label,.storage #save-status,.storage #confirm-remove-panel { grid-column:1/-1 }
+.storage label { display:grid; gap:3px; color:var(--muted); font-size:.85rem; min-width:0 }
+select { width:100%; text-overflow:ellipsis }
+details { color:var(--muted); font-size:.88rem; margin:8px 0 12px }
+summary { cursor:pointer; color:var(--ink) }
+details p { margin:.55em 0; line-height:1.4 }
+#save-status { margin:0; color:var(--muted); font-size:.86rem }
+[hidden] { display:none !important }
+#confirm-remove-panel { padding:10px; border:1px solid var(--edge); border-radius:10px }
+#confirm-remove-text { margin:0 0 8px; overflow-wrap:anywhere }
+@media (orientation:landscape) and (max-height:540px) and (min-width:590px) {
+  main { width:min(100%,880px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:8px 16px; align-items:start }
+  .lab-header,.launch { grid-column:2 }
+  .play { grid-column:1; grid-row:1/4; width:100%; margin:0; align-self:start }
+  .screen-frame { width:min(100%,22rem,max(9rem,calc(100svh - 5.6rem))) }
+  .lab-tools { grid-column:2 }
+  .lab-header { margin:0 }
+}
+
+.native-option{margin:.8rem 0;font-size:.92rem}.native-option a{color:var(--accent)}.native-option small{display:block;color:var(--muted);margin-top:3px}
+
+.session-controls{display:flex;flex-wrap:wrap;gap:8px}.session-controls button[aria-pressed="true"]{color:var(--accent)}#sound-status{color:var(--muted);font-size:.82rem;margin:.4rem 0 .8rem}

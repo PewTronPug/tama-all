@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self';">
+<title>My Lab Tamagotchi · Tama All</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="preview.css?v=lab-sound-r4">
+<main>
+  <header class="lab-header">
+    <img src="logo.svg" class="lab-logo" width="52" height="52" alt="">
+    <div><p class="eyebrow">TAMA ALL · PRIVATE PREVIEW</p><h1>My Lab Tamagotchi</h1></div>
+  </header>
+  <section class="launch" aria-label="Open local firmware">
+    <label for="file">My Lab 1.0.00 dump</label>
+    <input id="file" type="file" accept=".bin,.rom,application/octet-stream">
+    <p id="status" role="status">Choose your file to play.</p>
+  </section>
+  <section class="play" aria-label="My Lab emulator">
+    <figure class="screen-frame"><canvas aria-label="My Lab game screen" width="128" height="128"></canvas></figure>
+    <fieldset disabled>
+      <legend>Game buttons</legend>
+      <button data-mask="1" aria-label="A, select or move">A</button>
+      <button data-mask="2" aria-label="B, confirm">B</button>
+      <button data-mask="4" aria-label="C, go back">C</button>
+    </fieldset>
+  </section>
+  <section class="lab-tools" aria-label="Local My Lab saves and help">
+    <div class="session-controls">
+      <button id="sound" type="button" aria-pressed="false" disabled>Enable game sound</button>
+      <button id="stop" disabled>Close test</button>
+    </div>
+    <p id="sound-status" role="status">Game sound starts muted.</p>
+    <p class="native-option"><a href="./native/">Try the full 160 × 128 display</a><small>Experimental. Starts slower and doesn’t load checkpoints.</small></p>
+    <details><summary>Controls and preview notes</summary>
+      <p>A selects or moves, B confirms, and C goes back. On a keyboard, use A, S and D for the three buttons.</p>
+      <p>This compatibility build shows a 128 × 128 part of the original 160 × 128 display. Tap Enable game sound to hear the game. Device linking is not supported. Startup can take a few minutes. Your firmware is never saved or uploaded.</p>
+      <p>Save here keeps a checkpoint on this browser only. Open the same dump before loading or removing its checkpoints.</p>
+    </details>
+    <div class="storage">
+      <button id="save" disabled>Save here</button>
+      <button id="load" disabled>Load checkpoint</button>
+      <label>Local checkpoint <select id="slots" disabled><option value="">No local checkpoints</option></select></label>
+      <button id="remove" disabled>Remove checkpoint</button>
+      <div id="confirm-remove-panel" hidden>
+        <p id="confirm-remove-text"></p>
+        <button id="confirm-remove" aria-describedby="confirm-remove-text">Remove this checkpoint</button>
+        <button id="cancel-remove">Cancel</button>
+      </div>
+      <p id="save-status" role="status"></p>
+    </div>
+  </section>
+</main><script src="preview.mjs?v=lab-sound-r4" type="module"></script></html>

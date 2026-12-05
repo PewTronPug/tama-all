@@ -1,0 +1,12 @@
+My Lab Tamagotchi native 160×128 browser prototype
+
+PocketPet/Capybara runtime and local glue: GPL-3.0-only. Local solver C from
+x43x61x69 ParaLab, d8d36878a512b9e0b499b910ee2c42ccea3c2782:
+GPL-3.0-or-later. Corresponding source, notices and rebuild instructions in
+mylab-native-corresponding-source.tar.gz alongside this software.
+
+Independent software, not affiliated with Bandai. No ROM, game save, physical
+flash utility, or device key is included. Supply only your own original
+supported firmware. Native checkpoint save, export, and link are disabled.
+
+Game sound is rendered locally from the actual firmware PWM after the owner enables it.

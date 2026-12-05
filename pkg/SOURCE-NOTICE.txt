@@ -1,0 +1,25 @@
+Tama All V53: PocketPet browser emulator cores, corresponding source
+
+The combined PocketPet / Capybara runtime is GPL-3.0-only; see COPYING,
+runtime-src/LICENSE and runtime-src/third_party for retained component notices.
+The app and this emulator are independent software and not Bandai products.
+Device firmware, saves, keys, private inputs, and proprietary game assets are
+neither included nor needed to rebuild the emulator cores.
+
+wat/ contains the exact editable WebAssembly text modules for the two released
+cores. WebAssembly text is the preferred form in which the shipped low-level
+Pix changes (calendar wake and photo DMA / Album) were made and reviewed.
+history/ and patches/ include their prior editable inputs and working
+transformations. runtime-src/ includes the related higher-level Rust and C
+PocketPet source, browser build scripts, and the retained upstream licenses.
+Do not expect compiling that historical Rust tree alone to reproduce the
+later WAT changes. The live JavaScript renderer and UI remain as editable
+source in the repository root.
+
+Install WABT 1.0.39 and Python 3, then run:
+  sh rebuild.sh ./rebuilt
+
+Set WABT_DIR=/path/to/wabt/bin when wat2wasm and wasm2wat are not on PATH.
+This builds both cores directly from the preferred editable WAT and verifies
+the independent calendar/Album transformations against those builds. The
+expected hashes are printed. No ROM, keys, or Internet connection are used.

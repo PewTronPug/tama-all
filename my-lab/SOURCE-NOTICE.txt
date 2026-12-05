@@ -1,0 +1,17 @@
+My Lab Tamagotchi compatibility preview
+This is an unpublished staging candidate until the owner deploys it.
+
+PocketPet/Capybara runtime and local glue: GPL-3.0-only.
+Local compatibility conversion, source-built ARM adapter and key-search C
+derived from ParaLab (GPL-3.0-or-later), x43x61x69 and ParaLab/Paramix
+contributors, revision d8d36878a512b9e0b499b910ee2c42ccea3c2782.
+Available to all recipients of this software: mylab-corresponding-source.tar.gz
+in this directory, including source, build scripts, upstream and third-party
+notices, and the applicable GPL licenses.
+
+My Lab Tamagotchi is a Bandai product. This independent preview is not affiliated
+with Bandai and includes no game ROM, save, private key, nor physical device
+writer. Use only your own dump. Compatibility uses a 128x128 view rather than the
+original screen. Firmware pairing is not supported. An optional, explicit local checkpoint remains in this browser’s separate My Lab database and requires the same input dump and save format.
+
+This candidate includes opt-in rendering of guest-generated PWM sound.

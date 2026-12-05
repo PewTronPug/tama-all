@@ -1,3 +1,13 @@
+import { expandLegacyPixSave } from '../pix-save-compat.mjs';
+import { drawPixDiagnosticSprites, drawPixIndexedPetScene, drawPixSetupScene, drawPixCareGrid, drawPixSleepingCareNotice, drawPixUpperMenu, drawPixCollectionPage, drawPixQuizChoices, drawPixCameraViewfinder, drawPixSelfieGuide, drawPixSettingsSheet, drawPixConnectWait } from '../pix-sprites.mjs?v=pix-care-double-litter-v57';
+function isVirtualPixFrame(frame, w, h) {
+    if (w !== 128 || h !== 128) return false;
+    const pattern = [[255,255,0],[0,255,0],[0,255,255],[0,0,255]];
+    return [32, 64, 96].filter(y => pattern.every((rgb, i) => {
+        const at = (y * w + 16 + 32 * i) * 4;
+        return rgb.every((n, c) => Math.abs(n - frame[at + c]) <= 18);
+    })).length >= 2;
+}
 /* @ts-self-types="./pocketpet_wasm.d.ts" */
 
 export class BrowserCore {
@@ -100,11 +110,39 @@ export class BrowserCore {
     /**
      * @returns {Uint8Array}
      */
-    frame() {
+    frame({ composeCameraText = false, composeCameraGuide = false } = {}) {
+        wasm.pix_sprite_begin?.();
         const ret = wasm.browsercore_frame(this.__wbg_ptr);
-        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        const pixels = getArrayU8FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-        return v1;
+        const vram = wasm.pix_sprite_vram?.(), sram = wasm.pix_sprite_sram?.();
+        const bytes = getUint8ArrayMemory0();
+        if (vram && sram && vram + 0x6400 <= bytes.length && sram + 0x20000 <= bytes.length) {
+            const w = this.width(), h = this.height();
+            const table = bytes.subarray(vram + 0x5800, vram + 0x6400);
+            const expanded = wasm.pix_graphics_storage?.() === 0x40000 && bytes.length >= sram + 0x40000;
+            const tiles = bytes.subarray(sram + 0x18000, sram + (expanded ? 0x40000 : 0x20000));
+            const palette = bytes.subarray(vram + 0x3800, vram + 0x3a00);
+            if (drawPixCareGrid(pixels, w, h, table, tiles, palette)) return pixels;
+            if (drawPixSleepingCareNotice(pixels, w, h, table, tiles, palette)) return pixels;
+            if (drawPixSettingsSheet(pixels, w, h, table, tiles, palette)) return pixels;
+            if (drawPixConnectWait(pixels, w, h, table, tiles, palette)) return pixels;
+            if (drawPixQuizChoices(pixels, w, h, table, tiles, palette,
+                { replaceTestFeed: composeCameraText, identifyTestFeed: isVirtualPixFrame })) return pixels;
+            // Camera permission and a streaming track can remain active after
+            // leaving the optical scene. An exact Notebook sheet signature
+            // still owns its LCD and must not fall back to striped sprites.
+            if (drawPixCollectionPage(pixels, w, h, table, tiles, palette)) return pixels;
+            if (!composeCameraText && expanded && drawPixUpperMenu(pixels, w, h, table, tiles, palette)) return pixels;
+            if (drawPixSetupScene(pixels, w, h, table, tiles, palette,
+                { replaceTestFeed: !composeCameraText && isVirtualPixFrame(pixels, w, h) })) return pixels;
+            const indexedScene = drawPixIndexedPetScene(pixels, w, h, table, tiles, palette);
+            if (drawPixCameraViewfinder(pixels, w, h, table, tiles, palette)) return pixels;
+            if (composeCameraGuide && drawPixSelfieGuide(pixels, w, h, table, tiles, palette, composeCameraText, isVirtualPixFrame)) return pixels;
+            drawPixDiagnosticSprites(pixels, w, h, table, tiles, palette,
+                { compositeOverTestImage: indexedScene || composeCameraText || isVirtualPixFrame(pixels, w, h), textOnly: indexedScene });
+        }
+        return pixels;
     }
     /**
      * @returns {number}
@@ -161,7 +199,10 @@ export class BrowserCore {
         const val4 = +has_key;
         const ptr0 = passArray8ToWasm0(rom, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.browsercore_load(this.__wbg_ptr, val2, ptr0, len0, val3, val4);
+        let ret;
+        wasm.select_pix_sram?.(val2 === 14 || val2 === 15);
+        try { ret = wasm.browsercore_load(this.__wbg_ptr, val2, ptr0, len0, val3, val4); }
+        finally { wasm.select_pix_sram?.(0); }
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -190,6 +231,12 @@ export class BrowserCore {
     /**
      * @returns {number}
      */
+    // In an awake guest (including live Camera) reject the standby path
+    // without serializing its RAM or delaying the physical shutter.
+    pixCalendarStandbyHint() {
+        const value = wasm.browsercore_pix_calendar_standby_hint?.(this.__wbg_ptr);
+        return value === undefined ? undefined : Boolean(value);
+    }
     program_counter() {
         const ret = wasm.browsercore_program_counter(this.__wbg_ptr);
         return ret >>> 0;
@@ -198,6 +245,16 @@ export class BrowserCore {
      * @param {Uint8Array | number[]} b
      */
     restore(b) {
+        try { this.restoreRaw(b); }
+        catch (reason) {
+            if (!wasm.pix_graphics_storage || String(reason) !== 'Pix save-state version, model or memory layout mismatch') throw reason;
+            let migrated;
+            try { migrated = expandLegacyPixSave(b); } catch { throw reason; }
+            if (!migrated) throw reason;
+            this.restoreRaw(migrated);
+        }
+    }
+    restoreRaw(b) {
         const ptr0 = passArray8ToWasm0(b, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.browsercore_restore(this.__wbg_ptr, ptr0, len0);
@@ -411,6 +468,7 @@ if (!('encodeInto' in cachedTextEncoder)) {
 let WASM_VECTOR_LEN = 0;
 
 let wasmModule, wasmInstance, wasm;
+export const pixCameraExports = () => wasm;
 function __wbg_finalize_init(instance, module) {
     wasmInstance = instance;
     wasm = instance.exports;

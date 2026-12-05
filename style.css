@@ -30,15 +30,16 @@ body.immersive .controls button{min-width:64px;min-height:58px}
 @media(max-height:500px) and (orientation:landscape){body.immersive .player-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:4px 10px}body.immersive .player-top{grid-column:1/-1}body.immersive .shell{grid-column:1;grid-row:2/5;width:min(62dvh,42vw);max-height:62dvh;margin:auto}body.immersive .paradise-wheel{grid-column:2;grid-row:2;align-self:start}body.immersive .controls{grid-column:2;grid-row:3}body.immersive .player-bottom,body.immersive .audio-controls,body.immersive .key-hint{grid-column:2}body.immersive .key-hint{display:none}}
 
 header{gap:10px}header #enableCareAlerts{margin-left:auto}.collection-status{display:block;color:#b9d4ac;font:9px var(--mono);letter-spacing:.08em}.care-badge{display:block;color:#ffe1a8;font:10px var(--mono);margin-top:5px}.care-alert-strip{display:grid;gap:8px;margin:18px 0 0}.care-alert-strip[hidden]{display:none}.care-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #675947;border-radius:12px;background:#29251c;font-size:12px}.care-alert strong{color:#ffe3ae}
-.tutorial{position:fixed;z-index:60;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#07100bc4}.tutorial[hidden]{display:none}.tutorial-card{width:min(520px,100%);border:1px solid #789073;border-radius:18px;background:#1c2920;padding:22px;box-shadow:0 20px 70px #0009}.tutorial-card h2{font:500 26px var(--display);margin:8px 0}.tutorial-card p{color:#c1cec0;font-size:14px;margin:0 0 19px}.tutorial-actions{display:flex;gap:8px;flex-wrap:wrap}.tutorial-actions #tutorialNext{margin-left:auto;min-width:80px}.tour-target{position:relative;z-index:61;outline:3px solid #d8f184;outline-offset:4px}
+.tutorial-card{border:1px solid #789073;border-radius:18px;background:#1c2920;padding:22px;box-shadow:0 12px 38px #0008}.tutorial-card h2{font:500 26px var(--display);margin:8px 0}.tutorial-card p{color:#c1cec0;font-size:14px;margin:0 0 19px}.tutorial-actions{display:flex;gap:8px;flex-wrap:wrap}.tutorial-actions #tutorialNext{margin-left:auto;min-width:80px}
 @media(max-width:560px){header{flex-wrap:wrap;height:auto;min-height:62px;padding:9px 0;margin-bottom:20px}.brand{margin-right:auto}header #enableCareAlerts{order:3;margin-left:0;width:100%;padding:8px}.device-grid{margin-top:20px}.tutorial-card{padding:18px}.tutorial-card h2{font-size:22px}}
 
 .speed-controls{display:flex;align-items:center;gap:12px;margin:11px 0 0;color:#b8c7b8;font:10px var(--mono);letter-spacing:.05em}.speed-controls label{white-space:nowrap}.speed-controls input{flex:1;min-width:70px;accent-color:var(--lime);touch-action:manipulation}.speed-controls output{min-width:30px;text-align:right;color:var(--lime);font-weight:700}
 .tutorial:not([open]){display:none}
-.tutorial[open]{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:transparent;color:var(--ink);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-.tutorial::backdrop{background:#07100be0;backdrop-filter:blur(3px)}
-.tutorial-card{max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
-.tour-target{z-index:auto;outline:3px solid var(--lime);outline-offset:4px}
+.tutorial[open]{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));width:min(520px,calc(100% - 24px));height:auto;max-width:none;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:0 auto;border:0;padding:0;overflow:auto;background:transparent;color:var(--ink)}
+.tutorial[open][data-dock="top"]{top:max(12px,env(safe-area-inset-top));bottom:auto}
+.tutorial::backdrop{background:transparent}
+@media(max-height:480px){.tutorial-card{padding:12px 16px}.tutorial-card h2{font-size:19px;margin:4px 0}.tutorial-card p{font-size:13px;line-height:1.3;margin-bottom:9px}}
+.tour-target{outline:3px solid var(--lime);outline-offset:4px}
 body.immersive .speed-controls{flex:0 0 auto}
 @media(max-height:500px) and (orientation:landscape){body.immersive .speed-controls{grid-column:2;grid-row:2;align-self:end;margin-bottom:2px}body.immersive .paradise-wheel{margin-bottom:38px}}
 
@@ -47,3 +48,15 @@ body.immersive .speed-controls{flex:0 0 auto}
 body.immersive .shell{display:flex;align-items:stretch;justify-content:stretch;flex:0 0 auto;height:min(64dvh,90vw,520px);padding:28px}
 body.immersive #screen{display:block;flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%}
 @media(max-height:500px) and (orientation:landscape){body.immersive .shell{height:min(62dvh,42vw)}}
+
+.pix-camera-panel { padding: 0.75rem; margin-top: 0.55rem; border: 1px solid #3a4842; border-radius: 0.5rem; }
+.pix-camera-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.85rem; }
+.pix-camera-controls button, .pix-camera-controls select { min-height: 44px; }
+.pix-camera-controls label { font-size: 0.875rem; }
+.pix-camera-controls select { color: inherit; background: #202a25; border: 1px solid #526059; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+.pix-camera-panel video { width: min(100%, 12rem); aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-top: 0.5rem; border-radius: 0.4rem; }
+.pix-camera-panel p { margin: 0.5rem 0 0; font-size: 0.875rem; }
+.pix-camera-panel[hidden], .pix-camera-panel video[hidden] { display: none; }
+
+/* My Lab has its own browser workspace outside the core catalog. */
+a.device.mylab{color:inherit;text-decoration:none}
