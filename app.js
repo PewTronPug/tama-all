@@ -254,12 +254,14 @@ async function loadWasm() {
   wasm = await wasmPromise; return wasm;
 }
 const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
-async function recoverParadiseKey(bytes, rom) {
+function reportParadiseScan(progress) {
+  setLoading('Recovering Paradise device key', `Checking key candidates · ${Math.floor(progress * 4294967296).toLocaleString()} tried`, progress);
+}
+async function scanParadiseOnPage(bytes) {
   const scanner = new wasm.BrowserCore();
   let result = -1;
   try {
     if (!scanner.keyscan_start(bytes)) throw Error('This image has no recoverable encrypted Paradise load table. Pair a key manually if the dump is encrypted.');
-    setLoading('Recovering Paradise device key', 'Searching the encrypted boot vectors. Keep this tab open; the scan yields regularly so the page stays responsive.', 0);
     while (result === -1) {
       const deadline = performance.now() + 8;
       do {
@@ -272,6 +274,32 @@ async function recoverParadiseKey(bytes, rom) {
   } finally {
     scanner.free();
   }
+  return result;
+}
+function scanParadiseInWorker(bytes) {
+  if (typeof Worker !== 'function') return Promise.resolve(null);
+  return new Promise(resolve => {
+    let worker;
+    const finish = result => { worker?.terminate(); resolve(result); };
+    try {
+      worker = new Worker(new URL('./paradise-scan-worker.mjs', import.meta.url), {type:'module'});
+      worker.onerror = () => finish(null);
+      worker.onmessageerror = () => finish(null);
+      worker.onmessage = ({data}) => {
+        if (data.type === 'progress') reportParadiseScan(data.value);
+        else if (data.type === 'done') finish(data.result);
+        else if (data.type === 'unsupported') finish(false);
+        else finish(null);
+      };
+      worker.postMessage(bytes);
+    } catch { finish(null); }
+  });
+}
+async function recoverParadiseKey(bytes, rom) {
+  setLoading('Recovering Paradise device key', 'Searching locally. Keep Safari open until recovery finishes.', 0);
+  const backgroundResult = await scanParadiseInWorker(bytes);
+  if (backgroundResult === false) throw Error('This image has no recoverable encrypted Paradise load table. Pair a key manually if the dump is encrypted.');
+  const result = backgroundResult ?? await scanParadiseOnPage(bytes);
   if (result < 0) throw Error('Key recovery finished without a match. Enter the key manually or import a .key file.');
   const hexKey = Math.trunc(result).toString(16).toUpperCase().padStart(8, '0');
   await put('keys', { id: rom.hash, romName: rom.name, hex: hexKey, romHash: rom.hash, updated: Date.now(), recovered: true });
