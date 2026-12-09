@@ -256,16 +256,22 @@ async function loadWasm() {
 const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function recoverParadiseKey(bytes, rom) {
   const scanner = new wasm.BrowserCore();
-  if (!scanner.keyscan_start(bytes)) { scanner.free(); throw Error('This image has no recoverable encrypted Paradise load table. Pair a key manually if the dump is encrypted.'); }
-  setLoading('Recovering Paradise device key', 'Searching the encrypted boot vectors. Keep this tab open; the scan yields regularly so the page stays responsive.', 0);
   let result = -1;
-  while (result === -1) {
-    result = scanner.keyscan_step(65536);
-    const progress = scanner.keyscan_progress();
-    setLoading('Recovering Paradise device key', `Checking key candidates · ${Math.floor(progress * 4294967296).toLocaleString()} tried`, progress);
-    if (result === -1) await nextTurn();
+  try {
+    if (!scanner.keyscan_start(bytes)) throw Error('This image has no recoverable encrypted Paradise load table. Pair a key manually if the dump is encrypted.');
+    setLoading('Recovering Paradise device key', 'Searching the encrypted boot vectors. Keep this tab open; the scan yields regularly so the page stays responsive.', 0);
+    while (result === -1) {
+      const deadline = performance.now() + 8;
+      do {
+        result = scanner.keyscan_step(65536);
+      } while (result === -1 && performance.now() < deadline);
+      const progress = scanner.keyscan_progress();
+      setLoading('Recovering Paradise device key', `Checking key candidates · ${Math.floor(progress * 4294967296).toLocaleString()} tried`, progress);
+      if (result === -1) await nextTurn();
+    }
+  } finally {
+    scanner.free();
   }
-  scanner.free();
   if (result < 0) throw Error('Key recovery finished without a match. Enter the key manually or import a .key file.');
   const hexKey = Math.trunc(result).toString(16).toUpperCase().padStart(8, '0');
   await put('keys', { id: rom.hash, romName: rom.name, hex: hexKey, romHash: rom.hash, updated: Date.now(), recovered: true });
@@ -283,20 +289,23 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     const launchRom = activeRom, launchModel = model;
     if (recover && launchModel !== 'pix') throw Error('Recovery is only available on the original Pix.');
     setLoading('Preparing device', 'Loading the shared emulator core', 0.05);
-    if (launchModel !== 'fouru' && (launchModel !== 'pix' || typeof Worker !== 'function')) await loadWasm();
     const bytes = new Uint8Array(launchRom.rom);
     let key = null;
     if (launchModel === 'paradise') {
-      const paired = await get('keys', launchRom.hash);
+      const [paired] = await Promise.all([get('keys', launchRom.hash), loadWasm()]);
       if (paired) key = parseInt(paired.hex, 16);
       else {
-        const probe = new wasm.BrowserCore();
-        try { probe.load(0, bytes, 0, false); key = null; }
+        candidate = new wasm.BrowserCore();
+        try { candidate.load(0, bytes, 0, false); }
         catch (error) {
-          if (!String(error).toLowerCase().includes('key') && !String(error).toLowerCase().includes('encrypt')) throw error;
+          candidate.free(); candidate = null;
+          const reason = String(error).toLowerCase();
+          if (!reason.includes('key') && !reason.includes('encrypt')) throw error;
           key = await recoverParadiseKey(bytes, launchRom);
-        } finally { probe.free(); }
+        }
       }
+    } else if (launchModel !== 'fouru' && (launchModel !== 'pix' || typeof Worker !== 'function')) {
+      await loadWasm();
     }
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
@@ -323,7 +332,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
       try { local.load(MODELS[launchModel].id, bytes, key || 0, key !== null); return local; }
       catch(error) { local.free(); throw error; }
     };
-    candidate = await buildSession();
+    candidate ??= await buildSession();
     if (launchModel === 'paradise') candidate.set_rom_name(launchRom.name);
     if (!bootFresh && !recover && core) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
     let fouruHead = launchModel === 'fouru' ? await getSave(launchRom) : null;
