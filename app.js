@@ -1,3 +1,7 @@
+import {createFouruClockCore,isFouruClockCheckpoint} from './fouru-clock-core.mjs';
+import {resumeFouruClock} from './fouru-clock-stage.mjs';
+import {writeCheckpoint,updateCheckpointMeta} from './shared-checkpoint.mjs';
+import {createCloseCheckpoint} from './close-checkpoint.mjs';
 import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-care-double-litter-v57';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
 import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMeetsInstall, readMeetsPack } from './meets-content.mjs';
@@ -67,6 +71,7 @@ const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padS
 const toast = (message) => { const node = $('#toast'); node.textContent = message; node.classList.add('show'); setTimeout(() => node.classList.remove('show'), 2600); };
 
 let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
+const fouruSessions = new WeakMap();
 let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
 let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
 let buttonMask = 0, touchButtonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
@@ -153,7 +158,17 @@ async function openWorkspace(nextModel) {
   show('workspace'); await refreshRoms(); await refreshKey(); drawIdle();
 }
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
-$('#backHome').onclick = () => { stop(); show('home'); void refreshShelf(); };
+$('#backHome').onclick = async () => {
+  if (core && model === 'fouru') {
+    const session = core;
+    releaseAllButtons();
+    try { await saveState(false); }
+    catch (error) { toast(error.message); return; }
+    if (core !== session) return;
+    stop({save:false});
+  } else stop();
+  show('home'); void refreshShelf();
+};
 $('#libraryButton').onclick = async () => { await refreshLibrary(); show('library'); };
 $('#libraryBack').onclick = () => show('home');
 $('#brandHome').onclick = event => { event.preventDefault(); if ($('#home').hidden) $('#backHome').click(); };
@@ -268,7 +283,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     const launchRom = activeRom, launchModel = model;
     if (recover && launchModel !== 'pix') throw Error('Recovery is only available on the original Pix.');
     setLoading('Preparing device', 'Loading the shared emulator core', 0.05);
-    if (launchModel !== 'pix' || typeof Worker !== 'function') await loadWasm();
+    if (launchModel !== 'fouru' && (launchModel !== 'pix' || typeof Worker !== 'function')) await loadWasm();
     const bytes = new Uint8Array(launchRom.rom);
     let key = null;
     if (launchModel === 'paradise') {
@@ -287,6 +302,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
     const bootFresh = fresh || new URL(location.href).searchParams.has('fresh');
     const buildSession = async () => {
+      if (launchModel === 'fouru') return createFouruClockCore(bytes);
       if (launchModel === 'pix' && typeof Worker === 'function') {
         let workerCore;
         try {
@@ -310,7 +326,8 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     candidate = await buildSession();
     if (launchModel === 'paradise') candidate.set_rom_name(launchRom.name);
     if (!bootFresh && !recover && core) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
-    const saved = bootFresh && !recover ? null : await getSave(launchRom);
+    let fouruHead = launchModel === 'fouru' ? await getSave(launchRom) : null;
+    const saved = bootFresh && !recover ? null : launchModel === 'fouru' ? fouruHead : await getSave(launchRom);
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     if (recover) {
       if (!saved?.state) throw Error('No Pix checkpoint is available to recover.');
@@ -320,6 +337,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     } else if (saved?.state) {
       try { await candidate.restore(new Uint8Array(saved.state)); }
       catch (error) {
+        if (launchModel === 'fouru') throw Error('4U could not restore this save. The existing save was kept unchanged.');
         console.warn('Old checkpoint ignored', error);
         // A failed restore can leave a partially modified machine. Load a new one.
         candidate.free(); candidate = null;
@@ -328,8 +346,31 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
       }
     }
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
+    if (launchModel === 'fouru' && saved?.state && isFouruClockCheckpoint(saved.state)) {
+      const controller = new AbortController();
+      const hide = () => { if (document.hidden) controller.abort(); };
+      const exit = () => controller.abort();
+      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel;
+      if (!owns()) throw Error('Bring this tab to the foreground and launch 4U again.');
+      window.addEventListener('pagehide',exit,{once:true});
+      document.addEventListener('visibilitychange',hide);
+      try {
+        setLoading('Resuming 4U clock','Checking time since your last save',0);
+        const staged = await resumeFouruClock({
+          candidate,saved,target:Date.now(),signal:controller.signal,owns,
+          commit:async (state,capturedAt,seen) => writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          onProgress:(done,total) => setLoading('Resuming 4U clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
+        });
+        if (!owns() || controller.signal.aborted) throw Error('4U launch interrupted. Launch again to resume.');
+        if (staged) { fouruHead=staged.row; $('#status').dataset.fouruReplayMs=String(staged.elapsedMs); }
+      } finally {
+        window.removeEventListener('pagehide',exit);
+        document.removeEventListener('visibilitychange',hide);
+      }
+    }
     if (core) stop({ save: false });
     core = candidate; candidate = null;
+    if (launchModel === 'fouru') fouruSessions.set(core,{seen:fouruHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(fouruHead)});
     if (launchModel === 'pix') {
       pixRomBytes = bytes;
       $('#status').dataset.pixRtcWakes = '0';
@@ -355,7 +396,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     running = true; last = performance.now();
     if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); }
     raf = requestAnimationFrame(loop);
-    clearInterval(autoSave); autoSave = setInterval(() => saveState(false).catch(console.error), 15000);
+    clearInterval(autoSave); autoSave = setInterval(() => { if (model !== "fouru" || !document.hidden) void saveState(false).catch(console.error); }, 15000);
     updateStatus(recover ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true);
     if (recover) toast('Original checkpoint kept. Use Save now only after checking your pet.');
     await refreshKey();
@@ -409,7 +450,7 @@ function paintLcd(rgba) {
   const w=core.width(),h=core.height();
   if(!frameImage||frameImage.width!==w||frameImage.height!==h)frameImage=new ImageData(w,h);
   if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);}
-  const status=$('#status'),pc=`0x${core.program_counter().toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
+  const status=$('#status'),pc=`0x${core.program_counter?.()?.toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
   if(status.dataset.pc!==pc)status.dataset.pc=pc;
   if(status.dataset.cycles!==cpu)status.dataset.cycles=cpu;
 }
@@ -432,7 +473,7 @@ function paintWorkerFrame() {
 function loop(now) {
   if (!running || !core) return;
   const wallUs = Math.min(50_000, Math.max(0, (now - last) * 1000));
-  const elapsed = Math.round(wallUs * 1.04 * emulationSpeed); last = now;
+  const elapsed = Math.round(wallUs * (model === 'fouru' ? 1 : 1.04) * emulationSpeed); last = now;
   try {
     if (core.isPixWorker) {
       core.setActive(!document.hidden, emulationSpeed);
@@ -627,9 +668,32 @@ async function saveState(notify = true) {
   if (!core || !activeRom || (protectCheckpoint && !notify)) return;
   const rom = activeRom, which = model, session = core;
   const meta = { points: Number($('#points').value) || 0, character: $('#character').value };
-  const state = await session.save();
-  await put('saves', { id: rom.id, romHash: rom.hash, model: which, romName: rom.name,
-    state: state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength), updated: Date.now(), meta });
+  if (which === 'fouru') {
+    const token = fouruSessions.get(session);
+    if (token?.blocked) {
+      if (notify) throw Error('Existing checkpoint kept. Relaunch 4U to load it.');
+      return;
+    }
+    const current = () => core === session && activeRom?.id === rom.id && model === which;
+    const write = token.tail.then(async () => {
+      if (!current()) return false;
+      const capturedAt = Date.now();
+      const state = await session.save();
+      const next = await writeCheckpoint(await db,{rom,seen:token.seen,state,capturedAt,meta,isCurrent:current});
+      if (!next) {
+        if (!current()) return false;
+        throw Error('Checkpoint changed in another tab. Relaunch 4U to load the latest save.');
+      }
+      token.seen = next;
+      return true;
+    });
+    token.tail = write.catch(() => {});
+    if (!await write) return;
+  } else {
+    const state = await session.save();
+    await put('saves', { id: rom.id, romHash: rom.hash, model: which, romName: rom.name,
+      state: state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength), updated: Date.now(), meta });
+  }
   void refreshShelf();
   if (notify && recoveryPreview && core === session && model === which) {
     recoveryPreview = false; protectCheckpoint = false;
@@ -748,6 +812,10 @@ $('#saveNow').onclick = () => saveState().catch((error) => toast(error.message))
 $('#saveMeta').onclick = async () => {
   const record = activeRom && await getSave(activeRom);
   if (!record) return toast('Launch a ROM and save a checkpoint first');
+  if (activeRom.model === 'fouru') {
+    await updateCheckpointMeta(await db,activeRom,{points:Number($('#points').value)||0,character:$('#character').value});
+    toast('Save metadata updated'); return;
+  }
   record.id = activeRom.id; record.meta = { points: Number($('#points').value) || 0, character: $('#character').value }; await put('saves', record); toast('Save metadata updated');
 };
 $('#exportSave').onclick = async () => {
@@ -760,6 +828,26 @@ $('#saveFile').onchange = async (event) => {
     const file = event.target.files[0]; if (!file || !activeRom) return;
     const rom = activeRom, which = model, session = core;
     const state = await file.arrayBuffer();
+    if (which === 'fouru') {
+      const current = () => core === session && activeRom?.id === rom.id && model === which && !launchPending;
+      const token = session && fouruSessions.get(session);
+      const replace = async () => {
+        if (!current()) throw Error('Device changed. Import again.');
+        const seen = await getSave(rom);
+        const candidate = await createFouruClockCore(new Uint8Array(rom.rom));
+        try {
+          candidate.restore(new Uint8Array(state));
+          const next = await writeCheckpoint(await db,{rom,seen,state:candidate.save(),capturedAt:Date.now(),isCurrent:current});
+          if (!next) throw Error('Checkpoint changed. The stored save was not replaced.');
+          if (session && current()) stop({save:false});
+        } finally { candidate.free(); }
+      };
+      const work = token ? token.tail.then(replace) : replace();
+      if (token) token.tail = work.catch(() => {});
+      await work;
+      toast('Save imported. Launch 4U to play it.');
+      return;
+    }
     if (session && core === session) await session.restore(new Uint8Array(state));
     await put('saves', { id: rom.id, romHash: rom.hash, model: which, romName: rom.name, state, updated: Date.now(), meta: { points: 0, character: '' } }); toast('Save imported');
   } catch (error) { toast(`Save import failed: ${error.message}`); } finally { event.target.value = ''; }
@@ -1018,12 +1106,14 @@ document.addEventListener('touchend', () => { if (audioContext?.state !== 'runni
 $('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
 $('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
-window.addEventListener('pagehide', () => { core?.setActive?.(false,emulationSpeed); stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
+const fouruClose = createCloseCheckpoint({enabled:session=>session===core&&model==='fouru'&&Boolean(activeRom),save:()=>saveState(false)});
+window.addEventListener('pagehide', () => { if (core && model === 'fouru') { void fouruClose.pagehide(core); return; } core?.setActive?.(false,emulationSpeed); stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
-    if (core && activeRom) saveState(false).catch(() => {});
-  } else { last = performance.now(); core?.setActive?.(running,emulationSpeed); void refreshShelf(); }
+    if (core && model === 'fouru') void fouruClose.hide(core);
+    else if (core && activeRom) saveState(false).catch(() => {});
+  } else { fouruClose.show(); last = performance.now(); core?.setActive?.(running,emulationSpeed); void refreshShelf(); }
 });
 const TOUR_KEY = 'tama-all-tour-v1';
 const setupStep = { title:'Add a game ROM', body:'Add your own device dump and choose Launch device. Paradise’s key tools are in Device keyring.', target:'#addRom', view:'paradise' };
