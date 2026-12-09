@@ -1,0 +1,1 @@
+html{background:#151425;color:#fff;font:16px system-ui}main{max-width:42rem;margin:1rem auto;padding:0 1rem}form,label{display:grid;gap:.4rem}form{gap:.8rem}button,input{font:inherit}button{margin:.25rem;padding:.65rem .85rem}canvas{width:min(100%,256px);height:auto;background:#24213a;image-rendering:pixelated}

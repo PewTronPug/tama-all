@@ -1,5 +1,5 @@
 import { expandLegacyPixSave } from '../pix-save-compat.mjs';
-import { drawPixDiagnosticSprites, drawPixIndexedPetScene, drawPixSetupScene, drawPixCareGrid, drawPixSleepingCareNotice, drawPixUpperMenu, drawPixCollectionPage, drawPixQuizChoices, drawPixCameraViewfinder, drawPixSelfieGuide, drawPixSettingsSheet, drawPixConnectWait } from '../pix-sprites.mjs?v=pix-care-double-litter-v57';
+import { drawPixDiagnosticSprites, drawPixIndexedPetScene, drawPixSetupScene, drawPixCareGrid, drawPixSleepingCareNotice, drawPixUpperMenu, drawPixCollectionPage, drawPixQuizChoices, drawPixCameraViewfinder, drawPixSelfieGuide, drawPixSettingsSheet, drawPixConnectWait, drawPixHulaHoop, drawPixCoffeeCup } from '../pix-sprites.mjs?v=pix-coffee-v72';
 function isVirtualPixFrame(frame, w, h) {
     if (w !== 128 || h !== 128) return false;
     const pattern = [[255,255,0],[0,255,0],[0,255,255],[0,0,255]];
@@ -136,6 +136,8 @@ export class BrowserCore {
             if (!composeCameraText && expanded && drawPixUpperMenu(pixels, w, h, table, tiles, palette)) return pixels;
             if (drawPixSetupScene(pixels, w, h, table, tiles, palette,
                 { replaceTestFeed: !composeCameraText && isVirtualPixFrame(pixels, w, h) })) return pixels;
+            if (expanded && drawPixHulaHoop(pixels, w, h, table, tiles, palette)) return pixels;
+            if (expanded && drawPixCoffeeCup(pixels, w, h, table, tiles, palette)) return pixels;
             const indexedScene = drawPixIndexedPetScene(pixels, w, h, table, tiles, palette);
             if (drawPixCameraViewfinder(pixels, w, h, table, tiles, palette)) return pixels;
             if (composeCameraGuide && drawPixSelfieGuide(pixels, w, h, table, tiles, palette, composeCameraText, isVirtualPixFrame)) return pixels;

@@ -20,6 +20,38 @@ export function drawPixDiagnosticSprites(frame, width, height, table, tiles, pal
     sprites.getUint16(2,true)===0 && sprites.getUint16(4,true)===0x9000 &&
     sprites.getUint16(6,true)===0x8001;
   const roomBackdropIndex = roomBackdrop ? sprites.getUint16(0,true) : -1;
+  // The first egg arrival uses native indexed effect sprites, not clock or
+  // text glyphs. Guard on the three firmware backdrop descriptors, the
+  // first egg object, and the exact palette family.
+  const starfieldEggArrival = roomBackdropIndex===3 &&
+    sprites.getUint16(8,true)===4 && sprites.getUint16(10,true)===0 &&
+    sprites.getUint16(12,true)===0x9000 && sprites.getUint16(14,true)===0x8101 &&
+    sprites.getUint16(16,true)===3 && sprites.getUint16(18,true)===0 &&
+    sprites.getUint16(20,true)===0x9000 && sprites.getUint16(22,true)===0xc001 &&
+    sprites.getUint16(24,true)===0 && (sprites.getUint16(30,true)&~0x40)===0x9201 &&
+    palette[0]===0x16 && palette[1]===0x29 && palette[64]===0xe0 && palette[65]===0x83;
+  // Arcade desk dialogue uses a 2bpp ink bank not used by the room
+  // fallback. Require the two arcade bubble wings and its matching tail.
+  const hasArcadeBubble = (() => {
+    if(roomBackdropIndex!==3 || palette?.length<512 ||
+       palette[0]!==0 || palette[1]!==0 || palette[4]!==0x14 || palette[5]!==0x39 ||
+       palette[128]!==0xe0 || palette[129]!==0x83 || palette[130]!==0x0c || palette[131]!==0)return false;
+    let wings=0,tail=false,letters=0;
+    for(let at=0;at<sprites.byteLength;at+=8){
+      const k=sprites.getUint16(at,true),x=sprites.getUint16(at+2,true);
+      const y=sprites.getUint16(at+4,true),a=sprites.getUint16(at+6,true);
+      if(k===6&&x===0x3e0&&y===0x4c16&&a===0x8341)wings|=1;
+      if(k===7&&x===0x20&&y===0x4c16&&a===0x8301)wings|=2;
+      if(k===128&&x===0x3e0&&y===0x405&&a===0x8341)tail=true;
+      if((a&~0x40)===0x8400 && k>=129 && (y===0x241d||y===0x2411)){
+        const pos=signed10(x);
+        if(pos< -50 || pos>49 || (pos+50)%9!==0)return false;
+        letters++;
+      }
+    }
+    return wings===3&&tail&&letters>=1&&letters<=24;
+  })();
+
   for (let at = 0; at < table.byteLength; at += 8) {
     const attr = sprites.getUint16(at + 6, true), flags = attr & ~0x1044;
     if (flags === 0x8200 && sprites.getUint16(at, true) >= 128) quizTitle = true;
@@ -57,6 +89,21 @@ export function drawPixDiagnosticSprites(frame, width, height, table, tiles, pal
     sprites.getUint16(4,true) === 0x9000 && sprites.getUint16(6,true) === 0x8001 &&
     sprites.getUint16(12,true) === 0x6c07 && sprites.getUint16(14,true) === 0x8141 &&
     palette[2] === 0x1b && palette[3] === 0x7f && palette[4] === 0x94 && palette[5] === 0x7e;
+  // This stock menu uses six 16×16, 2bpp glyphs on one fixed row.
+  // Match the menu artwork and the full text row before widening its stride.
+  const fixedMenuGlyphs = textOnly && roomBackdropIndex===3 && palette.length>=512 &&
+    sprites.byteLength>=80 && palette[0]===0xe0 && palette[1]===0x83 &&
+    sprites.getUint16(8,true)===3 && sprites.getUint16(10,true)===0x0034 &&
+    sprites.getUint16(12,true)===0x2435 && sprites.getUint16(14,true)===0x8101 &&
+    sprites.getUint16(16,true)===4 && sprites.getUint16(20,true)===0x4816 &&
+    sprites.getUint16(22,true)===0x8201 &&
+    sprites.getUint16(24,true)===5 && sprites.getUint16(28,true)===0x03c7 &&
+    sprites.getUint16(30,true)===0x8091 &&
+    [0x3e8,0x3f2,0x3fc,0x006,0x010,0x01a].every((x,i)=>{
+      const row=(i+4)*8;
+      return sprites.getUint16(row+2,true)===x && sprites.getUint16(row+4,true)===0x27f3 &&
+        sprites.getUint16(row+6,true)===(i<3?0x8340:0x8300);
+    });
   let count = 0;
   for (let base = 0; base < table.byteLength; base += 8) {
     const index = sprites.getUint16(base, true), flags = sprites.getUint16(base + 6, true);
@@ -68,7 +115,15 @@ export function drawPixDiagnosticSprites(frame, width, height, table, tiles, pal
     const marker = kind === 0x8001 && (rawY & 1023) !== 0;
     const nativeRoomLetter = roomWithMessage && kind===0x8300 && (rawY&0xfc00)===0x2400;
     const nativeGreetingLetter = greeting && kind===0x8200 && (rawY&0xfc00)===0x2400;
-    const shape = nativeRoomLetter || nativeGreetingLetter ? [16, 16, 2] : marker ? [16, 16, 4] : kind === 0x8100 ? [16, 16, 2] : kind === 0x8200 || kind === 0x8300 ? [quizTitle && (rawY & 0x6000) === 0x2000 ? 16 : 8, 16, 2] : kind === 0x8101 ? [16, 16, 4] : kind === 0x8201 ? [8, 8, 4] : null;
+    const nativeArcadeLetter=hasArcadeBubble&&kind===0x8400&&index>=129&&
+      (rawY===0x241d||rawY===0x2411)&&signed10(rawX)>=-50&&signed10(rawX)<=49&&(signed10(rawX)+50)%9===0;
+    const nativeArrivalEffect=starfieldEggArrival && (index===4||index===5) &&
+      [0x9300,0x9400,0x9500].includes(flags&~0x40) &&
+      [16,32].includes(objectWidth(rawY)) && objectHeight(rawY)===32;
+    const fixedMenuLetter = fixedMenuGlyphs && base>=32 && base<80;
+    const shape = nativeArrivalEffect ? [objectWidth(rawY),objectHeight(rawY),2] :
+      fixedMenuLetter ? [objectWidth(rawY), objectHeight(rawY), 2] :
+      nativeRoomLetter || nativeGreetingLetter || nativeArcadeLetter ? [16, 16, 2] : marker ? [16, 16, 4] : kind === 0x8100 ? [16, 16, 2] : kind === 0x8200 || kind === 0x8300 ? [quizTitle && (rawY & 0x6000) === 0x2000 ? 16 : 8, 16, 2] : kind === 0x8101 ? [16, 16, 4] : kind === 0x8201 ? [8, 8, 4] : null;
     if (!shape || (textOnly && shape[2] !== 2)) continue;
     const [w, h, depth] = shape, stride = w * h * depth / 8;
     const from = index * stride;
@@ -83,8 +138,14 @@ export function drawPixDiagnosticSprites(frame, width, height, table, tiles, pal
         const color = (tiles[from + (bit >> 3)] >> (bit & 7)) & ((1 << depth) - 1);
         if (color === 0) continue;
         const p = ((top + y) * width + left + x) * 4;
-        if (nativeRoomLetter || nativeGreetingLetter) {
-          const at=(nativeGreetingLetter ? 64 : 96)+color*2, rgb=palette[at]|(palette[at+1]<<8);
+        if(nativeArrivalEffect) {
+          const bank=(flags>>8)&15, at=(bank*16+color)*2, rgb=palette[at]|(palette[at+1]<<8);
+          if((rgb&0x8000)||!rgb)continue;
+          frame[p] = ((rgb >> 10) & 31) * 255 / 31;
+          frame[p + 1] = ((rgb >> 5) & 31) * 255 / 31;
+          frame[p + 2] = (rgb & 31) * 255 / 31;
+        } else if (nativeRoomLetter || nativeGreetingLetter || nativeArcadeLetter) {
+          const at=(nativeArcadeLetter ? 128 : nativeGreetingLetter ? 64 : 96)+color*2, rgb=palette[at]|(palette[at+1]<<8);
           if(rgb&0x8000)continue;
           frame[p] = ((rgb >> 10) & 31) * 255 / 31;
           frame[p + 1] = ((rgb >> 5) & 31) * 255 / 31;
@@ -183,7 +244,7 @@ export function drawPixSetupScene(frame, width, height, table, tiles, palette, {
   const backdrop = [], foreground = [];
   let hasChecker = false, hasClockFace = false, clockBaseAtOrigin = false;
   let clockWeekday = 0, clockMeridiem = 0, editorMeridiem = 0, editorYear = 0, editorMonthDay = 0;
-  let editorColon = false;
+  let editorColon = false, relocatedClockBase = null, relocatedHourCue = 0;
   const rgb = (bank, c) => colors.getUint16((bank * 16 + c) * 2, true);
   const checkerPalette = rgb(0, 6) === 0x7d80 && rgb(0, 13) === 0x7fb8 && rgb(0, 14) === 0x7fdb;
   const clockBasePalette = rgb(0, 11) === 0x6ff8 && rgb(0, 13) === 0x6fff && rgb(0, 15) === 0x7ffe;
@@ -203,6 +264,10 @@ export function drawPixSetupScene(frame, width, height, table, tiles, palette, {
       const checker = (index === 1 || index === 2) && bank === 0 && checkerPalette;
       const clockBase = index === 2 && bank === 0 && clockBasePalette;
       const clockFace = index === 3 && bank === 1 && clockFacePalette;
+      // Settings > Time can put this same native clock background in slot 0,
+      // unlike initial setup. Do not admit it until the full editor witness.
+      if (at === 0 && depth === 4 && index === 0 && bank === 0 && clockBasePalette &&
+          rgb(0, 12) === 0x7fbd && rgb(0, 14) === 0x7fda) relocatedClockBase = o;
       if (depth === 4 && (checker || clockBase || clockFace)) {
         hasChecker ||= checker;
         hasClockFace ||= clockFace;
@@ -228,7 +293,11 @@ export function drawPixSetupScene(frame, width, height, table, tiles, palette, {
           if (px === 40) editorMeridiem |= 4;
         }
         const editorDigit = attr === 0x8200 || attr === 0x8240;
-        if (editorDigit && px === -30 && py === 16) editorColon = true;
+        if (editorDigit && py === 16) {
+          if(px===-30)editorColon=true;
+          if(px===-16)relocatedHourCue|=1;
+          if(px===-6)relocatedHourCue|=2;
+        }
         if (editorDigit && py === -6) {
           if (px === -26 || px === -4) editorMonthDay += 1;
           if (px === 10) editorYear |= 1;
@@ -254,9 +323,12 @@ export function drawPixSetupScene(frame, width, height, table, tiles, palette, {
   // keeps the bank-3 AM/PM sprites at the same centering as Home uses bank 4.
   const homeClock = clockBaseAtOrigin && hasClockFace && backdrop.length === 2 &&
       clockWeekday === 7 && clockMeridiem === 7;
-  const clockEditor = clockBaseAtOrigin && hasClockFace && backdrop.length === 2 &&
-      clockWeekday === 0 && clockMeridiem === 0 && editorMeridiem === 7 && editorColon &&
+  const relocatedEditor = relocatedClockBase && hasClockFace && backdrop.length === 1 &&
+      rgb(2,2)===0x7fff && rgb(2,3)===0x000c && rgb(3,1)===0x000c;
+  const clockEditor = (clockBaseAtOrigin && backdrop.length === 2 || relocatedEditor) && hasClockFace &&
+      clockWeekday === 0 && clockMeridiem === 0 && editorMeridiem === 7 && (editorColon||relocatedHourCue===3) &&
       (editorYear === 15 || editorMonthDay === 2);
+  if (clockEditor && relocatedEditor) backdrop.unshift(relocatedClockBase);
   for (let i = 0; i < backdrop.length; i++) draw(backdrop[i], i === 0);
   for (const o of foreground) draw(o, false);
   return true;
@@ -299,7 +371,42 @@ export function drawPixCareGrid(frame, width, height, table, tiles, palette) {
   const t = new DataView(table.buffer, table.byteOffset, table.byteLength);
   const objects = [];
   const litterPalette = color(1, 13)===0x7ee0 && color(1, 14)===0x7fe0 && color(1, 15)===0x7fff;
-  let room = false, upper = -1, lower = -1, litter = false, secondLitter = false, call = false;
+  const night = t.byteLength>=32 && (t.getUint16(0,true)===0||t.getUint16(0,true)===3) &&
+    t.getUint16(2,true)===0 && t.getUint16(4,true)===0x9000 && t.getUint16(6,true)===0x8001 &&
+    t.getUint16(8,true)===1 && t.getUint16(10,true)===0 &&
+    t.getUint16(12,true)===0x9000 && t.getUint16(14,true)===0x8101 &&
+    t.getUint16(16,true)===4 && t.getUint16(18,true)===0 &&
+    t.getUint16(20,true)===0x901c && t.getUint16(22,true)===0x8201 &&
+    color(0,6)===0x0110 && color(0,13)===0x7fed &&
+    color(1,0)===0x83e0 && color(1,1)===0x0d12 && color(1,4)===0x15d4 &&
+    color(1,15)===0x7fff && color(3,1)===0x000c;
+  // After first opening the daytime Care menu, switching the selected icon
+  // may reuse the art buffers at different tile offsets without changing its
+  // appearance. Require the native base, title run and lower grid structure.
+  const word = (slot, field) => t.getUint16(slot*8+field*2,true);
+  const object = (slot,i,x,y,a) => (slot+1)*8<=t.byteLength &&
+    word(slot,0)===i && word(slot,1)===x && word(slot,2)===y && word(slot,3)===a;
+  let reused = false;
+  if (hasUpper(1) && hasLower(3) &&
+      object(0,0,0,0x9000,0x8001) && object(1,1,0,0x901c,0x8101)) {
+    for (const n of [4,5,6,7,8]) {
+      const lowerSlot=2+n;
+      const right = (n%2===0) && (object(lowerSlot+1,0xc0,0x34,0x27db,0x8101) ||
+        object(lowerSlot+1,0xc9,0x34,0x27db,0x8101));
+      const left = n>=5 && object(lowerSlot+1,0xcd,0x3cc,0x27db,0x8141);
+      if (!object(lowerSlot,5,0,0x73dc,0x8301) || !(right||left)) continue;
+      const arrowSource=128*word(lowerSlot+1,0);
+      if (arrowSource+128>tiles.length || !tiles.subarray(arrowSource,arrowSource+128).some(v=>v!==0)) continue;
+      let title=true;
+      for (let i=0;i<n;i++) {
+        const slot=2+i, x=(5*(2*i-n+1))&1023, a=i<Math.floor(n/2)?0x8240:0x8200;
+        if (word(slot,1)!==x || word(slot,2)!==0x241d || word(slot,3)!==a ||
+            (word(slot,0)+1)*32>tiles.length) {title=false;break;}
+      }
+      if (title) {reused=true;break;}
+    }
+  }
+  let room = false, upper = -1, lower = -1, litter = false, secondLitter = false, sharedGridCenter = false, call = false;
   for (let at = 0; at < t.byteLength; at += 8) {
     const index = t.getUint16(at,true), x = t.getUint16(at+2,true);
     const y = t.getUint16(at+4,true), attr = t.getUint16(at+6,true);
@@ -307,7 +414,7 @@ export function drawPixCareGrid(frame, width, height, table, tiles, palette) {
     const w=objectWidth(y), h=objectHeight(y), depth=(attr&1)?4:2;
     const bank=(attr>>8)&15,size=w*h*depth/8,source=index*size;
     if (w>128 || h>128 || size>tiles.length-source) continue;
-    const base = at===0 && x===0 && y===0x9000 && index===0 && attr===0x8001;
+    const base = at===0 && x===0 && y===0x9000 && (index===0 || (night && index===3)) && attr===0x8001;
     room ||= base;
     litter ||= at===8 && x===0x002f && y===0x27ca && (attr&~4)===0x8101 && litterPalette;
     // The same room can have two droppings. The older one takes slot 1
@@ -319,20 +426,24 @@ export function drawPixCareGrid(frame, width, height, table, tiles, palette) {
         t.getUint16(24,true)===2 && t.getUint16(26,true)===0 &&
         t.getUint16(28,true)===0x901c && t.getUint16(30,true)===0x8201;
     }
+    sharedGridCenter ||= index===0x0a && x===0 && y===0x6bdc && attr===0x8401;
     call ||= x===0x0030 && y===0x4830 && attr===0x9601 &&
       color(6, 13)===0x7e10 && color(6, 14)===0x7ec0 && color(6, 15)===0x7fff;
-    if (x===0 && y===0x901c && index===2 && (attr===0x8101||attr===0x8201) &&
+    if (x===0 && y===0x901c && index===(night?4:reused?1:2) && (attr===0x8101||attr===0x8201) &&
         hasUpper(bank)) upper=bank;
     // The firmware places the same lower strip at either slot 3 or slot 6,
     // depending on which room/notification transition opened the icon grid.
-    if (x===0 && y===0x73dc && (index===3 || index===6) &&
+    if (x===0 && y===0x73dc && (night?index===10:reused?index===5:(index===3 || index===6)) &&
         (attr===0x8301||attr===0x8401) && hasLower(bank) &&
         tiles.subarray(source,source+size).some(v=>v!==0)) lower=bank;
     objects.push({w,h,depth,bank,source,x,y,base});
   }
-  // This normal scene gains one palette allocation for the extra litter
-  // sprite. Accept the shifted role pair only with both real room signals.
-  if (!room || upper<0 || lower!==upper+2 || (upper===2 && !((litter||secondLitter)&&call))) return false;
+  // The independently confirmed two-drop room keeps its shifted palettes
+  // after a notification has cleared. Require the existing exact two-drop
+  // table slots AND the real center menu sprite when there is no call icon.
+  const noCallTwoDrops = secondLitter && sharedGridCenter && lower===4 && upper===2;
+  if (!room || upper<0 || lower!==upper+2 ||
+      (upper===2 && !(((litter||secondLitter||night)&&call)||noCallTwoDrops))) return false;
   for (const o of objects) {
     const left=64+signed10(o.x)-(o.w>>1),top=64-signed10(o.y)-(o.h>>1),mask=(1<<o.depth)-1;
     for(let sy=Math.max(0,-top);sy<Math.min(o.h,128-top);sy++){
@@ -509,19 +620,27 @@ export function drawPixSettingsSheet(frame,width,height,table,tiles,palette) {
   const t=new DataView(table.buffer,table.byteOffset,table.byteLength);
   const p=new DataView(palette.buffer,palette.byteOffset,palette.byteLength);
   const rgb=(bank,k)=>p.getUint16((bank*16+k)*2,true);
+  const faceSlot=t.getUint16(8,true);
   if (rgb(0,11)!==0x6ff8 || rgb(0,12)!==0x7fbd ||
       rgb(0,13)!==0x6fff || rgb(0,15)!==0x7ffe ||
       t.getUint16(0,true)!==0 || t.getUint16(2,true)!==0 ||
       t.getUint16(4,true)!==0x9000 || t.getUint16(6,true)!==0x8001 ||
-      t.getUint16(8,true)!==2 || t.getUint16(10,true)!==0 ||
+      (faceSlot!==1&&faceSlot!==2) || t.getUint16(10,true)!==0 ||
       t.getUint16(12,true)!==0x9000 || t.getUint16(14,true)!==0x8101 ||
       rgb(1,15)!==0x7fff) return false;
   const kind=rgb(1,1)===0 && rgb(1,6)===0x277f && rgb(1,7)===0x0bff?'clock':
     rgb(1,1)===0x2d34 && rgb(1,2)===0x4210 && rgb(2,3)===0x7c1f?'brightness':
     rgb(1,0)===0xfc1f && rgb(1,1)===0x250d && rgb(2,1)===0x000c?'sound':null;
   if(!kind || tiles.length<24576)return false;
+  // An established pet can put the clock editor portrait in the prior
+  // 8 KiB slot. Only accept the exact clock/date/AM-PM object family.
+  const relocated=faceSlot===1 && kind==='clock';
+  if(faceSlot!==2&&!relocated)return false;
+  if(relocated && (rgb(0,14)!==0x7fda || rgb(2,2)!==0x7fff || rgb(2,3)!==0x000c || rgb(3,1)!==0x000c))return false;
+  const faceSource=faceSlot*8192;
+  let year=0, meridiem=0, dayMonth=0, timeDigits=0;
   const objects=[{source:0,bank:0,w:128,h:128,x:0,y:0,depth:4,opaque:true},
-    {source:16384,bank:1,w:128,h:128,x:0,y:0,depth:4,opaque:false}];
+    {source:faceSource,bank:1,w:128,h:128,x:0,y:0,depth:4,opaque:false}];
   let validForeground=0;
   for(let at=16;at<t.byteLength;at+=8){
     const ix=t.getUint16(at,true),x=t.getUint16(at+2,true),y=t.getUint16(at+4,true),a=t.getUint16(at+6,true);
@@ -533,14 +652,33 @@ export function drawPixSettingsSheet(frame,width,height,table,tiles,palette) {
          kind==='brightness'?d===2&&w===8&&h===8:
          w===16&&h===16;
     if(!valid||source+size>tiles.length)return false;
+    if(relocated){
+      const px=signed10(x),py=signed10(y);
+      if(bank===2&&py===-6){
+        if(px>=10&&px<=34&&(px-10)%8===0)year|=1<<((px-10)/8);
+        else if(px===-26)dayMonth|=1;
+        else if(px===-4)dayMonth|=2;
+      }
+      if(bank===2&&py===16){
+        if(px===-30)timeDigits|=1;
+        if(px===-16)timeDigits|=2;
+        if(px===-6)timeDigits|=4;
+      }
+      if(bank===3&&py===14&&px>=24&&px<=40&&(px-24)%8===0)meridiem|=1<<((px-24)/8);
+      if(bank!==2&&bank!==3)return false;
+    }
     validForeground++;
     objects.push({source,bank,w,h,x:signed10(x),y:signed10(y),depth:d,opaque:false});
   }
-  if(!validForeground||!tiles.subarray(16384,24576).some(px=>px!==tiles[16384]))return false;
+  if(!validForeground||!tiles.subarray(faceSource,faceSource+8192).some(px=>px!==tiles[faceSource]))return false;
+  // Firmware hides the selected field for half its edit animation. The
+  // four-digit year may be absent only with both date digits still present.
+  if(relocated && ((!(timeDigits&1)&&(timeDigits&6)!==6) || meridiem!==7 || year!==15 && !(year===0&&dayMonth===3)))return false;
   for(const o of objects){
     const l=64+o.x-(o.w>>1),t=64-o.y-(o.h>>1),mask=(1<<o.depth)-1;
     for(let y=Math.max(0,-t);y<Math.min(o.h,128-t);y++)for(let x=Math.max(0,-l);x<Math.min(o.w,128-l);x++){
-      const bit=(y*o.w+x)*o.depth, index=(tiles[o.source+(bit>>3)]>>(bit&7))&mask;
+      const row=relocated&&o.depth===2?(y^1):y;
+      const bit=(row*o.w+x)*o.depth, index=(tiles[o.source+(bit>>3)]>>(bit&7))&mask;
       const c=rgb(o.bank,index);
       if(!o.opaque&&(!index||(c&0x8000)))continue;
       const i=((t+y)*128+l+x)*4;
@@ -718,10 +856,14 @@ export function drawPixSleepingCareNotice(frame,width,height,table,tiles,palette
   };
   const exact=(o,idx,x,y,flag)=>o.idx===idx&&o.x===x&&o.y===y&&o.flag===flag;
   const room=obj(0),litter=obj(1),card=obj(2),call=obj(36);
-  if(!exact(room,0,0,0x9000,0x8001)||
-     litter.x!==0x2f||litter.y!==0x27ca||(litter.flag&~4)!==0x8101||
-     !exact(card,4,0,0x9000,0x9201)|| call.x!==0x30|| call.y!==0x4830|| call.flag!==0x9401||
-     rgb(1,13)!==0x7ee0||rgb(1,14)!==0x7fe0||
+  const night=(exact(room,0,0,0x9000,0x8001)||exact(room,3,0,0x9000,0x8001)) &&
+    exact(litter,1,0,0x9000,0x8101) && exact(card,6,0,0x9000,0x9201) &&
+    rgb(0,6)===0x0110&&rgb(0,13)===0x7fed&&rgb(1,0)===0x83e0&&
+    rgb(1,1)===0x0d12&&rgb(1,4)===0x15d4&&rgb(1,15)===0x7fff;
+  const daytime=exact(room,0,0,0x9000,0x8001)&&litter.x===0x2f&&litter.y===0x27ca&&
+    (litter.flag&~4)===0x8101&&exact(card,4,0,0x9000,0x9201)&&
+    rgb(1,13)===0x7ee0&&rgb(1,14)===0x7fe0;
+  if((!night&&!daytime)|| (night&&tiles.byteLength<7*8192)|| call.x!==0x30|| call.y!==0x4830|| call.flag!==0x9401||
      rgb(2,0)!==0x83e0||rgb(2,6)!==0x7d80||rgb(2,13)!==0x7fb8||
      rgb(2,14)!==0x7fdb||rgb(2,15)!==0x7fff||
      rgb(3,0)!==0x83e0||rgb(3,1)!==0x000c||
@@ -756,8 +898,106 @@ export function drawPixSleepingCareNotice(frame,width,height,table,tiles,palette
         frame[i+3]=255;
       }
   }
-  draw(room,128,4,true);draw(litter,16,4);draw(card,128,4);
+  draw(room,128,4,true);draw(litter,night?128:16,4);draw(card,128,4);
   for(const o of glyphs)draw(o,16,2);
   draw(call,32,4);
+  return true;
+}
+
+// Native Hula Hoop objects are 64x16; the diagnostic glyph path reads them as 8x16 stripes.
+export function drawPixHulaHoop(frame, width, height, table, tiles, palette) {
+  if(width!==128 || height!==128 || frame.length!==65536 || table.length!==3072 || palette.length<512)return false;
+  const t=new DataView(table.buffer,table.byteOffset,table.byteLength);
+  const c=new DataView(palette.buffer,palette.byteOffset,palette.byteLength);
+  const color=(bank,n)=>c.getUint16(2*(bank*16+n),true);
+  if([0x83e0,0x0008,0x7df2,0x7ed9].some((v,i)=>color(2,i)!==v) ||
+      color(0,0)!==0x1535 || color(0,5)!==0x7ed5 || color(0,9)!==0x7f0d)return false;
+  const signed=x=>((x&1023)^512)-512;
+  const a=[];
+  for(let off=0;off<table.length;off+=8){
+    const k=t.getUint16(off,true),xr=t.getUint16(off+2,true),yr=t.getUint16(off+4,true),f=t.getUint16(off+6,true);
+    if(!(f&0x8000))continue;
+    const x=signed(xr),y=signed(yr),w=8<<((yr>>10)&7),h=8<<((yr>>13)&7),bank=f>>8&15,d=f&1?4:2;
+    const size=w*h*d/8,from=k*size;
+    if((f&3)>1||w>128||h>128||from+size>tiles.length)return false;
+    a.push({k,x,y,w,h,bank,d,from,f});
+  }
+  const is=(o,k,w,h,f)=>o.k===k&&o.w===w&&o.h===h&&o.f===f;
+  const base=a[0];
+  if(!base || !is(base,0,128,128,0x8001) || base.x!==0||base.y!==0)return false;
+  const first=a.findIndex(o=>is(o,48,64,16,0x8240));
+  if(first<1||first>3||a.length<first+5||a.length>first+6)return false;
+  for(const o of a.slice(1,first)){
+    if(o.k!==64||o.w!==16||o.h!==16||(o.f!==0x8101 && o.f!==0x8105) ||
+       !((o.x===44&&o.y===-41)||(o.x===47&&o.y===-54)))return false;
+  }
+  const [backL,backR,pet,frontL,frontR,cue]=a.slice(first);
+  if(!is(backR,49,64,16,0x8200)||!is(frontL,50,64,16,0x8240)||!is(frontR,51,64,16,0x8200)||
+     backR.x!==backL.x+64||frontL.x!==backL.x||frontR.x!==backR.x||
+     backL.y!==backR.y||backL.y!==frontL.y||backL.y!==frontR.y||
+     backL.y< -37 || backL.y> -24 || backL.x< -40 || backL.x> -24 ||
+     pet.w!==64||pet.h!==64||!([0x8301,0x8341].includes(pet.f))||pet.k<5||pet.k>8||
+     Math.abs(pet.x)>6||pet.y< -14||pet.y> -6)return false;
+  if(cue && !(is(cue,5,128,32,0x8401)||is(cue,9,128,32,0x8401)))return false;
+  if(cue && (cue.x!==0||cue.y!==27))return false;
+  // Painter order is intentional: the back arc must pass behind the Tamagotchi.
+  for(const o of a){
+    const left=64+o.x-(o.w>>1),top=64-o.y-(o.h>>1);
+    for(let y=Math.max(0,-top);y<Math.min(o.h,128-top);y++)for(let x=Math.max(0,-left);x<Math.min(o.w,128-left);x++){
+      const bit=(y*o.w+x)*o.d, ix=tiles[o.from+(bit>>3)]>>(bit&7)&((1<<o.d)-1);
+      if(o!==base&&!ix)continue;
+      const rgb=color(o.bank,ix);
+      if(o.d===2&&(rgb&0x8000))continue;
+      const p=4*((y+top)*128+x+left);
+      frame[p]=(rgb>>10&31)*255/31;frame[p+1]=(rgb>>5&31)*255/31;frame[p+2]=(rgb&31)*255/31;frame[p+3]=255;
+    }
+  }
+  return true;
+}
+
+// The Coffee Cup playfield uses a 256-wide scrolling backdrop plus native
+// cup, character and score sprites. Only reconstruct the verified blank
+// Coffee Cup layout; other scenes and a native LCD image are not replaced.
+export function drawPixCoffeeCup(frame,width,height,table,tiles,palette) {
+  if(width!==128||height!==128||frame.length!==65536||table.length!==3072||palette.length<512)return false;
+  const t=new DataView(table.buffer,table.byteOffset,table.byteLength);
+  const p=new DataView(palette.buffer,palette.byteOffset,palette.byteLength);
+  const w=(i,k)=>t.getUint16(i*8+k*2,true);
+  const rgb=(bank,i)=>p.getUint16((bank*16+i)*2,true);
+  const obj=(i,k,x,y,a)=>w(i,0)===k&&w(i,1)===x&&w(i,2)===y&&w(i,3)===a;
+  // During motion the firmware scrolls both layers and enables their exact
+  // +256-pixel wrap copies. The upper X bits identify each layer.
+  const bg=(i,k,g,a)=>w(i,0)===k&&w(i,2)===0x9400&&(w(i,3)&~0x40)===(a&~0x40)&&(w(i,1)&0xf800)===g;
+  const wrap=(i,k,g,a,first)=>!(w(i,3)&0x8000) ||
+    (bg(i,k,g,a)&&(w(i,1)&0x400)!==0 &&
+      (w(i,1)&1023)===((w(first,1)+256)&1023));
+  if(Math.max(frame[0],frame[1],frame[2])>40 ||
+     !bg(0,1,0,0x80c1)||!bg(2,2,0x800,0x81c1)||
+     !wrap(1,1,0,0x80c1,0)||!wrap(3,2,0x800,0x81c1,2)||
+     !obj(4,0x18,0x1000,0x53d0,0x8281)||!obj(5,0x0d,0x3e0,0x2c38,0x8341)||!obj(6,0x0e,0x20,0x2c38,0x8301)||
+     rgb(0,1)!==0x275f||rgb(0,4)!==0x27bc||rgb(0,7)!==0x7f6e||rgb(4,6)!==0x000c||rgb(4,12)!==0x7e31||
+     rgb(6,4)!==0x7e12||![0,0x57c8].includes(rgb(7,2)))return false;
+  for(let i=0;i<frame.length;i+=4) if(frame[i]!==frame[0]||frame[i+1]!==frame[1]||frame[i+2]!==frame[2])return false;
+  const active=[];
+  for(let i=0;i<table.length/8;i++){
+    const a=w(i,3);
+    if(!(a&0x8000))continue;
+    if((a&3)>1)return false;
+    const index=w(i,0),x=w(i,1),y=w(i,2),ow=objectWidth(y),oh=objectHeight(y),d=(a&1)?4:2;
+    const size=ow*oh*d/8,at=size*index;
+    if(ow>256||oh>128||at+size>tiles.length)return false;
+    active.push({x,y,ow,oh,d,at,bank:a>>8&15});
+  }
+  if(active.length<24||active.length>42)return false;
+  for(const o of active){
+    const x=64+signed10(o.x)-(o.ow>>1),y=64-signed10(o.y)-(o.oh>>1);
+    for(let j=Math.max(0,-y);j<Math.min(o.oh,128-y);j++)for(let k=Math.max(0,-x);k<Math.min(o.ow,128-x);k++){
+      const bit=o.d*(j*o.ow+k),ix=(tiles[o.at+(bit>>3)]>>(bit&7))&((1<<o.d)-1);
+      const c=rgb(o.bank,ix);
+      if(o.bank!==0&&(!ix||c&0x8000))continue;
+      const q=4*((y+j)*128+x+k);
+      frame[q]=(c>>10&31)*255/31;frame[q+1]=(c>>5&31)*255/31;frame[q+2]=(c&31)*255/31;frame[q+3]=255;
+    }
+  }
   return true;
 }
