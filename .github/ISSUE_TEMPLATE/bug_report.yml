@@ -1,0 +1,44 @@
+name: Report a bug
+description: Tell us what went wrong in Tama All.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please [check existing reports](https://github.com/PewTronPug/tama-all/issues) first. This report is public. Never attach ROMs, saves, or keys. Crop screenshots to hide personal information.
+  - type: input
+    id: model
+    attributes:
+      label: Tamagotchi model or screen
+      placeholder: e.g. Original Pix, Paradise Neon, or the device shelf
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Device, operating system, and browser
+      placeholder: e.g. iPhone 16, iOS 26, Safari
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Start from the last screen or action that worked.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else? (optional)
+      description: A cropped screenshot, error message, or whether it happens every time can help.

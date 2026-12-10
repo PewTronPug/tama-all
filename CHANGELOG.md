@@ -1,0 +1,13 @@
+# What's new in Tama All
+
+[Play in your browser](https://pewtronpug.github.io/tama-all/) · [Report a bug](https://github.com/PewTronPug/tama-all/issues/new?template=bug_report.yml) · [Request a feature or update](https://github.com/PewTronPug/tama-all/issues/new?template=feature_request.yml)
+
+## December 2026
+
+- **Device shelf:** See ROM status for Pix and My Lab, plus care indicators for supported pets while the app is open. Tap a care notice to open the pet.
+- **Pix:** The original Pix has touch and swipe controls, a shutter, game audio, and optional phone-camera input. Album support and performance vary by browser.
+- **My Lab:** A native-size workspace with **Save & leave**. Choose the same local firmware file to reopen it.
+- **Meets / On:** Meets Studio keeps live customization separate from Star Trial, which can replay a hatch from a matching adult backup or keep a verified baby in a separate slot.
+- **Clocks:** Bounded catch-up is available for select models. Clock support on every model and closed-app notifications are still goals, not part of this release.
+
+More updates as device support is tested. Use [GitHub Issues](https://github.com/PewTronPug/tama-all/issues) to check or follow a specific request. A GitHub account is needed to post.

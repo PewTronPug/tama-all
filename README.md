@@ -31,7 +31,11 @@ Tama All doesn't include or download firmware. Your imported files and saves sta
 - **Real-time clock recovery for every supported model.** The goal is for your pet to catch up when you reopen the app, without aging twice or losing progress. Each model is tested separately.
 - **More Tamagotchi devices.** Tama All keeps growing as more devices are dumped by their owners and their hardware behavior is understood. A device on the shelf may still be a work in progress; Smart, for example, isn't playable yet.
 
-Found a bug or have a device you'd love to see? [Open an issue](https://github.com/PewTronPug/tama-all/issues). Include your model, browser, and what happened. Please don't attach ROMs, saves, or keys.
+## Help shape the next update
+
+[Report a bug](https://github.com/PewTronPug/tama-all/issues/new?template=bug_report.yml) · [Request a feature or device](https://github.com/PewTronPug/tama-all/issues/new?template=feature_request.yml) · [See what's new](CHANGELOG.md)
+
+For bugs, tell us which model and browser you used and how to reproduce the problem. Find a request you care about? Open it on GitHub to subscribe for updates. Issues are public and require a GitHub account. Please don't post ROMs, saves, or keys.
 
 <details>
 <summary><strong>Local development and source licenses</strong></summary>

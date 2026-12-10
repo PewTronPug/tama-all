@@ -66,3 +66,11 @@ a.device:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .device-actions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .8rem;margin-top:.45rem}.device-actions a,.help-link{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline}.device-actions small{font-size:.78rem}
 
 .device-actions [hidden]{display:none!important}
+
+.shelf-feedback{margin:1rem 0 0;padding:1rem 1.125rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.85rem 1.25rem;border:1px solid var(--line);border-radius:16px;background:#1a241e}
+.shelf-feedback h2{margin:0;font-size:1.125rem;letter-spacing:normal}
+.shelf-feedback p{margin:.25rem 0 0;color:#bac8bc;font-size:.95rem}
+.shelf-feedback-links{display:flex;flex-wrap:wrap;gap:.5rem}
+.shelf-feedback-links a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .7rem;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:.93rem;text-decoration:none}
+.shelf-feedback-links a:hover,.shelf-feedback-links a:focus-visible{border-color:var(--lime);color:var(--lime)}
+.shelf-feedback-links a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
