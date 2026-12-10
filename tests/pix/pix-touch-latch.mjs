@@ -18,7 +18,7 @@ export function createPixTouchLatch() {
       return update();
     },
     advance(elapsed) {us+=elapsed;return update();},
-    clear() {expires.fill(0);return update();},
+    clear() {requested=0;expires.fill(0);return update();},
     get mask() {return applied;},
   };
 }

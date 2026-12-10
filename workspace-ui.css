@@ -110,3 +110,10 @@ html.tutorial-visible body { padding-bottom:65px; }
 }
 
 #labStatus{font-size:.8rem;line-height:1.2}
+
+.rtc-info{margin:.65rem 0;padding:.55rem .7rem;border:1px solid currentColor;border-radius:.65rem;font-size:.82rem;}
+.rtc-info summary{cursor:pointer;font-weight:700;}
+.rtc-info p{margin:.45rem 0;line-height:1.4;}
+.rtc-info label{display:flex;align-items:center;gap:.5rem;font-weight:700;cursor:pointer;}
+.rtc-info input{accent-color:#638b2c;}
+.rtc-info [hidden]{display:none!important;}

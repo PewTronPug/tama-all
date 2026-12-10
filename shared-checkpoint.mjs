@@ -66,3 +66,18 @@ export function updateCheckpointMeta(db,rom,meta){
     return next;
   });
 }
+// Pause consumes the closed gap without mutating snapshot bytes or promoting
+// legacy payloads. Protect the selected slot with the normal transactional CAS.
+export function rebaseCheckpointClock(db,{rom,seen,capturedAt,isCurrent=()=>true,signal}){
+  if(!Number.isSafeInteger(capturedAt)||capturedAt<0)
+    return Promise.reject(new TypeError('Invalid checkpoint time'));
+  return transaction(db,rom,(saves,source)=>{
+    if(!isCurrent()||!same(source,seen)||!(source?.state instanceof ArrayBuffer))return null;
+    if(Number.isSafeInteger(source.capturedAt)&&capturedAt<source.capturedAt)
+      throw Error('The device clock is earlier than your save. Your checkpoint was kept.');
+    if(source.capturedAt===capturedAt)return source;
+    const next={...source,id:rom.id,capturedAt,storageRevision:crypto.randomUUID()};
+    saves.put(next);
+    return next;
+  },signal);
+}

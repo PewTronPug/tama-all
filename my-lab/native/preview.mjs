@@ -5,6 +5,7 @@ if (embeddedLab)
 
 const $=s=>document.querySelector(s);
 const canvas=$('canvas'),ctx=canvas.getContext('2d'), field=$('fieldset'), status=$('#status');
+let exitRequestId=0;
 let worker, generation=0, closeBarrier=Promise.resolve(false), leavingAfterSave=false, workerStarted=false;
 const saveLeave=$('#save-leave'), compatibilityLink=$('#compatibility-link'), saveFeedback=$('#save-leave-feedback');
 const volume=$('#sound-volume'),volumeLabel=$('#sound-volume-label');
@@ -52,33 +53,71 @@ const stop=()=>{
    running.postMessage({type:'close'});
  });
   closeBarrier=settled;
-  held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;
+  held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;$('#file').disabled=false;
   ctx.clearRect(0,0,160,128);
   return settled;
 };
-$('#stop').onclick=()=>{stop();status.textContent='Game closed.';};
 compatibilityLink.addEventListener('click',event=>{
   if(leavingAfterSave)event.preventDefault();
 });
 const reportExit=ok=>window.parent.postMessage({type:"tama-lab-exit-result",ok},location.origin);
-async function leaveLab(fromShell=false){
+function prepareExit(running){
+  const id=++exitRequestId;
+  return new Promise(resolve=>{
+    const done=durable=>{
+      clearTimeout(timer);
+      running.removeEventListener('message',onMessage);
+      running.removeEventListener('error',onError);
+      if(!durable)running.postMessage({type:'cancelExit',id});
+      resolve(durable);
+    };
+    const onMessage=({data})=>{if(data?.type==='exitPrepared'&&data.id===id)done(data.durable===true);};
+    const onError=()=>done(false);
+    const timer=setTimeout(onError,2800);
+    running.addEventListener('message',onMessage);
+    running.addEventListener('error',onError);
+    running.postMessage({type:'prepareExit',id});
+  });
+}
+async function leaveLab(fromShell=false,closeOnly=false){
   if(leavingAfterSave)return;
   if(!worker){
     if(fromShell && embeddedLab) reportExit(await closeBarrier || !workerStarted);
     return;
   }
   leavingAfterSave=true;
-  $('#file').disabled=true;
+  const fileInput=$('#file'), stopButton=$('#stop'), running=worker;
+  const locked=[fileInput,stopButton,saveLeave,field,sound,volume];
+  const disabled=locked.map(control=>control.disabled);
+  locked.forEach(control=>{control.disabled=true;});
+  allUp();
   saveFeedback.textContent='Saving your latest progress before leaving…';
-  const durable=await stop();
-  if(durable){if(embeddedLab)reportExit(true);else location.assign(compatibilityLink.href);return;}
+  const durable=await prepareExit(running);
+  if(durable&&worker===running){
+    // Only tear down after the worker has durably saved its frozen frame.
+    ++generation;enablingSound=false;muteAudio();audio.close();
+    worker=null;running.terminate();closeBarrier=Promise.resolve(true);
+    ctx.clearRect(0,0,160,128);
+    if(closeOnly){leavingAfterSave=false;fileInput.disabled=false;
+      saveFeedback.textContent='Game closed. Your progress is saved.';
+      status.textContent='Game closed.';return;}
+    if(embeddedLab)reportExit(true);else location.assign(compatibilityLink.href);
+    return;
+  }
   if(embeddedLab)reportExit(false);
   leavingAfterSave=false;
-  $('#file').disabled=false;
-  saveFeedback.textContent='Could not confirm the latest save. You are still here. Choose the same local image to resume the last saved checkpoint.';
+  if(worker===running)locked.forEach((control,index)=>{control.disabled=disabled[index];});
+  else fileInput.disabled=false;
+  saveFeedback.textContent=worker===running
+    ?'Could not confirm the latest save. Your game is still open. Try saving again before leaving.'
+    :'Could not confirm the latest save. Choose the same local image to resume the last saved checkpoint.';
   saveFeedback.focus();
- }
+}
 saveLeave.onclick=()=>void leaveLab();
+$('#stop').onclick=()=>{
+  if(saveLeave.disabled){stop();status.textContent='Game closed.';}
+  else void leaveLab(false,true);
+};
 if(embeddedLab)window.addEventListener('message', event=>{
   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='tama-lab-request-exit')return;
   void leaveLab(true);
@@ -95,7 +134,7 @@ $('#file').onchange=async()=>{
     if(serial!==generation)return;
     const bytes=await file.arrayBuffer();
     if(serial!==generation){new Uint8Array(bytes).fill(0);return;}
-    worker=new Worker(new URL('./preview-worker.mjs?v=save-and-leave-v1',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./preview-worker.mjs?v=preserve-live-save-v2',import.meta.url),{type:'module'});
     workerStarted=true;
     $('#stop').disabled=false;
     const mine=worker;
@@ -113,7 +152,7 @@ $('#file').onchange=async()=>{
       if(data.type==='ready'){field.disabled=false;sound.disabled=false;volume.disabled=false;status.textContent='Booting the native My Lab…';return;}
       if(data.type==='displayActive'){
         if(embeddedLab)window.parent.postMessage({type:'tama-lab-rom-loaded'},location.origin);
-        saveLeave.disabled=false;status.textContent='Native My Lab running.';return;
+        $('#file').disabled=true;saveLeave.disabled=false;status.textContent='Native My Lab running.';return;
       }
       if(data.type==='frame'){
         ctx.putImageData(new ImageData(new Uint8ClampedArray(data.rgba),160,128),0,0);

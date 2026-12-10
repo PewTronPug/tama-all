@@ -2,13 +2,13 @@ import { commitPixSession,updatePixSaveMetadata } from './pix-save-writes.mjs';
 import { stagePixClock } from './pix-clock-stage.mjs';
 import { planPixReplay } from './pix-absence.mjs';
 import { createPixSwipe, pixSwipeDirection } from './pix-swipe.mjs';
-import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-swipe-local';
+import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-input-reset-1';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
 import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMeetsInstall, readMeetsPack } from './meets-content.mjs';
 import { getMeetsAccount } from './meets-points.mjs';
 import { initMeetsStudio } from './meets-studio.mjs';
 import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
-import { createPixPhoneCamera } from './pix-phone-camera.mjs';
+import { createPixPhoneCamera } from './pix-phone-camera.mjs?v=pix-public-camera-1';
 import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
 import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
@@ -190,6 +190,12 @@ async function openWorkspace(nextModel) {
   const spec = MODELS[model]; $('#modelEyebrow').textContent = `DEVICE ${String(spec.id + 1).padStart(2, '0')} / LOCAL WORKSPACE`;
   $('#pixShutter').hidden = model !== 'pix';
   $('#pixCameraPanel').hidden = model !== 'pix';
+  $('#pixRtcInfo').hidden = !isPix(model);
+  $('#pixRtcInfo').open = false;
+  const localPixReplay = model === 'pix' && ['127.0.0.1','localhost'].includes(location.hostname);
+  $('#pixRtcInfoBody').textContent = localPixReplay
+    ? 'This local test can replay up to one minute on a compatible checkpoint. Reopening may take several seconds.'
+    : 'Closing the page pauses the game clock. When you reopen, the last saved progress loads without adding the time you were away.';
   $('#pixSaveChoices').hidden = model !== 'pix';
   $('#pixSaveMessage').textContent='Both keep your current save until you choose Save now.';
   $('#reset').textContent = isPix(model) ? 'Boot fresh' : 'Reload checkpoint';
@@ -696,6 +702,7 @@ function dispatchButtons() {
   else core.input(buttonMask,0);
 }
 function clearPixTouch() {
+  if(core?.isPixWorker){core.clearInput();return;}
   const released=pixTouchLatch?.clear();
   if(released!=null&&core)core.input(released,0);
 }
@@ -851,7 +858,7 @@ window.addEventListener('keydown', (event) => {
   else holdButton(key, `keyboard:${key}`);
 });
 window.addEventListener('keyup', (event) => { if (event.code === 'Space') pixCamera?.shutter(false); const key = { a: 'a', s: 'b', d: 'c', Enter: 'select' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
-window.addEventListener('blur', () => { releaseAllButtons(); pixCamera?.shutter(false); });
+window.addEventListener('blur', () => { releaseAllButtons(); clearPixTouch(); pixCamera?.shutter(false); });
 $('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { pixHiddenGap=null;pixPendingReplay?.abort();phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; turnOffPixFast(); releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = () => {

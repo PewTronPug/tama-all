@@ -2,6 +2,16 @@
 
 [Play in your browser](https://pewtronpug.github.io/tama-all/) · [Report a bug](https://github.com/PewTronPug/tama-all/issues/new?template=bug_report.yml) · [Request a feature or update](https://github.com/PewTronPug/tama-all/issues/new?template=feature_request.yml)
 
+## Clock and save update
+
+- **RTC controls:** Open **RTC info** on a device to see what works when the app closes. Where catch-up is available, turn it off to pause offline time without pausing the game while it is open.
+- **Five color models:** Open the separate long-gap workspace for iD, iD L, P’s, 4U+, and Plus Color. It uses a separate local save, not your main game. iD, iD L, and 4U+ have been tried on iPhone; P’s and Plus Color remain experimental. Use only your own matching ROM.
+- **Paradise:** Recovery writes fewer checkpoints when possible, without changing the guest clock steps or current six-minute limit. Original 4U, P1/P2, and Meets / On keep their existing clock behavior and limits.
+- **My Lab:** **Save & leave** waits for a confirmed native save before closing. Existing storage and normal game saves are unchanged.
+- **Pix:** Better touch release, camera disconnect recovery, and Album reads at page boundaries. The public Pix build does not yet replay time while closed.
+
+Closed-app push notifications are not part of this update.
+
 ## December 2026
 
 - **Device shelf:** See ROM status for Pix and My Lab, plus care indicators for supported pets while the app is open. Tap a care notice to open the pet.

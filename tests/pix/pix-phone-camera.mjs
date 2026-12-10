@@ -22,10 +22,11 @@ export function createPixPhoneCamera(video, emit, onState) {
   canvas.width = PIX_CAMERA_WIDTH; canvas.height = PIX_CAMERA_HEIGHT;
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const pixels = new Uint16Array(canvas.width * canvas.height);
-  let stream = null, generation = 0, timer = null;
+  let stream = null, generation = 0, timer = null, disposeEnded = null;
   function stop({ notify = true } = {}) {
     generation++;
     clearInterval(timer); timer = null;
+    disposeEnded?.(); disposeEnded = null;
     if (stream) for (const track of stream.getTracks()) track.stop();
     stream = null;
     video.pause(); video.srcObject = null; video.hidden = true;
@@ -50,17 +51,27 @@ export function createPixPhoneCamera(video, emit, onState) {
         if (intended === generation) stop();
         return;
       }
-      stream = requested; video.srcObject = stream; video.hidden = false;
+      stream = requested;
+      const tracks = stream.getVideoTracks();
+      const disconnected = () => {
+        if (intended !== generation) return;
+        stop({ notify: false }); onState('error', 'Camera disconnected. Test colors are back on.');
+      };
+      const live = () => tracks.length > 0 && tracks.every(track => track.readyState === 'live');
+      // A device can disconnect during the pending play() promise; register
+      // before playback and validate at both boundaries.
+      for (const track of tracks) track.addEventListener('ended', disconnected);
+      disposeEnded = () => { for (const track of tracks) track.removeEventListener('ended', disconnected); };
+      if (!live()) return disconnected();
+      video.srcObject = stream; video.hidden = false;
       video.muted = true; video.playsInline = true;
       await video.play();
       if (intended !== generation) return;
-      for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => {
-        if (intended !== generation) return;
-        stop({ notify: false }); onState('error', 'Camera disconnected. Test colors are back on.');
-      });
+      if (document.hidden) return stop();
+      if (!live()) return disconnected();
       let lastFrame = -1;
       function capture() {
-        if (intended !== generation || video.readyState < 2 || !video.videoWidth || !video.videoHeight ||
+        if (intended !== generation || document.hidden || video.readyState < 2 || !video.videoWidth || !video.videoHeight ||
             lastFrame === video.currentTime) return;
         lastFrame = video.currentTime;
         const [x, y, w, h] = cameraCrop(video.videoWidth, video.videoHeight);

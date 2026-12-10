@@ -18,6 +18,7 @@ function audioSample(){
   reply('audio',{stamp:now,...sig});
 }
 const digest=async b=>hexes(await crypto.subtle.digest('SHA-256',b));
+let pendingExit=null;
 let storage, saveSerial=0, lastSave, pendingSave, saveDisabled=false;
 function flushSave(){
  if(!core||!storage||saveDisabled)return Promise.resolve(false);
@@ -27,7 +28,7 @@ function flushSave(){
  if(lastSave?.length===data.length&&data.every((b,i)=>b===lastSave[i]))return Promise.resolve(true);
  pendingSave=storage.write(data,saveSerial)
    .then(serial=>{saveSerial=serial;lastSave=data;reply('nativeSave',{status:'saved'});return true;})
-   .catch(()=>{saveDisabled=true;reply('nativeSave',{status:'blocked'});return false;})
+   .catch(()=>{reply('nativeSave',{status:'blocked'});return false;})
    .finally(()=>{pendingSave=null;});
  return pendingSave;
 }
@@ -41,6 +42,23 @@ globalThis.onmessage=async({data:m})=>{
    closing=true;suspended=true;
    if(opening)cancel.abort();
    await pendingSave;const durable=await flushSave();cleanup();postMessage({type:'closed',durable});return;
+  }
+  if(m?.type==='cancelExit'&&pendingExit===m.id){
+   pendingExit=null;then=performance.now();return;
+  }
+  if(m?.type==='prepareExit'&&Number.isSafeInteger(m.id)){
+   if(!core||opening||closing||pendingExit!==null){reply('exitPrepared',{id:m.id,durable:false});return;}
+   pendingExit=m.id;
+   core.input(0,0);
+   // An in-flight autosave may describe an earlier frame. Flush the frozen
+   // frame again after it settles, before reporting that teardown is safe.
+   await pendingSave;
+   if(pendingExit!==m.id||closing)return;
+   const durable=await flushSave();
+   if(pendingExit!==m.id||closing)return;
+   if(!durable){pendingExit=null;then=performance.now();}
+   reply('exitPrepared',{id:m.id,durable});
+   return;
   }
   if(m?.type==='lifecycle'&&typeof m.suspended==='boolean'){
    suspended=m.suspended;then=performance.now();
@@ -82,11 +100,11 @@ globalThis.onmessage=async({data:m})=>{
    postMessage({type:'ready'});
   }else if(m?.type==='audioControl'&&core&&typeof m.enabled==='boolean'){audioEnabled=m.enabled;audioLast='';if(audioEnabled)audioSample();}
   else if(m?.type==='frameShown'){outstanding=false;}
-  else if(m?.type==='input'&&core&&Number.isInteger(m.mask)&&m.mask>=0&&m.mask<=7)core.input(m.mask,0);
+  else if(m?.type==='input'&&pendingExit===null&&core&&Number.isInteger(m.mask)&&m.mask>=0&&m.mask<=7)core.input(m.mask,0);
  }catch{fail();}
 };
 setInterval(()=>{
- if(!core||opening||suspended)return;
+ if(!core||opening||suspended||pendingExit!==null)return;
  try{
   const now=performance.now(),us=Math.floor(Math.max(0,Math.min(16,now-then))*1000);then=now;
   if(us){
@@ -105,4 +123,4 @@ setInterval(()=>{
  }catch{fail();}
 },16);
 
-setInterval(()=>{if(core&&!opening&&!closing&&!suspended)void flushSave();},1800);
+setInterval(()=>{if(core&&!opening&&!closing&&!suspended&&pendingExit===null)void flushSave();},1800);

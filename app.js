@@ -3,9 +3,10 @@ import {storeStarBabySlot,validateStarBabyPacket} from './star-baby-bridge.mjs';
 import {initMeetsTabs} from './meets-tabs.mjs';
 import {resumeMeetsClock,MEETS_MAX_GAP_MS} from './meets-clock-stage.mjs';
 import {classicClockModel,stageClassicClock,CLASSIC_MAX_MS} from './classic-clock-stage.mjs';
+import {isOfflineRtcPaused,rtcInfo,setOfflineRtcPaused} from './rtc-offline-settings.mjs';
 import {stageParadiseClock} from './paradise-clock-stage.mjs';
 import {resumeFouruClock} from './fouru-clock-stage.mjs';
-import {writeCheckpoint,updateCheckpointMeta} from './shared-checkpoint.mjs';
+import {writeCheckpoint,updateCheckpointMeta,rebaseCheckpointClock} from './shared-checkpoint.mjs';
 import {createCloseCheckpoint} from './close-checkpoint.mjs';
 import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-care-double-litter-v57';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
@@ -13,7 +14,7 @@ import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMee
 import { getMeetsAccount } from './meets-points.mjs';
 import { initMeetsStudio } from './meets-studio.mjs';
 import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
-import { createPixPhoneCamera } from './pix-phone-camera.mjs';
+import { createPixPhoneCamera } from './pix-phone-camera.mjs?v=pix-public-camera-1';
 import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
 import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
@@ -199,10 +200,51 @@ function stop({ save = true } = {}) {
   core?.free(); core = null; frameImage = null; previousWorkerFrame = null; protectCheckpoint = false; recoveryPreview = false;
   for (const field of ['pc', 'cycles', 'rtcSeconds', 'deepSleep', 'pixRtcWakes', 'pixWorker']) delete $('#status').dataset[field];
   updateStatus('DEVICE READY');
+  renderRtcInfo();
 }
+let rtcChangePending=false;
+function renderRtcInfo(){
+  const info=rtcInfo(model);
+  $('#rtcInfoText').textContent=info.text;
+  $('#rtcPauseRow').hidden=!info.available;
+  const paused=isOfflineRtcPaused(model,activeRom?.id);
+  const hasSelection=activeRom?.model===model;
+  const editable=info.available&&hasSelection&&(core||!paused)&&!launchPending&&!rtcChangePending;
+  $('#rtcPause').disabled=!editable;
+  $('#rtcPause').checked=paused;
+  $('#rtcPauseHint').hidden=Boolean(core);
+  $('#rtcPauseHint').textContent=!hasSelection?'Select a game to use this setting.':paused
+    ?'Launch this game paused before you can turn catch-up back on.'
+    :'You can pause time away before launching. The next launch uses the saved game without catching up.';
+}
+$('#rtcPause').addEventListener('change',async event=>{
+  const session=core,rom=activeRom,which=model,paused=event.target.checked;
+  if(rom?.model!==which||launchPending||rtcChangePending||(!session&&!paused)){renderRtcInfo();return;}
+  rtcChangePending=true;renderRtcInfo();
+  $('#rtcPauseNotice').hidden=true;
+  try{
+    // Make the switch durable only once this live session has saved against its
+    // latest row. The old closed gap can never be credited by unpausing early.
+    if(session){
+      const saved=await saveState(false);
+      if(!saved||core!==session||model!==which||activeRom?.id!==rom.id)
+        throw Error('Open this saved game again before changing its RTC setting.');
+    }
+    if(!setOfflineRtcPaused(which,rom.id,paused))throw Error('The setting could not be saved in this browser.');
+  }catch(error){
+    $('#rtcPauseNotice').textContent=error.message||String(error);
+    $('#rtcPauseNotice').hidden=false;
+  }finally{rtcChangePending=false;renderRtcInfo();}
+});
+window.addEventListener('storage',event=>{
+  if(event.key?.startsWith('tama-all:pause-offline-rtc:'))renderRtcInfo();
+});
 async function openWorkspace(nextModel) {
   if (nextModel === 'paradise' && model !== 'paradise') stopLegacyToneForParadise();
   stop(); model = nextModel; if (activeRom?.model !== model) activeRom = null;
+  $('#rtcInfo').open=false;
+  $('#rtcPauseNotice').hidden=true;
+  renderRtcInfo();
   const spec = MODELS[model]; $('#modelEyebrow').textContent = `DEVICE ${String(spec.id + 1).padStart(2, '0')} / LOCAL WORKSPACE`;
   $('#pixShutter').hidden = model !== 'pix';
   $('#pixCameraPanel').hidden = model !== 'pix';
@@ -217,7 +259,11 @@ async function openWorkspace(nextModel) {
   for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
   $('#keysPanel').hidden = model !== 'paradise';
-  $('#deviceActions').hidden = !['pix','on'].includes(model) && !classicClockModel(model);
+  const colorClockModels = {id:'id', idl:'idl', ps:'ps', fouruplus:'fouruplus', pluscolor:'pluscolor'};
+  const colorClockModel = Object.hasOwn(colorClockModels,model) ? colorClockModels[model] : null;
+  $('#colorClockExperiment').hidden = !colorClockModel;
+  if (colorClockModel) $('#colorClockExperiment').href = './experiments/color-clock/?model=' + colorClockModel;
+  $('#deviceActions').hidden = !colorClockModel && !['pix','on'].includes(model) && !classicClockModel(model);
   $('#classicSkip').hidden=true;
   $('#pixCurrent').hidden = model !== 'pix';
   $('#meetsStudio').hidden = model !== 'on';
@@ -308,6 +354,7 @@ async function selectRom(row) {
   activeRom = row; renderActive(); $('#launch').disabled = MODELS[model].available === false; refreshKey();
 }
 function renderActive() {
+  renderRtcInfo();
   $('#activeRom').textContent = activeRom ? `SELECTED · ${activeRom.name} · ${(activeRom.bytes / 1048576).toFixed(2)} MB${MODELS[model].available === false ? ' · ROM stored; emulator core unavailable' : ''}` : ($('#romList').childElementCount?'Select a ROM from the list.':'Add your game ROM to begin.');
 }
 $('#addRom').onclick = () => $('#romFile').click();
@@ -415,14 +462,17 @@ async function recoverParadiseKey(bytes, rom) {
   return parseInt(hexKey, 16);
 }
 async function launchDevice({ fresh = false, recover = false, skipClassicReplay = false, skipMeetsReplay = false } = {}) {
-  if (launchPending) return;
-  launchPending = true;
+  if (launchPending || rtcChangePending) return;
+  launchPending = true;renderRtcInfo();
   void resumeAudio();
   let candidate = null;
   try {
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
+    const pauseOfflineRtc=isOfflineRtcPaused(launchModel,launchRom.id);
+    for(const field of ['paradiseReplayMs','fouruReplayMs','classicReplayMs','meetsReplayMs','offlineRtcPausedAt'])
+      delete $('#status').dataset[field];
     if(launchModel==='on' && core){
       const previous=core;releaseAllButtons();
       await saveState(false);
@@ -502,7 +552,30 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       }
     }
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
-    if (launchModel === 'fouru' && saved?.state && isFouruClockCheckpoint(saved.state)) {
+    if(pauseOfflineRtc&&saved?.state){
+      // Credit no guest time for this gap. Persist the new wall marker before
+      // controls become available, even when a browser dies before autosave.
+      const controller=new AbortController();
+      const exit=()=>controller.abort();
+      const hide=()=>{if(document.hidden)exit();};
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel;
+      window.addEventListener('pagehide',exit,{once:true});
+      document.addEventListener('visibilitychange',hide);
+      try{
+        const capturedAt=Date.now();
+        const rebased=await rebaseCheckpointClock(await db,{rom:launchRom,seen:saved,capturedAt,isCurrent:owns,signal:controller.signal});
+        if(!rebased||!owns())throw Error('The clock pause could not be saved. Reopen this device to use its latest checkpoint.');
+        if(launchModel==='fouru')fouruHead=rebased;
+        else if(launchModel==='paradise')paradiseHead=rebased;
+        else if(launchModel==='on')meetsHead=rebased;
+        else classicHead=rebased;
+        $('#status').dataset.offlineRtcPausedAt=String(capturedAt);
+      }finally{
+        window.removeEventListener('pagehide',exit);
+        document.removeEventListener('visibilitychange',hide);
+      }
+    }
+    if (!pauseOfflineRtc && launchModel === 'fouru' && saved?.state && isFouruClockCheckpoint(saved.state)) {
       const controller = new AbortController();
       const hide = () => { if (document.hidden) controller.abort(); };
       const exit = () => controller.abort();
@@ -524,7 +597,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         document.removeEventListener('visibilitychange',hide);
       }
     }
-    if (launchModel === 'paradise' && saved?.state && Number.isSafeInteger(saved.capturedAt)) {
+    if (!pauseOfflineRtc && launchModel === 'paradise' && saved?.state && Number.isSafeInteger(saved.capturedAt)) {
       const controller = new AbortController();
       const hide = () => { if (document.hidden) controller.abort(); };
       const exit = () => controller.abort();
@@ -546,7 +619,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         document.removeEventListener('visibilitychange',hide);
       }
     }
-    if (classicClockModel(launchModel) && saved?.state && Number.isSafeInteger(saved.capturedAt) && !skipClassicReplay) {
+    if (!pauseOfflineRtc && classicClockModel(launchModel) && saved?.state && Number.isSafeInteger(saved.capturedAt) && !skipClassicReplay) {
       const controller=new AbortController();
       const exit=()=>controller.abort();
       const hide=()=>{ if(document.hidden)exit(); };
@@ -568,7 +641,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         document.removeEventListener('visibilitychange',hide);
       }
     }
-    if(launchModel==='on'&&saved?.state&&Number.isSafeInteger(saved.capturedAt)&&!skipMeetsReplay){
+    if(!pauseOfflineRtc&&launchModel==='on'&&saved?.state&&Number.isSafeInteger(saved.capturedAt)&&!skipMeetsReplay){
       const controller=new AbortController();
       const exit=()=>controller.abort();
       const hide=()=>{if(document.hidden)exit();};
@@ -633,7 +706,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if (!core) updateStatus('BOOT FAILED');
     toast(error.message || String(error));
   } finally {
-    candidate?.free(); launchPending = false;
+    candidate?.free(); launchPending = false;renderRtcInfo();
   }
 }
 $('#launch').onclick = () => launchDevice();
@@ -939,6 +1012,7 @@ async function saveState(notify = true) {
     updateStatus(running ? 'EMULATOR RUNNING' : 'PAUSED', running);
   }
   if (notify) toast('Checkpoint saved locally');
+  return true;
 }
 $('#meetsPointsForm').addEventListener('submit', async event => {
   event.preventDefault();

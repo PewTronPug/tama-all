@@ -1,5 +1,5 @@
 export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false}) {
-  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-save-test-2',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-input-reset-1',import.meta.url),{type:'module'});
   let serial=0, size, cycles=0n, pc=0, frame=new Uint8Array(), signals='', source='test', wakes=0;
   let staging=replayCandidate, replayStarted=false, replayProgress;
   let stopping=false, terminated=false, commandActive=null, commandSpeed=null;
@@ -92,6 +92,7 @@ export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},star
     input:(buttons,wheel,touchMask=0)=>send({kind:'input',buttons,wheel,touchMask}),
     swipe:(dir)=>send({kind:'swipe',dir}),
     cancelSwipe:()=>send({kind:'cancelSwipe'}),
+    clearInput:()=>send({kind:'clearInput'}),
     setActive(active,speed){if(commandActive===active&&commandSpeed===speed)return;commandActive=active;commandSpeed=speed;send({kind:'state',active,speed});},
     save:()=>request('save'),restore:state=>request('restore',{state}),
     recover:state=>request('recover',{state}),free,

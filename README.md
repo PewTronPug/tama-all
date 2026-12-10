@@ -23,7 +23,7 @@ Tama All doesn't include or download firmware. Your imported files and saves sta
 - **A browser emulator for Tamagotchi Pix.** Play the original Pix with touch controls, the shutter, and game audio. On supported browsers, you can also try your own camera and view the Album. Performance and behavior vary by browser; some screens and features are still in progress.
 - **See what your pet needs at a glance.** Supported pets can show care notices on the device shelf while the app is open. Tap a notice to open that pet.
 - **Make it yours.** Meets Studio gives Meets / On players tools for custom wallpapers, items, and Gotchi Points. My Lab has its own workspace, with optional native-size display and locally generated game audio.
-- **Less clock babysitting.** Selected devices already have clock recovery or resume work. Models differ in what they can save and how much time they can catch up; there isn't a universal clock yet.
+- **Play at your own pace.** Open a device’s clock info to see how it handles time away and turn off offline catch-up where supported. iD, iD L, P’s, 4U+, and Plus Color have a separate long-gap workspace that leaves the normal save alone. Each model’s test coverage and catch-up limits are different.
 
 ## Where Tama All is headed
 

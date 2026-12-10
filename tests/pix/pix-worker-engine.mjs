@@ -131,6 +131,8 @@ self.onmessage=async ({data})=>{
     }else if(kind==='state')stateChange(data.active,data.speed);
     else if(kind==='swipe'){
       if(running && !buttons.mask && swipe.enqueue(data.dir)) applyButtons();
+    } else if(kind==='clearInput'){
+      buttons.clear();swipe.cancel();applyButtons();
     } else if(kind==='cancelSwipe'){
       swipe.cancel();applyButtons();
     } else if(kind==='input'){
