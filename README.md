@@ -1,53 +1,45 @@
-# Tama All
+<p align="center"><img src="icon.svg" alt="" width="96"></p>
+<h1 align="center">Tama All</h1>
+<p align="center"><strong>Your favorite Tamagotchi devices, one browser.</strong></p>
+<p align="center">Hatch, feed, play, and check in on your virtual pets from a phone, tablet, or computer. No app to install.</p>
+<p align="center"><strong><a href="https://pewtronpug.github.io/tama-all/">Open Tama All in your browser</a></strong></p>
 
-Browser-based Tamagotchi emulator. Use your own firmware dumps. No device ROMs,
-keys, or saves are included. Device files and saves are stored in this browser.
+<p align="center">
+  <img src="device-icons/paradise.svg" alt="Tamagotchi Paradise" width="64">
+  <img src="device-icons/pix.svg" alt="Tamagotchi Pix" width="64">
+  <img src="device-icons/on.svg" alt="Tamagotchi Meets / On" width="64">
+</p>
 
-## V56 web release
+## Start in three steps
 
-- Original Pix: worker gameplay on supported browsers, touch and shutter,
-  game audio, optional local camera input and Album display, and corrected
-  newborn room speech bubbles. V54 also fixes the first-run date and time graphics
-  and the English Favorite Food, Tool, and Color quiz artwork. Older browsers use
-  a compatibility core. V55 restores the native dotted selfie framing guide
-  during Pix setup without adding the guide to the captured image. V56 restores
-  the original-English sleeping-pet notice and the affected room’s care grid;
-  Album availability and speed vary by browser. This is not full hardware parity.
-- My Lab: separate local import workspaces with the current native fit and audio.
-- Meets / On: local customization, artwork, items and points in Meets Studio.
-  The experimental marriage trial is not part of the public build.
-- Care alerts can run locally while the app is open. The static GitHub Pages
-  build has no server or closed-app push service.
+1. Open [Tama All](https://pewtronpug.github.io/tama-all/) and pick your device.
+2. Tap **Add ROM** and choose a firmware file you dumped from your own device.
+3. Tap **Launch device**. Use the on-screen controls, or A, S, and D on a keyboard.
 
-Use the published Pages path, or run `python -m http.server 8000` at the repository
-root and open `http://localhost:8000`. Camera access needs a secure browser origin
-(HTTPS or localhost) and explicit browser permission.
+Tama All doesn't include or download firmware. Your imported files and saves stay in that browser. Use **Save & backups** to export a copy before changing browsers or clearing site data.
 
-## Emulator source and licenses
+## What makes it different
 
-PocketPet / Capybara is distributed under GPL-3.0-only with retained third-party notices.
-The [corresponding V53 source archive](pkg/pocketpet-v53-corresponding-source.tar.gz)
-includes the editable core modules, runtime code, build instructions, and licenses.
-The archive reproduces both distributed core binaries without any device files.
-See the separate My Lab source offer below for its standalone build.
+- **A browser emulator for Tamagotchi Pix.** Play the original Pix with touch controls, the shutter, and game audio. On supported browsers, you can also try your own camera and view the Album. Performance and behavior vary by browser; some screens and features are still in progress.
+- **See what your pet needs at a glance.** Supported pets can show care notices on the device shelf while the app is open. Tap a notice to open that pet.
+- **Make it yours.** Meets Studio gives Meets / On players tools for custom wallpapers, items, and Gotchi Points. My Lab has its own workspace, with optional native-size display and locally generated game audio.
+- **Less clock babysitting.** Selected devices already have clock recovery or resume work. Models differ in what they can save and how much time they can catch up; there isn't a universal clock yet.
 
-## My Lab Tamagotchi preview
+## Where Tama All is headed
 
-My Lab has its own device card and browser workspace. Choose a locally dumped
-My Lab 1.0.00 image. No Bandai or user firmware is shipped. No
-firmware, save files, or device secrets are sent to a server.
+- **Care notifications across devices.** The goal is to send care alerts to supported phones, tablets, and computers, even when Tama All is closed where the platform allows it. The public GitHub Pages build currently shows in-app notices only. Closed-app notifications depend on browser support, permissions, and the right app setup.
+- **Real-time clock recovery for every supported model.** The goal is for your pet to catch up when you reopen the app, without aging twice or losing progress. Each model is tested separately.
+- **More Tamagotchi devices.** Tama All keeps growing as more devices are dumped by their owners and their hardware behavior is understood. A device on the shelf may still be a work in progress; Smart, for example, isn't playable yet.
 
-- The compatibility mode offers browser-local checkpoints and a cropped
-  128 × 128 display.
-- The optional native mode draws the original 160 × 128 screen. It can take
-  longer to initialize, especially on a phone. Checkpoints and device linking
-  are not available in native mode.
-- Touch A/B/C or use keyboard A/S/D. The date editor can also use held C + A.
-- Tap **Enable game sound** to hear the guest-driven PWM. Mute, close,
-  and hiding the page stop playback. Native speaker timbre and pitch are
-  not yet calibrated against a physical unit.
-- Matching GPL source notices and download archives are included with both
-  emulator variants.
+Found a bug or have a device you'd love to see? [Open an issue](https://github.com/PewTronPug/tama-all/issues). Include your model, browser, and what happened. Please don't attach ROMs, saves, or keys.
 
-My Lab Tamagotchi is a Bandai product. This independent emulator is not
-affiliated with Bandai. Use your own firmware dump.
+<details>
+<summary><strong>Local development and source licenses</strong></summary>
+
+Run `python -m http.server 8000` from the repository root and open `http://localhost:8000`. The camera needs HTTPS or localhost and your permission.
+
+PocketPet / Capybara is distributed under GPL-3.0-only with retained third-party notices. The [corresponding source archive](pkg/pocketpet-v53-corresponding-source.tar.gz) includes the editable core, build instructions, and licenses. My Lab's [compatibility workspace](my-lab/) and [native workspace](my-lab/native/) offer their own matching source and notices.
+
+Tama All is an independent project and isn't affiliated with Bandai.
+
+</details>
