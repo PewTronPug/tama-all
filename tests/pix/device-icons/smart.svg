@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Smart device icon">
+<defs><filter id="shadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#889BCB" flood-opacity=".16"/></filter></defs>
+<style>.shell{fill:none;stroke:#889BCB;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.sub{fill:none;stroke:#9DCEA7;stroke-width:5}.screen{fill:none;stroke:#889BCB;stroke-width:5}.button{fill:none;stroke:#9DCEA7;stroke-width:5}</style>
+<g filter="url(#shadow)"><rect x="91" y="4" width="58" height="54" rx="14" class="sub"/>
+<rect x="91" y="184" width="58" height="52" rx="14" class="sub"/>
+<rect x="28" y="42" width="184" height="154" rx="52" class="shell"/><path d="M120 65 C100 48 91 65 120 82 C149 65 140 48 120 65 Z" fill="none" stroke="#9DCEA7" stroke-width="4"/><rect x="55" y="82" width="130" height="86" rx="23" class="screen"/><circle cx="77" cy="186" r="11" class="button"/><circle cx="120" cy="191" r="11" class="button"/><circle cx="163" cy="186" r="11" class="button"/></g></svg>

@@ -1,23 +1,37 @@
-import {LabAudio} from './lab-audio.mjs';
+import {LabAudio} from './lab-audio.mjs?v=audio-reopen-v1';
+const embeddedLab=window.parent!==window && new URL(location.href).searchParams.get('embedded')==='1';
+if (embeddedLab)
+  document.documentElement.classList.add('embedded-lab');
+
 const $=s=>document.querySelector(s);
 const canvas=$('canvas'),ctx=canvas.getContext('2d'), field=$('fieldset'), status=$('#status');
-let worker, generation=0;
+let worker, generation=0, closeBarrier=Promise.resolve(false), leavingAfterSave=false, workerStarted=false;
+const saveLeave=$('#save-leave'), compatibilityLink=$('#compatibility-link'), saveFeedback=$('#save-leave-feedback');
+const volume=$('#sound-volume'),volumeLabel=$('#sound-volume-label');
 const sound=$('#sound'),soundStatus=$('#sound-status'),audio=new LabAudio();
+volume.addEventListener('input',()=>{
+  audio.setVolume(volume.valueAsNumber/100);
+  volumeLabel.textContent=`${volume.value}%`;
+});
+let enablingSound=false;
 function muteAudio(reason='Game sound muted.'){
   audio.mute();worker?.postMessage({type:'audioControl',enabled:false});
   sound.setAttribute('aria-pressed','false');sound.textContent='Enable game sound';soundStatus.textContent=reason;
 }
 sound.onclick=async()=>{
-  if(!worker||sound.disabled)return;
+  if(!worker||sound.disabled||enablingSound)return;
   if(audio.on){muteAudio();return;}
   const mine=worker;
+  enablingSound=true;
   const active=await audio.enable();
-  if(worker!==mine||document.hidden){muteAudio();return;}
+  if(worker!==mine)return;
+  enablingSound=false;
+  if(document.hidden){muteAudio();return;}
   if(!active){muteAudio('Could not enable sound. Tap to try again.');return;}
   sound.setAttribute('aria-pressed','true');sound.textContent='Mute game sound';
   soundStatus.textContent='Game sound enabled.';mine.postMessage({type:'audioControl',enabled:true});
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)muteAudio();});
+
 let held=new Map();
 const buttons=[...document.querySelectorAll('[data-mask]')];
 const controls=()=>{
@@ -27,26 +41,62 @@ const controls=()=>{
 };
 const allUp=()=>{held.clear();controls();};
 const stop=()=>{
-  ++generation;muteAudio();audio.close();sound.disabled=true;
+  ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
  const running=worker;worker=null;
- if(running){
-   const timer=setTimeout(()=>running.terminate(),400);
-   running.onmessage=({data})=>{if(data?.type==='closed'){clearTimeout(timer);running.terminate();}};
+ let settled=closeBarrier;
+ if(running)settled=new Promise(resolve=>{
+   const done=(durable=false)=>{clearTimeout(timer);running.terminate();resolve(durable===true);};
+   const timer=setTimeout(done,1500);
+   running.onmessage=({data})=>{if(data?.type==='closed')done(data.durable);};
+   running.onerror=done;
    running.postMessage({type:'close'});
- }
-  held.clear();controls();field.disabled=true;$('#stop').disabled=true;
+ });
+  closeBarrier=settled;
+  held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;
   ctx.clearRect(0,0,160,128);
+  return settled;
 };
-$('#stop').onclick=()=>{stop();status.textContent='Native test closed.';};
+$('#stop').onclick=()=>{stop();status.textContent='Game closed.';};
+compatibilityLink.addEventListener('click',event=>{
+  if(leavingAfterSave)event.preventDefault();
+});
+const reportExit=ok=>window.parent.postMessage({type:"tama-lab-exit-result",ok},location.origin);
+async function leaveLab(fromShell=false){
+  if(leavingAfterSave)return;
+  if(!worker){
+    if(fromShell && embeddedLab) reportExit(await closeBarrier || !workerStarted);
+    return;
+  }
+  leavingAfterSave=true;
+  $('#file').disabled=true;
+  saveFeedback.textContent='Saving your latest progress before leaving…';
+  const durable=await stop();
+  if(durable){if(embeddedLab)reportExit(true);else location.assign(compatibilityLink.href);return;}
+  if(embeddedLab)reportExit(false);
+  leavingAfterSave=false;
+  $('#file').disabled=false;
+  saveFeedback.textContent='Could not confirm the latest save. You are still here. Choose the same local image to resume the last saved checkpoint.';
+  saveFeedback.focus();
+ }
+saveLeave.onclick=()=>void leaveLab();
+if(embeddedLab)window.addEventListener('message', event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='tama-lab-request-exit')return;
+  void leaveLab(true);
+});
 $('#file').onchange=async()=>{
-  stop();const serial=generation;
+  saveFeedback.textContent='';
+  const closed=stop(), serial=generation;
+  $('#save-status').textContent='Progress stays in this browser. Use the same image to resume.';
   const file=$('#file').files?.[0];$('#file').value='';
   if(!file||file.size!==16777216){status.textContent='Choose a 16 MiB My Lab 1.0.00 image.';return;}
   $('#stop').disabled=false;status.textContent='Reading the dump locally…';
   try{
+    await closed;
+    if(serial!==generation)return;
     const bytes=await file.arrayBuffer();
     if(serial!==generation){new Uint8Array(bytes).fill(0);return;}
-    worker=new Worker(new URL('./preview-worker.mjs',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./preview-worker.mjs?v=save-and-leave-v1',import.meta.url),{type:'module'});
+    workerStarted=true;
     $('#stop').disabled=false;
     const mine=worker;
     const fail=()=>{if(worker===mine){stop();status.textContent='Could not start this My Lab image.';}};
@@ -56,14 +106,22 @@ $('#file').onchange=async()=>{
       if(data.type==='error'){fail();return;}
       if(data.type==='prepare'){status.textContent='Preparing native boot locally… '+data.percent+'%';return;}
       if(data.type==='audio'){if(!document.hidden)audio.frame(data);return;}
-      if(data.type==='ready'){field.disabled=false;sound.disabled=false;status.textContent='Booting the native My Lab…';return;}
-      if(data.type==='displayActive'){status.textContent='Native My Lab running.';return;}
+      if(data.type==='nativeSave'){
+        $('#save-status').textContent=({saved:'Game progress saved on this browser.',unavailable:'Local saving is unavailable. Previous progress was not changed.',restored:'Game progress found. Choose Continue.',blocked:'Could not save new progress. Close another My Lab tab or check browser storage.'})[data.status]??'';
+        return;
+      }
+      if(data.type==='ready'){field.disabled=false;sound.disabled=false;volume.disabled=false;status.textContent='Booting the native My Lab…';return;}
+      if(data.type==='displayActive'){
+        if(embeddedLab)window.parent.postMessage({type:'tama-lab-rom-loaded'},location.origin);
+        saveLeave.disabled=false;status.textContent='Native My Lab running.';return;
+      }
       if(data.type==='frame'){
         ctx.putImageData(new ImageData(new Uint8ClampedArray(data.rgba),160,128),0,0);
         mine.postMessage({type:'frameShown'});
       }
     };
     mine.postMessage({type:'open',bytes},[bytes]);
+    if(document.hidden)mine.postMessage({type:'lifecycle',suspended:true});
   }catch{if(serial===generation){stop();status.textContent='Could not read the local My Lab image.';}}
 };
 for(const button of buttons){
@@ -75,7 +133,24 @@ const key={a:1,s:2,d:4};
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!field.disabled&&key[k]&&!e.repeat){held.set(k,key[k]);controls();}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(key[k]){held.delete(k);controls();}});
 window.addEventListener('blur',allUp);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)allUp();});
-window.addEventListener('pagehide',()=>{
- ++generation;muteAudio();audio.close();sound.disabled=true;worker?.terminate();worker=null;held.clear();ctx.clearRect(0,0,160,128);
+function pauseForBackground(){
+  if(worker)worker.postMessage({type:'lifecycle',suspended:true});
+  allUp();muteAudio('Game sound paused. Tap Enable game sound after returning.');
+}
+function returnToForeground(){
+  worker?.postMessage({type:'lifecycle',suspended:false});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseForBackground();
+  else returnToForeground();
+});
+window.addEventListener('pagehide',event=>{
+  if(event.persisted){pauseForBackground();return;}
+  const wasRunning=!!worker;
+  ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
+  const leaving=worker;worker=null;leaving?.postMessage({type:'close'});held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;ctx.clearRect(0,0,160,128);
+  if(wasRunning)status.textContent='My Lab closed. Choose the same local image to resume saved progress.';
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted&&!document.hidden)returnToForeground();
 });

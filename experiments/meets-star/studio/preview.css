@@ -1,1 +1,31 @@
-html{background:#151425;color:#fff;font:16px system-ui}main{max-width:42rem;margin:1rem auto;padding:0 1rem}form,label{display:grid;gap:.4rem}form{gap:.8rem}button,input{font:inherit}button{margin:.25rem;padding:.65rem .85rem}canvas{width:min(100%,256px);height:auto;background:#24213a;image-rendering:pixelated}
+:root{color-scheme:dark;font:16px system-ui;color:#fff4fc;background:#20172c;--line:#755578;--muted:#ded0e5;--card:#2a2035}
+*{box-sizing:border-box}
+html.embedded-trial{background:#21192d}
+body{margin:0}
+main{max-width:46rem;margin:0 auto;padding:clamp(10px,3vw,24px)}
+.star-title{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.star-mark{display:grid;place-items:center;min-width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#974e7e,#5c478c);color:#fff9e8;font-size:26px}
+.star-eyebrow{color:#f9bfdf;font-size:.7rem;font-weight:750;letter-spacing:.11em}
+h1{font-size:clamp(21px,5vw,30px);letter-spacing:-.03em;margin:2px 0}
+p{color:var(--muted);font-size:.86rem;line-height:1.5;margin:8px 0 12px}
+form{display:grid;gap:.75rem;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+label{display:grid;gap:.35rem;font-size:.82rem;color:#f6e5f1;min-width:0}
+input,button{font:inherit;max-width:100%;min-width:0}
+input{color:#e9deef;font-size:.78rem}
+button,.star-actions a{min-height:42px;border:1px solid #88628b;border-radius:9px;padding:.55rem .7rem;background:#4e365c;color:#fff5fd;font-weight:600;font-size:.82rem}
+button:enabled:hover{background:#68476d}
+button:disabled{opacity:.45}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fbc5e7;outline-offset:2px}
+.star-game{border:1px solid var(--line);border-radius:15px;padding:12px;background:#191528;display:grid;justify-items:center;gap:10px}
+canvas{width:min(100%,256px);height:auto;background:#241c31;image-rendering:pixelated;border-radius:5px}
+.star-pad,.star-actions{display:flex;gap:6px;flex-wrap:wrap}
+.star-pad button{min-width:52px;background:#5b416e}
+.star-actions{margin:10px 0}
+a{color:#f9ccee}
+details{font-size:.82rem;color:var(--muted)}
+@media(min-width:570px){form{grid-template-columns:1fr 1fr}form button{align-self:end}}
+.star-parent-guide{border:1px solid var(--line);border-radius:12px;padding:0 .75rem .5rem;margin:12px 0;background:#261c35}
+.star-parent-guide summary{cursor:pointer;min-height:44px;padding:.75rem 0;color:#f9cfeb;font-weight:650}
+.star-parent-guide fieldset{min-width:0;display:grid;gap:.45rem;border:1px solid var(--line);border-radius:8px}
+.star-parent-guide legend{color:#ffe1f1;font-weight:650}
+#keep-baby:enabled{background:#754e77;color:#fff6fb;border-color:#c583b0}

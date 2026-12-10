@@ -40,3 +40,25 @@
 .meets-maker form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; align-items:end; }
 @media(max-width:720px) { .meets-maker { grid-template-columns:1fr; } }
 @media(max-width:420px) { .meets-maker form { grid-template-columns:1fr 1fr; } }
+
+/* Shared workspace for the running game and the isolated hatch trial. */
+.meets-studio {border-color:#785385;background:radial-gradient(ellipse at 8% 2%,#50304e 0%,transparent 55%),linear-gradient(145deg,#211927,#261e34);}
+.meets-studio-mark {background:linear-gradient(145deg,#8a4c75,#594381);box-shadow:0 6px 25px #130f26a0;}
+.meets-mode-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #674774;background:#1c1728;border-radius:13px;margin:0 0 12px;}
+.meets-mode-tabs button {min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e9d7f1;font:inherit;font-weight:650;}
+.meets-mode-tabs button[aria-selected=true] {border-color:#a36b9d;color:#fff8fd;background:linear-gradient(120deg,#693e68,#4a3e72);}
+.meets-mode-tabs button:focus-visible,.meets-trial-bar a:focus-visible {outline:2px solid #ffd2ef;outline-offset:2px;}
+.meets-studio .meets-mode-note {margin:0 0 12px;}
+.meets-trial-bar {margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:.5rem .9rem;flex-wrap:wrap;}
+.meets-trial-bar a {color:#ffdbef;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.16em;}
+#meetsTrialMount iframe {display:block;width:100%;height:880px;min-height:580px;border:1px solid #674774;border-radius:14px;background:#1c1728;}
+@media(max-width:480px){.meets-studio{padding:10px}.meets-mode-tabs button {padding:6px 3px;}#meetsTrialMount iframe{height:1050px;}}
+
+.star-tab-launcher span{color:#ffdda1;padding-inline-end:.2em;font-size:1.1em}
+.meets-mode-tabs .star-tab-launcher[aria-selected=true]{background:linear-gradient(115deg,#77456f,#554585);border-color:#bd86b9}
+.star-guide{margin:0 0 .75rem;background:#2c2238;color:#f9e8f6;border-radius:12px;border:1px solid #78597c}
+.star-guide summary{color:#ffe0f1;cursor:pointer;font-weight:650;min-height:44px;padding:.68rem .8rem}
+.star-guide>div{padding:0 .8rem .7rem}
+.star-guide ol{padding-inline-start:1.35rem;margin:.55rem 0;color:#ecdced;font-size:.85rem;line-height:1.45}
+.star-guide ol li+li{margin-block-start:.25rem}
+.meets-studio .star-transfer-status{margin:0 0 .7rem;padding:.65rem .8rem;border-radius:10px;background:#372a46;color:#fce4f6;}

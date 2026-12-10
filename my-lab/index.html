@@ -2,15 +2,14 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self';">
 <title>My Lab Tamagotchi · Tama All</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="preview.css?v=lab-sound-r4">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=sharp">
+<link rel="stylesheet" href="preview.css?v=lab-mode-choice">
 <main>
   <header class="lab-header">
-    <a class="lab-home" href="../">
-    <img src="logo.svg" class="lab-logo" width="52" height="52" alt="">
-    <div><p class="eyebrow">← Tama All device shelf</p><h1>My Lab Tamagotchi</h1></div>
-    </a>
+    <img src="logo.svg?v=sharp" class="lab-logo" width="52" height="52" alt="">
+    <div><p class="eyebrow">TAMA ALL</p><h1>My Lab Tamagotchi</h1></div>
   </header>
+  <p class="lab-mode">Compatibility mode supports checkpoints on this browser. <a href="./native/">Open full screen</a></p>
   <section class="launch" aria-label="Open local firmware">
     <label for="file">My Lab 1.0.00 dump</label>
     <input id="file" type="file" accept=".bin,.rom,application/octet-stream">
@@ -28,11 +27,10 @@
   <section class="lab-tools" aria-label="Local My Lab saves and help">
     <div class="session-controls">
       <button id="sound" type="button" aria-pressed="false" disabled>Enable game sound</button>
-      <button id="stop" disabled>Close test</button>
+      <button id="stop" disabled>Close game</button>
     </div>
     <p id="sound-status" role="status">Game sound starts muted.</p>
-    <p class="native-option"><a href="./native/">Try the full 160 × 128 display</a><small>Experimental. Starts slower and doesn’t load checkpoints.</small></p>
-    <details><summary>Controls and preview notes</summary>
+    <details><summary>Controls</summary>
       <p>A selects or moves, B confirms, and C goes back. On a keyboard, use A, S and D for the three buttons.</p>
       <p>This compatibility build shows a 128 × 128 part of the original 160 × 128 display. Tap Enable game sound to hear the game. Device linking is not supported. Startup can take a few minutes. Your firmware is never saved or uploaded.</p>
       <p>Save here keeps a checkpoint on this browser only. Open the same dump before loading or removing its checkpoints.</p>
@@ -50,4 +48,5 @@
       <p id="save-status" role="status"></p>
     </div>
   </section>
+  <footer class="device-link-note"></footer>
 </main><script src="preview.mjs?v=lab-sound-r4" type="module"></script></html>

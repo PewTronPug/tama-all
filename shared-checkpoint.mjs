@@ -13,7 +13,7 @@ function transaction(db,rom,operation,signal){
   return new Promise((resolve,reject)=>{
     const storeNames=['saves','roms'];
     let tx;
-    if(rom.model==='fouru'){
+    if(['fouru','paradise','p1','p2','on'].includes(rom.model)){
       try{tx=db.transaction(storeNames,'readwrite',{durability:'strict'});}
       catch(error){if(!(error instanceof TypeError))throw error;}
     }

@@ -1,0 +1,167 @@
+import { planPixReplay, replayPixAbsence } from './pix-absence.mjs';
+import { createPixSwipe } from './pix-swipe.mjs';
+import { PixFrameGate } from './pix-frame-gate.mjs';
+import init, { BrowserCore, pixCameraExports } from './pkg/pocketpet_wasm.js?v=pix-coffee-v72';
+import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
+import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
+import { createPixPacer } from './pix-pacer.mjs';
+import { createPixTouchLatch } from './pix-touch-latch.mjs';
+let core=null, camera=null, bytes=null, running=false, speed=1, wakes=0, lastLegacyFrame=0, useFrameAck=false;
+let stoppedAt=null;
+let replayPhase='ordinary', replayController=null;
+const frameGate=new PixFrameGate();
+const buttons=createPixTouchLatch();
+const swipe=createPixSwipe();
+const applyButtons=(wheel=0)=>core.input(swipe.mask || buttons.mask,wheel);
+const notes=[];
+let lastSignals=0, signals='';
+function clean() {
+  const c=new BrowserCore();
+  try{c.load(14,bytes,0,false);return c;}catch(error){c.free();throw error;}
+}
+function pushFrame(force=false){
+  const now=performance.now(), interval=speed>1?80:33.33;
+  let frameId;
+  if(useFrameAck){
+    frameId=frameGate.offer(now,force,interval); if(!frameId)return;
+  }else{
+    if(!force&&now-lastLegacyFrame<interval)return;
+    lastLegacyFrame=now;
+  }
+  const live=camera.source==='live';
+  const frame=core.frame({composeCameraText:live,composeCameraGuide:true});
+  const audio=notes.splice(0);
+  if (now-lastSignals>1000) { lastSignals=now; signals=core.care_signals?.()||''; }
+  self.postMessage({kind:'frame',frameId,frame,audio,source:camera.source,wakes,
+    pc:core.program_counter(),cycles:core.execution_cycles(),signals},[frame.buffer]);
+}
+function makeCamera(raw) {
+  return createPixVirtualCamera(raw,{photoCodec:true,onPhotoError:message=>self.postMessage({kind:'warning',message})});
+}
+function adoptPixWake(next) {
+  camera.close();
+  core.free();core=next;
+  camera=makeCamera(pixCameraExports());
+  if(replayPhase==='ordinary')applyButtons();
+  wakes++;notes.length=0;
+  if(replayPhase==='ordinary')pushFrame(true);
+}
+const pacer=createPixPacer({active:()=>Boolean(running&&core),speed:()=>speed,batch:8,budget:44,advance:(slice)=>{
+  try{
+    camera.tick(core,slice,speed>1?undefined:p=>{
+      // Cap stale audio when the UI is suspended. Guest state is unaffected.
+      notes.push(p); if(useFrameAck&&notes.length>400)notes.splice(0,notes.length-400);
+    });
+    const released=buttons.advance(slice);
+    const previous=swipe.mask;swipe.advance(slice);
+    if(released!==null||previous!==swipe.mask)applyButtons();
+    let next;
+    try{next=takePixRtcWake(pixCameraExports(),core,clean);}catch(error){
+      self.postMessage({kind:'warning',message:String(error?.message||error)});
+    }
+    if(next) adoptPixWake(next);
+    else pushFrame();
+  }catch(error){
+    running=false;pacer.stop();self.postMessage({kind:'fatal',message:String(error?.message||error)});
+  }
+}});
+function stateChange(next,nextSpeed) {
+  if(speed!==nextSpeed){
+    notes.length=0; frameGate.request();lastLegacyFrame=-Infinity;
+    speed=nextSpeed;
+  }
+  if(running===next)return;
+  running=next;
+  if(running)pacer.start();
+  else {stoppedAt=Date.now();pacer.stop();notes.length=0;buttons.clear();swipe.cancel();applyButtons();}
+}
+self.onmessage=async ({data})=>{
+  const {id,kind}=data;
+  if(kind==='cancelReplay'){
+    replayController?.abort(new Error('Pix replay canceled'));
+    return;
+  }
+  try{
+    let out;
+    const staging=replayPhase!=='ordinary';
+    if(staging && kind!=='replay' && kind!=='adoptReplay'){
+      if(id)throw Error('Pix replay candidate is not active');
+      return;
+    }
+    if(kind==='init'){
+      await init({ module_or_path: new URL('./pkg/pix_fast_bg.wasm?build=pix-album-v52', import.meta.url) });
+      replayPhase=data.replayCandidate===true?'fresh':'ordinary';
+      bytes=data.rom; useFrameAck=data.frameAck===true; core=clean();
+      const raw=pixCameraExports();
+      raw.pix_take_rtc_wake_edge?.();
+      camera=makeCamera(raw);
+      out={width:core.width(),height:core.height(),photoAlbumAvailable:camera.photoAvailable};
+      if(replayPhase==='ordinary')pushFrame(true);
+    }else if(kind==='replay'){
+      if(!core || running || replayPhase!=='fresh')throw Error('Replay requires a fresh hidden Pix worker');
+      const plan=planPixReplay(data.from,data.through);
+      if(!plan)throw RangeError('Invalid or unsupported Pix clock gap');
+      replayPhase='busy'; replayController=new AbortController();
+      try{
+        core.restore(data.state);
+        pixCameraExports().pix_take_rtc_wake_edge?.();
+        out=await replayPixAbsence(plan,{
+          tick:us=>camera.tick(core,us),
+          wake:()=>{
+            const next=takePixRtcWake(pixCameraExports(),core,clean);
+            if(!next)return false;
+            adoptPixWake(next);
+            return true;
+          },
+          snapshot:()=>core.save(),
+          signal:replayController.signal,
+          onProgress:elapsedMs=>self.postMessage({kind:"replayProgress",elapsedMs}),
+        });
+        replayPhase='ready';
+      }catch(error){
+        replayPhase='failed';
+        throw error;
+      }finally{replayController=null;}
+    }else if(kind==='adoptReplay'){
+      if(replayPhase!=='ready')throw Error('Replay has no completed candidate');
+      replayPhase='ordinary';
+      pushFrame(true);
+    }else if(kind==='frameShown'){
+      if(useFrameAck&&frameGate.show(data.frameId))pushFrame();
+    }else if(kind==='state')stateChange(data.active,data.speed);
+    else if(kind==='swipe'){
+      if(running && !buttons.mask && swipe.enqueue(data.dir)) applyButtons();
+    } else if(kind==='cancelSwipe'){
+      swipe.cancel();applyButtons();
+    } else if(kind==='input'){
+      if(data.buttons)swipe.cancel();
+      buttons.set(data.buttons,data.touchMask);
+      // A checkpoint may contain a stale input register; reassert the host's
+      // effective mask even when it is logically unchanged, especially on launch.
+      applyButtons(data.wheel);
+    }
+    else if(kind==='camera')camera.setFrame(data.frame);
+    else if(kind==='shutter'){
+      const next=data.down&&running?takePixStandbyShutter(core,clean):null;
+      if(next)adoptPixWake(next);
+      else camera.shutter(data.down);
+    }
+    else if(kind==='save')out=core.save();
+    else if(kind==='saveCheckpoint'){ const capturedAt=running?Date.now():stoppedAt??Date.now(); out={capturedAt,state:core.save()}; }
+    else if(kind==='recover'){
+      if(running)throw Error('Recover into a new Pix session.');
+      restoreRetainedPixBoot(core,data.state);
+      pixCameraExports().pix_take_rtc_wake_edge?.();
+      pushFrame(true);
+    }
+    else if(kind==='restore'){
+      core.restore(data.state);
+      pixCameraExports().pix_take_rtc_wake_edge?.();
+      pushFrame(true);
+    }
+    if(id)self.postMessage({kind:'reply',id,out},out instanceof Uint8Array ? [out.buffer] : (kind==='replay'||kind==='saveCheckpoint' ? [out.state.buffer] : []));
+  }catch(error){
+    const payload={message:String(error?.message||error)};
+    self.postMessage(id?{kind:'reply',id,error:payload.message}:{kind:'fatal',...payload});
+  }
+};

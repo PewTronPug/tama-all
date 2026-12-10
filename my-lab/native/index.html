@@ -2,17 +2,16 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self';">
 <title>Native My Lab Tamagotchi · Tama All</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="preview.css">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=sharp">
+<link rel="stylesheet" href="preview.css?v=save-and-leave-v1">
 <main>
   <header class="lab-header">
-    <a class="lab-home" href="../../">
-    <img src="logo.svg" class="lab-logo" width="52" height="52" alt="">
-    <div><p class="eyebrow">← Tama All device shelf</p><h1>My Lab Tamagotchi</h1></div>
-    </a>
+    <img src="logo.svg?v=sharp" class="lab-logo" width="52" height="52" alt="">
+    <div><p class="eyebrow">TAMA ALL</p><h1>My Lab Tamagotchi</h1></div>
   </header>
+  <p class="lab-mode">Native progress is separate. <a id="compatibility-link" href="../">Compatibility checkpoints</a> · <a id="save-exit-link" href="#save-exit">Find Save &amp; leave</a></p>
   <section class="launch" aria-label="Open local firmware">
-    <label for="file">Original My Lab 1.0.00 dump</label>
+    <label for="file">Original My Lab 1.0.00 dump (16 MiB)</label>
     <input id="file" type="file" accept=".bin,.rom,application/octet-stream">
     <p id="status" role="status">Select a local My Lab 1.0.00 dump.</p>
   </section>
@@ -25,13 +24,24 @@
       <button data-mask="4" aria-label="C, go back">C</button>
     </fieldset>
   </section>
-  <section class="lab-tools" aria-label="Native preview help">
+  <section class="lab-tools" aria-label="My Lab controls">
     <button id="sound" type="button" aria-pressed="false" disabled>Enable game sound</button>
+    <div class="lab-volume">
+      <label for="sound-volume">Volume</label>
+      <input id="sound-volume" type="range" min="0" max="100" step="5" value="100" disabled>
+      <output id="sound-volume-label" for="sound-volume">100%</output>
+    </div>
+    <p id="save-status" role="status">Progress stays in this browser. Use the same image to resume.</p>
     <p id="sound-status" role="status">Game sound starts muted.</p>
-    <button id="stop" disabled>Close test</button>
-    <details><summary>Controls and native preview notes</summary>
+    <button id="stop" disabled>Close game</button>
+    <div id="save-exit">
+      <button id="save-leave" type="button" disabled>Save &amp; leave</button>
+      <p id="save-leave-feedback" role="status" tabindex="-1"></p>
+    </div>
+    <details><summary>Controls</summary>
       <p>A selects or moves, B confirms, and C goes back. On a number screen, hold C while tapping A to go back one number. The keyboard equivalents are A, S and D.</p>
-      <p>This prototype draws the original 160 × 128 display. Startup may take several minutes on a phone. You can close the test at any time. Nothing is uploaded or kept after closing. Checkpoints, exports and device linking are not available in this native test.</p>
+      <p>Choose a local 16 MiB My Lab 1.0.00 image. Startup can take a few minutes. Use Save &amp; leave below the game and wait for Compatibility to open. Your firmware stays on this device. Native game progress is saved in this browser; reselect the same image and choose Continue. The game may ask you to set the clock. Full save states, exports and device linking are not available in this native test.</p>
     </details>
   </section>
-</main><script src="preview.mjs" type="module"></script></html>
+  <footer class="device-link-note"></footer>
+</main><script src="preview.mjs?v=rom-status-v1" type="module"></script></html>

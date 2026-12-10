@@ -1,10 +1,10 @@
-const CACHE = 'tama-all-shell-paradise-recovery-r2';
-const ASSETS = ['./', './index.html', './app.js', './paradise-scan-worker.mjs', './fouru-clock-core.mjs', './fouru-clock-stage.mjs', './shared-checkpoint.mjs', './close-checkpoint.mjs', './fouru-clock-local.wasm', './pix-worker-client.mjs', './pix-worker-engine.mjs', './pix-pacer.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs', './care-alerts.mjs', './push-client.mjs', './style.css', './workspace-ui.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
+const CACHE = 'tama-all-shell-public-r11';
+const ASSETS = ['./', './index.html', './app.js?v=home-rom-status-v1', './paradise-scan-worker.mjs', './paradise-clock-stage.mjs', './classic-clock-stage.mjs', './meets-clock-stage.mjs', './meets-tabs.mjs', './star-baby-bridge.mjs', './star-baby-verify-worker.mjs', './fouru-clock-core.mjs', './fouru-clock-stage.mjs', './shared-checkpoint.mjs', './close-checkpoint.mjs', './fouru-clock-local.wasm', './pix-worker-client.mjs', './pix-worker-engine.mjs', './pix-pacer.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs', './care-alerts.mjs', './push-client.mjs', './style.css?v=main-build-r6', './workspace-ui.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))), self.clients.claim()]));
+  event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE && key.startsWith(CACHE.split('-r').slice(0,-1).join('-r')+'-r')).map(key => caches.delete(key)))), self.clients.claim()]));
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin ||
@@ -19,7 +19,7 @@ self.addEventListener('push', event => {
   try { payload = event.data?.json() || {}; } catch {}
   if (payload.type === 'test') {
     event.waitUntil(self.registration.showNotification('Tama All', {
-      body: 'Push test delivered after app closed', tag: 'tama-all-push-test',
+      body: 'Sample notification delivered', tag: 'tama-all-push-test',
       data: {type: 'test'}, icon: './icon.svg',
     }));
     return;

@@ -207,6 +207,27 @@ export class BrowserCore {
         }
     }
     /**
+     * Accept only a complete APPDATA journal before executing an instruction.
+     * @param {Uint8Array | number[]} blob
+     * @returns {boolean}
+     */
+    mylab_appdata_restore(blob) {
+        const ptr0 = passArray8ToWasm0(blob, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.browsercore_mylab_appdata_restore(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
+    }
+    /**
+     * Native reboot data only. Do not serialize CPU, fuses, or general memory.
+     * @returns {Uint8Array}
+     */
+    mylab_appdata_save() {
+        const ret = wasm.browsercore_mylab_appdata_save(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * @returns {Uint32Array}
      */
     mylab_pwm_snapshot() {

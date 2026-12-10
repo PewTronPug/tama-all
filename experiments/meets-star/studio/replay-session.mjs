@@ -10,7 +10,7 @@ export class ReplayTrial {
   constructor(core, identity) {
     this.engine=new StudioEngine(core);this.identity=identity;this.start=initialGeneration(core);
     this.out=new OutScreenSettle();this.outMs=0;this.elapsed=0;
-    this.steps=this.start?[]:null;this.anchor=null;
+    this.steps=this.start?[]:null;this.anchor=null;this.baby=null;
   }
   note(op,arg=0){
     if(!this.steps||this.anchor)return;
@@ -51,9 +51,19 @@ export class ReplayTrial {
   capture(frame){
     if(!this.anchor&&this.steps&&this.prove(frame)){
       this.anchor={start:this.start,next:this.start+1,steps:this.steps.slice(),frame:frame.slice()};
+      try{
+        const state=this.engine.core.save();
+        if(state instanceof Uint8Array&&state.byteLength>8388608&&state.byteLength<=41943040)
+          this.baby=state.slice().buffer;
+      }catch{ /* receipt remains available even if promotion is unsupported */ }
     }
   }
   get eligible(){return !!this.anchor;}
+  async keepBaby(){
+    if(!this.anchor||!this.baby)throw Error('Wait for a proven hatch before keeping the baby.');
+    const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('');
+    return {romHash:hex(this.identity.rom),lcdHash:hex(await hash(this.anchor.frame)),gen:this.anchor.next,state:this.baby.slice(0)};
+  }
   async receipt(){
     if(!this.anchor)throw Error('No verified hatch to replay yet.');
     const {start,next,steps,frame}=this.anchor;

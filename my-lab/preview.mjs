@@ -72,7 +72,7 @@ const stop=()=>{
   allUp();canSave=false;canUseStorage=false;requestPending=false;slots=[];storageStatus='';pendingDeletion=null;redraw();field.disabled=true;$('#stop').disabled=true;
   ctx.clearRect(0,0,128,128);
 };
-$('#stop').onclick=()=>{stop();status.textContent='Compatibility test closed.';};
+$('#stop').onclick=()=>{stop();status.textContent='Game closed.';};
 $('#file').onchange=async()=>{
   stop();const serial=generation;
   const file=$('#file').files?.[0];$('#file').value='';

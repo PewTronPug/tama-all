@@ -1,9 +1,10 @@
-// GPL-3.0-only. Native emulation stays in this worker; no persistence.
+// GPL-3.0-only. Native emulation stays in this worker; only APPDATA may persist.
 import init,{BrowserCore} from './pocketpet_wasm.js';
 import {identifyMyLabFirmware} from './mylab-profile.mjs';
 import {nativeBootKey} from './native-key-prepare.mjs';
 import {pwmSignal} from './lab-audio.mjs';
-let core,input,closing=false,opening=false, outstanding=false, then=0, active=false;
+import {openLabStorage} from './mylab-appdata-storage.mjs';
+let core,input,closing=false,opening=false, outstanding=false, then=0, active=false, suspended=false;
 const hexes=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const cancel=new AbortController();
 const reply=(type,fields={})=>postMessage({type,...fields});
@@ -17,14 +18,34 @@ function audioSample(){
   reply('audio',{stamp:now,...sig});
 }
 const digest=async b=>hexes(await crypto.subtle.digest('SHA-256',b));
+let storage, saveSerial=0, lastSave, pendingSave, saveDisabled=false;
+function flushSave(){
+ if(!core||!storage||saveDisabled)return Promise.resolve(false);
+ if(pendingSave)return pendingSave;
+ const data=core.mylab_appdata_save();
+ if(!data.length)return Promise.resolve(false);
+ if(lastSave?.length===data.length&&data.every((b,i)=>b===lastSave[i]))return Promise.resolve(true);
+ pendingSave=storage.write(data,saveSerial)
+   .then(serial=>{saveSerial=serial;lastSave=data;reply('nativeSave',{status:'saved'});return true;})
+   .catch(()=>{saveDisabled=true;reply('nativeSave',{status:'blocked'});return false;})
+   .finally(()=>{pendingSave=null;});
+ return pendingSave;
+}
 function cleanup(){
- cancel.abort();input?.fill(0);input=null;core?.free();core=null;
+ cancel.abort();storage?.close();storage=null;input?.fill(0);input=null;core?.free();core=null;
 }
 function fail(){cleanup();if(!closing)postMessage({type:'error'});}
 globalThis.onmessage=async({data:m})=>{
  try{
   if(m?.type==='close'){
-   closing=true;cleanup();postMessage({type:'closed'});return;
+   closing=true;suspended=true;
+   if(opening)cancel.abort();
+   await pendingSave;const durable=await flushSave();cleanup();postMessage({type:'closed',durable});return;
+  }
+  if(m?.type==='lifecycle'&&typeof m.suspended==='boolean'){
+   suspended=m.suspended;then=performance.now();
+   if(suspended){audioEnabled=false;audioLast='';core?.input(0,0);void flushSave();}
+   return;
   }
   if(m?.type==='open'&&!core&&!opening&&m.bytes instanceof ArrayBuffer){
    opening=true;
@@ -38,6 +59,21 @@ globalThis.onmessage=async({data:m})=>{
    core=new BrowserCore();
    core.load_mylab_native(raw,k);
    k=0;
+   try{
+    const freshStorage=await openLabStorage(before);
+    if(cancel.signal.aborted){freshStorage.close();cancel.signal.throwIfAborted();}
+    storage=freshStorage;
+    const record=await storage.read();
+    cancel.signal.throwIfAborted();
+    if(record){
+     if(!core.mylab_appdata_restore(record.bytes))throw Error('Native save validation failed');
+     saveSerial=record.serial;lastSave=record.bytes;
+     reply('nativeSave',{status:'restored'});
+    }
+   }catch(e){
+    if(cancel.signal.aborted)throw e;
+    saveDisabled=true;storage?.close();storage=null;reply('nativeSave',{status:'unavailable'});
+   }
    if(before!==await digest(raw)||core.width()!==160||core.height()!==128)throw Error();
    cancel.signal.throwIfAborted();
    input?.fill(0);input=null;
@@ -50,7 +86,7 @@ globalThis.onmessage=async({data:m})=>{
  }catch{fail();}
 };
 setInterval(()=>{
- if(!core||opening)return;
+ if(!core||opening||suspended)return;
  try{
   const now=performance.now(),us=Math.floor(Math.max(0,Math.min(16,now-then))*1000);then=now;
   if(us){
@@ -68,3 +104,5 @@ setInterval(()=>{
   }
  }catch{fail();}
 },16);
+
+setInterval(()=>{if(core&&!opening&&!closing&&!suspended)void flushSave();},1800);

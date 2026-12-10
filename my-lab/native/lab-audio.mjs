@@ -1,5 +1,5 @@
 // GPL-3.0-only. Host bridge; caller supplies genuine guest output.
-const MAX_AGE_MS=85;
+const MAX_AGE_MS=85, MAX_GAIN=0.12;
 export const TIMER_CLOCK_HZ=96_000_000; // My Lab guest clock; board recording parity pending.
 export function pwmSignal(regs){
  const [div,period,compare]=regs;
@@ -15,7 +15,7 @@ export function pulseCoefficients(duty,harmonics){
 
 export class LabAudio {
   constructor({Audio=globalThis.AudioContext??globalThis.webkitAudioContext,now=()=>performance.timeOrigin+performance.now(),clock=globalThis}={}){
-    Object.assign(this,{Audio,now,clock});this.generation=0;this.on=false;this.silent=true;
+    Object.assign(this,{Audio,now,clock});this.generation=0;this.on=false;this.silent=true;this.volume=1;
   }
   async enable(){
     if(this.on)return true;
@@ -35,7 +35,19 @@ export class LabAudio {
       if(serial!==this.generation||this.ctx?.state!=='running')return false;
       this.on=true;this.silent=true;
       return true;
-    }catch{this.mute();return false;}
+    }catch{
+      // A stopped preview may reject after a new audio session is active.
+      // Let only the still-current attempt mute the bridge.
+      if(serial===this.generation)this.mute();
+      return false;
+    }
+  }
+  setVolume(value){
+    if(!Number.isFinite(value))return;
+    this.volume=Math.max(0,Math.min(1,value));
+    if(this.on&&!this.silent&&this.ctx?.state==='running'){
+      this.master.gain.setTargetAtTime(MAX_GAIN*this.volume,this.ctx.currentTime,0.0015);
+    }
   }
   frame({hz,duty,stamp}){
     if(!this.on||!this.ctx||this.ctx.state!=='running')return;
@@ -55,7 +67,7 @@ export class LabAudio {
       this.waveKey=key;
     }
     this.tone.frequency.setValueAtTime(hz,at);
-    this.master.gain.setTargetAtTime(0.12,at,0.0015);
+    this.master.gain.setTargetAtTime(MAX_GAIN*this.volume,at,0.0015);
 
     this.clock.clearTimeout(this.timer);
     this.timer=this.clock.setTimeout(()=>this.quiet(),MAX_AGE_MS);

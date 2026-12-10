@@ -1,0 +1,1430 @@
+import { commitPixSession,updatePixSaveMetadata } from './pix-save-writes.mjs';
+import { stagePixClock } from './pix-clock-stage.mjs';
+import { planPixReplay } from './pix-absence.mjs';
+import { createPixSwipe, pixSwipeDirection } from './pix-swipe.mjs';
+import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-swipe-local';
+import { createPixTouchLatch } from './pix-touch-latch.mjs';
+import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMeetsInstall, readMeetsPack } from './meets-content.mjs';
+import { getMeetsAccount } from './meets-points.mjs';
+import { initMeetsStudio } from './meets-studio.mjs';
+import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
+import { createPixPhoneCamera } from './pix-phone-camera.mjs';
+import { createPixSpeaker } from './pix-audio.mjs';
+import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
+import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
+import { preparePush, enablePush, schedulePush, cancelPush, sendTestPush, hasPushSubscription } from './push-client.mjs';
+void preparePush();
+const $ = (selector) => document.querySelector(selector);
+let meetsStudioReady = false;
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache unavailable:', error)));
+}
+const DB_NAME = 'pocketpet-browser-v1';
+const isPix = (device) => device === 'pix' || device === 'pixparty';
+const MODELS = {
+  paradise: { id: 0, title: 'Tamagotchi Paradise', badge: 'SNC73410 · 16 MB', desc: 'Virtual paradise device · rotary wheel + buttons' },
+  idl: { id: 1, title: 'Tamagotchi iD L', badge: 'S1C33 · 8 MB', desc: 'Colour generation · iD L hardware profile', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 5000, lowpassQ: .75, peakHz: 3100, peakQ: 1.7, peakDb: 1.8, attack: .004, release: .004 } },
+  fouru: { id: 2, title: 'Tamagotchi 4U', badge: 'S1C33 · 8 MB', desc: 'Colour generation · 4U hardware profile', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 4900, lowpassQ: .8, peakHz: 3000, peakQ: 1.8, peakDb: 2, attack: .004, release: .004 } },
+  on: { id: 3, title: 'Tamagotchi Meets / On', badge: 'TG18 · 8 MB', desc: 'Meets / On ARM7 firmware', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 5100, lowpassQ: .75, peakHz: 3300, peakQ: 1.6, peakDb: 1.8, attack: .004, release: .004 } },
+  ps: { id: 4, title: "Tamagotchi P's", badge: 'S1C33 · 8 MB', desc: "Colour generation · P's hardware profile", audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 5000, lowpassQ: .75, peakHz: 3200, peakQ: 1.8, peakDb: 2, attack: .004, release: .004 } },
+  id: { id: 6, title: 'Tamagotchi iD', badge: 'S1C33 · 8 MB', desc: 'Colour generation · iD hardware profile', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 5000, lowpassQ: .75, peakHz: 3100, peakQ: 1.7, peakDb: 1.8, attack: .004, release: .004 } },
+  fouruplus: { id: 7, title: 'Tamagotchi 4U+', badge: 'S1C33 · 8 MB', desc: 'Colour generation · 4U+ hardware profile', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 4900, lowpassQ: .8, peakHz: 3000, peakQ: 1.8, peakDb: 2, attack: .004, release: .004 } },
+  pluscolor: { id: 8, title: 'Tamagotchi Plus Color', badge: 'S1C33 · 4 MB', desc: 'Colour generation · Plus Color hardware profile', audio: { frequencyScale: .64, waveform: 'square', lowpassHz: 5000, lowpassQ: .75, peakHz: 3100, peakQ: 1.7, peakDb: 1.8, attack: .004, release: .004 } },
+  p1: { id: 9, title: 'Tamagotchi Original P1', badge: 'SM510 · 12 KB', desc: 'Original Gen 1 vintage virtual pet' },
+  p2: { id: 10, title: 'Tamagotchi P2', badge: 'SM510 · 12 KB', desc: 'Gen 2 and compatible vintage releases' },
+  tamago: { id: 11, title: 'TamaTown Tama-Go', badge: 'T7 · 640 KB', desc: 'Tama-Go monochrome firmware and EEPROM' },
+  friends: { id: 12, title: 'Tamagotchi Friends', badge: 'T7 · 768 KB', desc: 'Friends monochrome firmware and EEPROM' },
+  smart: { id: 13, title: 'Tamagotchi Smart', badge: 'CORE REQUIRED', desc: 'Local ROM storage is ready. Smart hardware emulation is not implemented.', available: false },
+  pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Boot, setup, and the pet room use your own dump. The camera uses a color pattern by default. You can opt in to your phone camera. Boot and button sounds use the emulated speaker. Some graphics and later features are incomplete.' },
+  pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Pix Party firmware route is available; touch, audio and model-specific behavior remain unverified.' },
+};
+const db = new Promise((resolve, reject) => {
+  const request = indexedDB.open(DB_NAME, 2);
+  request.onupgradeneeded = () => {
+    for (const name of ['roms', 'keys', 'saves', 'meta']) {
+      if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: 'id' });
+    }
+  };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+const all = async (store) => new Promise(async (resolve, reject) => {
+  const request = (await db).transaction(store, 'readonly').objectStore(store).getAll();
+  request.onsuccess = () => resolve(request.result.filter(row => row && typeof row === 'object')); request.onerror = () => reject(request.error);
+});
+const get = async (store, id) => new Promise(async (resolve, reject) => {
+  const request = (await db).transaction(store, 'readonly').objectStore(store).get(id);
+  request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+});
+const put = async (store, row) => new Promise(async (resolve, reject) => {
+  const tx = (await db).transaction(store, 'readwrite'); tx.objectStore(store).put(row);
+  tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+});
+const del = async (store, id) => new Promise(async (resolve, reject) => {
+  const tx = (await db).transaction(store, 'readwrite'); tx.objectStore(store).delete(id);
+  tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+});
+const getSave = async (rom) => await get('saves', rom.id) ||
+  ((await get('saves', rom.hash))?.model === rom.model ? await get('saves', rom.hash) : null);
+const pixOriginalId = (rom) => `pix-original:${rom.id}`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const toast = (message) => { const node = $('#toast'); node.textContent = message; node.classList.add('show'); setTimeout(() => node.classList.remove('show'), 2600); };
+
+let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
+const pixSaveSessions=new WeakMap();
+let pixPendingReplay=null, pixHiddenGap=null, pixVisibilityEpoch=0;
+let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
+let pixPreviewMessage = '';
+let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
+let pixMainPromise=null, pixMainModule=null;
+const pixMainOwners=new WeakMap();
+let buttonMask = 0, touchButtonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
+const SPEED_KEY = 'tama-all-emulation-speed';
+const PIX_FAST_TARGET = 5;
+let savedEmulationSpeed = 1, lastPixFastFrame = -Infinity;
+try { savedEmulationSpeed = Math.max(1, Math.min(10, Math.round(Number(localStorage.getItem(SPEED_KEY)) || 1))); } catch {}
+let emulationSpeed = savedEmulationSpeed;
+const pixFast = () => model === 'pix' && emulationSpeed > 1;
+function updateSpeedUi() {
+  $('#speed').value = String(emulationSpeed);
+  $('#speedValue').textContent = `${emulationSpeed}×`;
+  const fast = $('#pixFastForward'), pressed = pixFast();
+  fast.textContent = pressed ? `${emulationSpeed}× »` : 'Fast »';
+  fast.setAttribute('aria-pressed', String(pressed));
+}
+function changeSpeed(speed, persist = false, updateWorker = true) {
+  emulationSpeed = Math.max(1, Math.min(10, Math.round(Number(speed) || 1)));
+  updateSpeedUi();
+  last = performance.now();
+  lastPixFastFrame = -Infinity;
+  if (model === 'pix') {
+    pixSpeaker?.stop();
+    core?.takeAudio?.();
+  } else if (persist) {
+    savedEmulationSpeed = emulationSpeed;
+    try { localStorage.setItem(SPEED_KEY, String(emulationSpeed)); } catch {}
+  }
+  if (updateWorker) core?.setActive?.(running && !document.hidden, emulationSpeed);
+}
+function turnOffPixFast(updateWorker = true) { if (pixFast()) changeSpeed(1, false, updateWorker); }
+updateSpeedUi();
+$('#speed').addEventListener('input', event => {
+  if (model === 'pix' && (!core || !running || document.hidden)) { updateSpeedUi(); return; }
+  changeSpeed(event.target.value, true);
+});
+$('#pixFastForward').onclick = () => {
+  if (model !== 'pix' || !core || !running || document.hidden) return;
+  changeSpeed(pixFast() ? 1 : PIX_FAST_TARGET);
+};
+let careSampleSecond = -1;
+const careSignals = new Map(), careNames = new Map(), careLastSent = new Map(), careAcknowledged = new Set();
+
+function show(which) {
+  $('#home').hidden = which !== 'home'; $('#workspace').hidden = which !== 'workspace'; $('#library').hidden = which !== 'library';
+  const lab = $('#labWorkspace');
+  lab.hidden = which !== 'lab';
+  if (which !== 'lab' && $('#labMount').firstChild) {
+    $('#labMount').replaceChildren();
+    if (location.hash === '#my-lab') history.replaceState(null,'',location.pathname+location.search);
+  }
+}
+function openLab({ push = true } = {}) {
+  if (!$('#labWorkspace').hidden) return;
+  stop();
+  const frame=document.createElement('iframe');
+  frame.title='Native My Lab emulator';
+  frame.src='./my-lab/native/?embedded=1';
+  $('#labMount').replaceChildren(frame);
+  show('lab');
+  if (push && location.hash!=='#my-lab') history.pushState(null,'','#my-lab');
+  $('#labWorkspaceTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function setLoading(title, detail, progress = null) {
+  $('#loadingTitle').textContent = title; $('#loadingDetail').textContent = detail;
+  const bar = $('#loadingProgress');
+  if (progress === null) { bar.removeAttribute('value'); $('#loadingPercent').textContent = 'WORKING'; }
+  else { bar.value = Math.max(0, Math.min(1, progress)); $('#loadingPercent').textContent = `${(bar.value * 100).toFixed(1)}%`; }
+  $('#loadingOverlay').hidden = false;
+}
+function hideLoading() { $('#loadingOverlay').hidden = true; }
+function drawIdle() {
+  $('#screen').width = 128; $('#screen').height = 128;
+  const ctx = $('#screen').getContext('2d', { alpha: false }); ctx.fillStyle = '#c8d5ac'; ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#253529'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('POCKETPET', 64, 58); ctx.fillText('SELECT ROM', 64, 74);
+}
+function updateStatus(text, isRunning = false) {
+  $('#status').innerHTML = `<i></i> ${esc(text)}`; $('#status').classList.toggle('running', isRunning);
+  const play=$('#play'), pause=$('#pause');
+  const active=document.activeElement;
+  const fast=$('#pixFastForward');
+  fast.hidden=model!=='pix'||!core||!isRunning;
+  if(active===fast&&fast.hidden&&!play.hidden)play.focus({preventScroll:true});
+  play.hidden=!core||isRunning; pause.hidden=!core||!isRunning;
+  $('#workspace').classList.toggle('session-ready',Boolean(core));
+  if(active===play&&play.hidden&&!pause.hidden)pause.focus({preventScroll:true});
+  if(active===pause&&pause.hidden&&!play.hidden)play.focus({preventScroll:true});
+}
+function stop({ save = true } = {}) {
+  $('#reloadPixSave').hidden=true;
+  pixHiddenGap=null; pixPendingReplay?.abort();
+  running = false; turnOffPixFast(); cancelAnimationFrame(raf); clearInterval(autoSave);
+  releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
+  stopParadiseVoices();
+  stopLegacyToneForParadise();
+  if (save && core && activeRom) saveState(false).catch(() => {});
+  pixSpeaker?.stop(); pixSpeaker = null;
+  phoneCamera?.stop(); phoneCamera = null;
+  $('#pixUseCamera').disabled = true;
+  pixCamera?.close(); pixCamera = null; pixRomBytes = null; pixTouchLatch = null; pixMainModule=null;
+  core?.free(); core = null; frameImage = null; previousWorkerFrame = null; protectCheckpoint = false; recoveryPreview = false;
+  for (const field of ['pc', 'cycles', 'rtcSeconds', 'deepSleep', 'pixRtcWakes', 'pixWorker', 'pixEngine']) delete $('#status').dataset[field];
+  updateStatus('DEVICE READY');
+}
+async function openWorkspace(nextModel) {
+  if (nextModel === 'paradise' && model !== 'paradise') stopLegacyToneForParadise();
+  stop(); model = nextModel; if (activeRom?.model !== model) activeRom = null;
+  document.getElementById('workspace').classList.toggle('pix-gesture-mode',isPix(model));
+  changeSpeed(model === 'pix' ? 1 : savedEmulationSpeed);
+  const spec = MODELS[model]; $('#modelEyebrow').textContent = `DEVICE ${String(spec.id + 1).padStart(2, '0')} / LOCAL WORKSPACE`;
+  $('#pixShutter').hidden = model !== 'pix';
+  $('#pixCameraPanel').hidden = model !== 'pix';
+  $('#pixSaveChoices').hidden = model !== 'pix';
+  $('#pixSaveMessage').textContent='Both keep your current save until you choose Save now.';
+  $('#reset').textContent = isPix(model) ? 'Boot fresh' : 'Reload checkpoint';
+  $('#reset').title = isPix(model) ? 'Start from the ROM without loading or overwriting your checkpoint' : '';
+  $('#addRom').textContent = 'Add ROM';
+  $('#playerKeyboardHint').textContent = model === 'paradise' ? 'Keyboard: A, S, D · Wheel: ↑, ↓, Enter' : model === 'pix' ? 'Keyboard: A, S, D · Shutter: Space' : 'Keyboard: A, S, D';
+  $('#modelTitle').textContent = spec.title; $('#modelDescription').textContent = spec.desc; $('#modelBadge').textContent = spec.badge;
+  updateStatus(spec.available === false ? 'EMULATOR CORE UNAVAILABLE' : 'DEVICE READY');
+  $('#launch').textContent = spec.available === false ? 'Emulator core unavailable' : 'Launch device';
+  for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
+  document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
+  $('#keysPanel').hidden = model !== 'paradise';
+  $('#meetsStudio').hidden = model !== 'on';
+  $('#meetsPointsStatus').textContent = '';
+  $('#meetsContentStatus').textContent = '';
+  if (model === 'on' && !meetsStudioReady) { initMeetsStudio($('#meetsStudio')); meetsStudioReady = true; }
+  $('#paradiseWheel').hidden = model !== 'paradise';
+  $('#editorNote').textContent = spec.available === false ? 'Save editing and audio require a compatible emulator core.' : model === 'paradise'
+    ? 'No Paradise game RAM/flash fields are mapped yet; these are local notes only.'
+    : `No game RAM/flash fields are mapped for ${spec.title}; these are local notes only.`;
+  show('workspace'); await refreshRoms(); await refreshKey(); drawIdle();
+}
+document.querySelectorAll('.device[data-model]').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
+$('#backHome').onclick = () => { stop(); location.assign('../../'); };
+$('#libraryButton').onclick = async () => { await refreshLibrary(); show('library'); };
+$('#libraryBack').onclick = () => show('home');
+$('#brandHome').onclick = event => { event.preventDefault(); $('#backHome').click(); };
+document.querySelectorAll('[data-embed-lab]').forEach(link=>link.addEventListener('click',event=>{
+  if (event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+  event.preventDefault();openLab();
+}));
+$('#labBack').onclick=()=>{show('home');void refreshShelf();$('#myLabTab').focus({preventScroll:true});};
+window.addEventListener('popstate',()=>{
+  if(location.hash==='#my-lab')openLab({push:false});
+  else if(!$('#labWorkspace').hidden)show('home');
+});
+const helpMenu = $('#headerHelp');
+document.addEventListener('click', event => { if (!helpMenu.contains(event.target)) helpMenu.open=false; });
+document.addEventListener('keydown', event => {
+  if (event.key==='Escape'&&helpMenu.open&&!$('#tutorial').open) {
+    helpMenu.open=false; helpMenu.querySelector('summary').focus();
+  }
+});
+
+async function refreshRoms() {
+  const rows = (await all('roms')).filter((row) => row.model === model);
+  $('#romList').innerHTML = rows.length ? rows.map((row) => `<div class="rom-row"><span>${esc(row.name)}<small>${(row.bytes / 1048576).toFixed(2)} MB · ${row.hash.slice(0, 12)}</small></span><span><button data-select="${esc(row.id)}">SELECT</button> <button data-delete="${esc(row.id)}" aria-label="Remove ROM">×</button></span></div>`).join('') : '';
+  $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => selectRom(await get('roms', button.dataset.select)));
+  $('#romList').querySelectorAll('[data-delete]').forEach((button) => button.onclick = async () => {
+    const row = await get('roms', button.dataset.delete); await del('roms', button.dataset.delete);
+    if (activeRom?.id === row?.id) { activeRom = null; renderActive(); await refreshKey(); }
+    await refreshRoms(); await updateCount();
+  });
+  $('#launch').disabled = !activeRom || activeRom.model !== model || MODELS[model].available === false;
+  renderActive(); void refreshPixOriginal();
+}
+function selectRom(row) {
+  // A core belongs to the ROM it booted. Persist and stop it before changing
+  // the selected record, otherwise the UI can save the old machine under a
+  // newly selected ROM's identity.
+  if (core && activeRom?.id !== row?.id) stop();
+  activeRom = row; renderActive(); void refreshPixOriginal(); $('#launch').disabled = MODELS[model].available === false; refreshKey();
+}
+function renderActive() {
+  $('#activeRom').textContent = activeRom ? `SELECTED · ${activeRom.name} · ${(activeRom.bytes / 1048576).toFixed(2)} MB${MODELS[model].available === false ? ' · ROM stored; emulator core unavailable' : ''}` : ($('#romList').childElementCount?'Select a ROM from the list.':'Add your game ROM to begin.');
+}
+$('#addRom').onclick = () => $('#romFile').click();
+$('#romFile').onchange = async (event) => {
+  const file = event.target.files[0]; if (!file) return;
+  try {
+    setLoading('Importing firmware', `${file.name} · reading locally`, null);
+    const bytes = await file.arrayBuffer();
+    await loadWasm();
+    const hash = hex(wasm.rom_sha256(new Uint8Array(bytes)));
+    const row = { id: `${model}:${hash}`, model, name: file.name, bytes: file.size, hash, rom: bytes, added: Date.now() };
+    await put('roms', row); activeRom = row; await refreshRoms(); await refreshKey(); await updateCount(); toast('ROM stored in this browser profile');
+  } catch (error) { toast(`ROM import failed: ${error.message}`); }
+  finally { hideLoading(); event.target.value = ''; }
+};
+
+async function refreshKey() {
+  if (model !== 'paradise') return;
+  const record = activeRom && await get('keys', activeRom.hash);
+  $('#keyStatus').textContent = record ? `PAIRED · 0x${record.hex} · ${record.romName}` : 'NO KEY PAIRED · automatic recovery runs at launch';
+  $('#keyStatus').classList.toggle('ready', !!record); $('#keyInput').value = record ? `0x${record.hex}` : '';
+  $('#exportKey').hidden = !record;
+}
+async function pairKey(value) {
+  if (!activeRom || model !== 'paradise') throw Error('Select a Paradise ROM before pairing a key');
+  const match = value.trim().match(/^(?:0x)?([0-9a-fA-F]{1,8})$/);
+  if (!match) throw Error('Enter a 32-bit hexadecimal key (up to 8 hex digits)');
+  const record = { id: activeRom.hash, romName: activeRom.name, hex: match[1].toUpperCase().padStart(8, '0'), romHash: activeRom.hash, updated: Date.now() };
+  await put('keys', record); await refreshKey(); toast('Key paired with this ROM');
+}
+$('#saveKey').onclick = () => pairKey($('#keyInput').value).catch((error) => toast(error.message));
+$('#keyFile').onchange = async (event) => {
+  try {
+    const file = event.target.files[0]; if (!file) return;
+    if (file.size === 4) { const bytes = new Uint8Array(await file.arrayBuffer()); await pairKey(`0x${new DataView(bytes.buffer).getUint32(0, true).toString(16)}`); }
+    else await pairKey(await file.text());
+  } catch (error) { toast(error.message); }
+  finally { event.target.value = ''; }
+};
+$('#exportKey').onclick = async () => {
+  const key = activeRom && await get('keys', activeRom.hash); if (!key) return;
+  download(new Blob([`0x${key.hex}\n`], { type: 'text/plain' }), `${activeRom.name}.key`);
+};
+
+async function loadWasm() {
+  if (wasm) return wasm;
+  if (!wasmPromise) wasmPromise = (async () => {
+    const url = new URL('./pkg/pocketpet_wasm.js?build=pix-coffee-v72', import.meta.url);
+    const wasmUrl = new URL('./pkg/pocketpet_wasm_bg.wasm?build=pix-home-clock-v51', import.meta.url);
+    const { default: initialize } = await import(url); await initialize({ module_or_path: wasmUrl }); return import(url);
+  })();
+  wasm = await wasmPromise; return wasm;
+}
+async function loadPixMainWasm() {
+  if (!pixMainPromise) pixMainPromise=(async()=>{
+    // A distinct module URL isolates its wasm exports from all other devices.
+    const wrapper=new URL('./pkg/pocketpet_wasm.js?build=pix-fast-main-v62&visual=v72',import.meta.url);
+    const binary=new URL('./pkg/pix_fast_bg.wasm?build=pix-album-v52',import.meta.url);
+    const runtime=await import(wrapper);await runtime.default({module_or_path:binary});return runtime;
+  })().catch(error=>{pixMainPromise=null;throw error;});
+  // Do not let an unavailable optimized binary strand the slower, working
+  // route. Keep the underlying load single-flight even if this launch times
+  // out, so a late initializer cannot replace an active module instance.
+  let timer;
+  try {return await Promise.race([pixMainPromise,new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error('Pix optimized core did not start in time')),4000);
+  })]);}
+  finally {clearTimeout(timer);}
+}
+function initPixMain(runtime,bytes,engine) {
+  const candidate=new runtime.BrowserCore();
+  try {
+    candidate.load(MODELS.pix.id,bytes,0,false);
+    pixMainOwners.set(candidate,{runtime,engine});
+    return candidate;
+  }catch(error){candidate.free();throw error;}
+}
+const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
+async function recoverParadiseKey(bytes, rom) {
+  const scanner = new wasm.BrowserCore();
+  if (!scanner.keyscan_start(bytes)) { scanner.free(); throw Error('This image has no recoverable encrypted Paradise load table. Pair a key manually if the dump is encrypted.'); }
+  setLoading('Recovering Paradise device key', 'Searching the encrypted boot vectors. Keep this tab open; the scan yields regularly so the page stays responsive.', 0);
+  let result = -1;
+  while (result === -1) {
+    result = scanner.keyscan_step(65536);
+    const progress = scanner.keyscan_progress();
+    setLoading('Recovering Paradise device key', `Checking key candidates · ${Math.floor(progress * 4294967296).toLocaleString()} tried`, progress);
+    if (result === -1) await nextTurn();
+  }
+  scanner.free();
+  if (result < 0) throw Error('Key recovery finished without a match. Enter the key manually or import a .key file.');
+  const hexKey = Math.trunc(result).toString(16).toUpperCase().padStart(8, '0');
+  await put('keys', { id: rom.hash, romName: rom.name, hex: hexKey, romHash: rom.hash, updated: Date.now(), recovered: true });
+  await refreshKey(); toast('Paradise key recovered and paired locally');
+  return parseInt(hexKey, 16);
+}
+async function launchDevice({ fresh = false, recover = false, foreground = null } = {}) {
+  if (launchPending) return;
+  launchPending = true;
+  void resumeAudio();
+  let candidate = null;
+  try {
+    if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
+    if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
+    const launchRom = activeRom, launchModel = model;
+    if (recover && launchModel !== 'pix') throw Error('Recovery is only available on the original Pix.');
+    setLoading('Preparing device', 'Loading the shared emulator core', 0.05);
+    if (launchModel !== 'pix') await loadWasm();
+    const bytes = new Uint8Array(launchRom.rom);
+    let key = null;
+    if (launchModel === 'paradise') {
+      const paired = await get('keys', launchRom.hash);
+      if (paired) key = parseInt(paired.hex, 16);
+      else {
+        const probe = new wasm.BrowserCore();
+        try { probe.load(0, bytes, 0, false); key = null; }
+        catch (error) {
+          if (!String(error).toLowerCase().includes('key') && !String(error).toLowerCase().includes('encrypt')) throw error;
+          key = await recoverParadiseKey(bytes, launchRom);
+        } finally { probe.free(); }
+      }
+    }
+    if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
+    setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
+    const bootFresh = fresh || new URL(location.href).searchParams.has('fresh');
+    let pixPreview = recover ? 'recovered' : bootFresh && launchModel==='pix' ? 'fresh' : '';
+    const buildSession = async (replayCandidate=false) => {
+      if (launchModel === 'pix' && typeof Worker === 'function') {
+        let workerCore;
+        try {
+          workerCore = await createPixWorkerCore(bytes,{
+            replayCandidate,
+            fatal(error) {
+              if (workerCore && core === workerCore) {
+                stop({save:false});updateStatus('CORE STOPPED');toast(error.message);
+              }
+            },
+            warn(message) { console.warn('Pix worker:', message); },
+            frameReady() { if (workerCore && core===workerCore && running && !document.hidden) paintWorkerFrame(); }
+          });
+          return workerCore;
+        } catch (error) { if(replayCandidate)throw error; console.warn('Pix worker unavailable, falling back to main thread', error); }
+      }
+      if (launchModel === 'pix') {
+        try {return initPixMain(await loadPixMainWasm(),bytes,'fast-main');}
+        catch (error) {console.warn('Pix fast main-thread core unavailable, using compatibility core',error);}
+        return initPixMain(await loadWasm(),bytes,'compat-main');
+      }
+      await loadWasm();
+      const local = new wasm.BrowserCore();
+      try { local.load(MODELS[launchModel].id, bytes, key || 0, key !== null); return local; }
+      catch(error) { local.free(); throw error; }
+    };
+    if (!bootFresh && !recover && core && !foreground) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
+    let head=launchModel==='pix'?await getSave(launchRom):null;
+    let saved=bootFresh&&!recover?null:launchModel==='pix'?head:await getSave(launchRom);
+    const target=Date.now();
+    const stillSelected=()=>!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&(!foreground||(core===foreground.session&&running&&pixHiddenGap===foreground));
+    const clockCheck=['127.0.0.1','localhost'].includes(location.hostname)&&(!core||core===foreground?.session)&&!recover&&!bootFresh&&
+      launchModel==='pix'&&typeof Worker==='function'&&!document.hidden&&saved?.id===launchRom.id&&
+      saved?.pixStorageRevision&&Number.isSafeInteger(saved.pixClockThrough);
+    // A retry may trust only its exact durable commit, not a foreign save revision.
+    const foregroundOwnsSave=()=>{const receipt=foreground?.committed;
+      return receipt ? saved?.pixStorageRevision===receipt.revision && saved?.pixClockThrough===receipt.through :
+        pixSaveSessions.get(core)?.seen?.pixStorageRevision===saved?.pixStorageRevision;};
+    if(foreground&&clockCheck&&!foregroundOwnsSave())foreground.externalSave=true;
+    if(foreground&&(!clockCheck||!stillSelected()||document.hidden||!foregroundOwnsSave()))throw new DOMException('Pix checkpoint changed','AbortError');
+    const clockPlan=clockCheck&&planPixReplay(saved.pixClockThrough,target);
+    let skippedClock=clockCheck&&!clockPlan;
+    const allowReplay=clockPlan&&clockPlan.guestUs>0;
+    let replayMs=0;
+    if(allowReplay){
+      const c=new AbortController();
+      pixPendingReplay=c;
+      try{
+        setLoading('Resuming Pix clock','Checking time since your last checkpoint',0);
+        const staged=await stagePixClock({db:await db,row:saved,id:launchRom.id,romHash:launchRom.hash,
+          through:target,createCandidate:()=>buildSession(true),signal:c.signal,
+          owns:()=>stillSelected()&&!document.hidden&&(!core||core===foreground?.session),
+          onProgress:(done,total)=>setLoading("Resuming Pix clock",Math.floor(done/1000)+" of "+Math.ceil(total/1000)+" seconds replayed",Math.min(0.99,done/total)),
+          onCommitted:checkpoint=>{if(foreground&&pixHiddenGap===foreground&&core===foreground.session)foreground.committed=checkpoint;}});
+        if(!staged)throw Error('Pix checkpoint changed. Launch again to use the newer save.');
+        candidate=staged.candidate;
+        if(!stillSelected()||document.hidden||c.signal.aborted)throw Error('Pix launch interrupted. Launch again.');
+        await candidate.adoptReplay();
+        if(!stillSelected()||document.hidden||c.signal.aborted)throw Error('Pix launch interrupted. Launch again.');
+        head={...saved,pixStorageRevision:staged.checkpoint.revision,pixClockThrough:staged.checkpoint.through};
+        replayMs=staged.checkpoint.through-saved.pixClockThrough;
+        saved=null;
+      }catch(error){
+        if(error?.name!=='TimeoutError'||c.signal.aborted||!stillSelected()||document.hidden||(core&&!foreground))throw error;
+        skippedClock=true;
+      }finally{if(pixPendingReplay===c)pixPendingReplay=null;}
+    }
+    if(!candidate)candidate=await buildSession();
+    if(launchModel==='paradise')candidate.set_rom_name(launchRom.name);
+    if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
+    async function recoverPixCopy(data) {
+      if (!data) throw Error('No Pix checkpoint is available to recover.');
+      const restore=async()=> {
+        const state=new Uint8Array(data);
+        if(candidate.isPixWorker) await candidate.recover(state);
+        else restoreRetainedPixBoot(candidate,state);
+      };
+      try { await restore(); }
+      catch(error) {
+        if(pixMainOwners.get(candidate)?.engine!=='fast-main') throw error;
+        candidate.free();candidate=null;
+        candidate=initPixMain(await loadWasm(),bytes,'compat-main');
+        await restore();
+      }
+    }
+    if (recover) {
+      await recoverPixCopy(saved?.state);
+    } else if (saved?.state) {
+      const tryCompat=pixMainOwners.get(candidate)?.engine==='fast-main';
+      try {
+        try { await candidate.restore(new Uint8Array(saved.state)); }
+        catch(error){
+          if(!tryCompat)throw error;
+          candidate.free();candidate=null;
+          candidate=initPixMain(await loadWasm(),bytes,'compat-main');
+          await candidate.restore(new Uint8Array(saved.state));
+        }
+      } catch(error) {
+        // A rejected restore can leave a half-loaded machine. Never adopt or
+        // autosave that machine. Keep the old record throughout this branch.
+        candidate?.free();candidate=null;
+        candidate=await buildSession();
+        if(launchModel==='pix') {
+          try { await recoverPixCopy(saved.state); pixPreview='recovered'; }
+          catch {
+            candidate?.free();candidate=null;
+            candidate=await buildSession();pixPreview='rejected';
+          }
+        } else {
+          console.warn('Old checkpoint ignored',error);
+          if(launchModel==='paradise')candidate.set_rom_name(launchRom.name);
+        }
+      }
+    }
+    if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
+    if(foreground&&(!stillSelected()||document.hidden))throw new DOMException('Pix tab changed again','AbortError');
+    if(foreground)pixHiddenGap=null;
+    if (core) stop({ save: false });
+    core = candidate; candidate = null;
+    if (launchModel === 'pix') {
+      pixSaveSessions.set(core,{seen:head,tail:Promise.resolve(),omitClockOnNextSave:skippedClock});
+      $('#status').dataset.pixReplayMs=String(replayMs);
+      pixRomBytes = bytes;
+      $('#status').dataset.pixRtcWakes = '0';
+      $('#status').dataset.pixWorker = String(Boolean(core.isPixWorker));
+      const local=pixMainOwners.get(core);
+      $('#status').dataset.pixEngine=core.isPixWorker?'worker':local.engine;
+      if (core.isPixWorker) pixCamera = core.camera;
+      else {
+        pixMainModule=local.runtime;
+        pixTouchLatch = createPixTouchLatch();
+        const raw=pixMainModule.pixCameraExports();
+        raw.pix_take_rtc_wake_edge?.();
+        pixCamera = createPixVirtualCamera(raw);
+      }
+      pixSpeaker = createPixSpeaker();
+      const albumSupport = $('#pixAlbumSupport');
+      albumSupport.textContent = core.photoAlbumAvailable ? 'Open Camera → Album on your Pix to view saved photos.' : 'Photo saving and Album are unavailable in this session. Live preview still works.';
+      albumSupport.hidden = false;
+      cameraState("off");
+      $('#pixUseCamera').disabled = false;
+    }
+    if(skippedClock&&!pixPreview)pixPreview='clock-skipped';
+    protectCheckpoint = Boolean(pixPreview) || bootFresh && isPix(launchModel);
+    recoveryPreview = pixPreview === 'recovered';
+    pixPreviewMessage = pixPreview === 'rejected'
+      ? 'This save could not be read. Pix started fresh and kept your original.'
+      : pixPreview === 'recovered' ? 'Recovered from your in-game save. Your original is kept.'
+      : pixPreview === 'clock-skipped' ? 'Offline time was not applied. The previous checkpoint is protected until you choose Save now.'
+      : pixPreview === 'fresh' ? 'New game preview. Your original save is kept.'
+      : '';
+    if (launchModel === 'pix') $('#reloadPixSave').hidden=true;
+    if (launchModel === 'pix') $('#pixSaveMessage').textContent = pixPreviewMessage ||
+      'Both keep your current save until you choose Save now.';
+    if (buttonMask || isPix(launchModel)) dispatchButtons();
+    nextPixDiagnostics = 0;
+    $('#screen').width = core.width(); $('#screen').height = core.height(); frameImage = null;
+    if (launchModel === 'pix') changeSpeed(1);
+    running = true; last = performance.now();
+    if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); }
+    raf = requestAnimationFrame(loop);
+    clearInterval(autoSave); autoSave = setInterval(() => saveState(false).catch(console.error), 15000);
+    updateStatus(pixPreview==='clock-skipped' ? 'OFFLINE TIME NOT APPLIED' : recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true);
+    if (pixPreviewMessage) toast(pixPreviewMessage);
+    await refreshKey();
+    hideLoading();
+  } catch (error) {
+    console.error(error); hideLoading();
+    if (!core) updateStatus('BOOT FAILED');
+    if(!foreground||error?.name!=='AbortError')toast(error.message || String(error));
+  } finally {
+    candidate?.free(); launchPending = false;
+  }
+}
+$('#launch').onclick = () => launchDevice();
+$('#reloadPixSave').onclick = async () => {
+  if(launchPending||model!=='pix'||!activeRom||$('#reloadPixSave').hidden)return;
+  stop({save:false});
+  await launchDevice();
+};
+$('#recoverPix').onclick = () => launchDevice({recover:true});
+$('#freshPix').onclick = () => launchDevice({fresh:true});
+$('#exportPixOriginal').onclick = async () => {
+  if(model!=='pix'||!activeRom)return;
+  const rom=activeRom, original=await get('meta',pixOriginalId(rom));
+  if(original?.state)download(new Blob([original.state],{type:'application/octet-stream'}),`${rom.name}-original.ppsave`);
+};
+async function refreshPixOriginal() {
+  const rom=activeRom;
+  const original=model==='pix'&&rom ? await get('meta',pixOriginalId(rom)) : null;
+  if(activeRom===rom)$('#exportPixOriginal').hidden=!original?.state;
+}
+
+// Keep indexed browser saves intact until the device itself resumes normally.
+function restartTimedPix(byShutter = false) {
+  if (model !== 'pix' || !pixRomBytes || !pixMainModule) return false;
+  const raw = pixMainModule.pixCameraExports();
+  const make = () => {
+    const candidate = new pixMainModule.BrowserCore();
+    try { candidate.load(MODELS.pix.id, pixRomBytes, 0, false); return candidate; }
+    catch (error) { candidate.free(); throw error; }
+  };
+  let next;
+  try {
+    next = byShutter ? takePixStandbyShutter(core, make) : takePixRtcWake(raw, core, make);
+  } catch (error) {
+    console.warn('Pix board wake could not restore this session:', error);
+    return false;
+  }
+  if (!next) return false;
+  phoneCamera?.stop(); phoneCamera = null;
+  pixCamera.close();
+  const old = core; core = next; old.free();
+  pixCamera = createPixVirtualCamera(raw);
+  pixSpeaker?.stop(); pixSpeaker = createPixSpeaker();
+  cameraState('off');
+  core.input(pixSwipe.mask || (pixTouchLatch?.mask ?? buttonMask), 0);
+  const status = $('#status');
+  status.dataset.pixRtcWakes = String(Number(status.dataset.pixRtcWakes || 0) + 1);
+  return true;
+}
+function pressPixShutter() {
+  if (running && pixCamera && (!core?.isPixWorker ? !restartTimedPix(true) : true)) pixCamera.shutter(true);
+}
+
+let previousWorkerFrame = null, nextPixDiagnostics = 0;
+const canvasContext = $('#screen').getContext('2d', { alpha: false });
+function paintLcd(rgba) {
+  const w=core.width(),h=core.height();
+  if(!frameImage||frameImage.width!==w||frameImage.height!==h)frameImage=new ImageData(w,h);
+  if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);}
+  const status=$('#status'),pc=`0x${core.program_counter().toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
+  if(status.dataset.pc!==pc)status.dataset.pc=pc;
+  if(status.dataset.cycles!==cpu)status.dataset.cycles=cpu;
+}
+// Worker messages are already limited to ~30 Hz. Use new pictures directly
+// instead of waiting for a potentially throttled WebKit animation callback.
+function paintWorkerFrame() {
+  try {
+    const status=$('#status');
+    if(Number(status.dataset.pixRtcWakes||0)!==core.wakes()){
+      phoneCamera?.stop();phoneCamera=null;
+      pixSpeaker?.stop();pixSpeaker=createPixSpeaker();
+      cameraState('off');status.dataset.pixRtcWakes=String(core.wakes());
+    }
+    const rgba=core.frame();
+    if(rgba!==previousWorkerFrame){paintLcd(rgba);previousWorkerFrame=rgba;}
+    const notes=core.takeAudio();
+    if(notes.length&&!pixFast())pixSpeaker?.submit(audioContext,audioGain,notes,emulationSpeed);
+  }catch(error){stop({save:false});updateStatus('CORE STOPPED');toast(error.message||String(error));}
+}
+function loop(now) {
+  if (!running || !core) return;
+  const wallUs = Math.min(50_000, Math.max(0, (now - last) * 1000));
+  const fast = pixFast();
+  const elapsed = Math.round(wallUs * 1.04 * emulationSpeed); last = now;
+  try {
+    if (core.isPixWorker) {
+      core.setActive(!document.hidden, emulationSpeed);
+    } else if (pixCamera) {
+      const notes = [];
+      // Bound one main-thread chunk in FF so a slow phone can still stop it.
+      const slice = fast ? Math.min(elapsed, 90_000) : elapsed;
+      pixCamera.tick(core, slice, fast ? undefined : pattern => notes.push(pattern));
+      const released = pixTouchLatch?.advance(slice);
+      const oldSwipe=pixSwipe.mask;pixSwipe.advance(slice);
+      if (released != null || oldSwipe!==pixSwipe.mask) core.input(pixSwipe.mask || (pixTouchLatch?.mask ?? buttonMask),0);
+      if(!fast) pixSpeaker?.submit(audioContext, audioGain, notes, emulationSpeed);
+      if(restartTimedPix()) lastPixFastFrame=-Infinity;
+    } else core.tick(elapsed);
+    if (!core.isPixWorker && (!fast || now-lastPixFastFrame>=80)) {
+      lastPixFastFrame=now;
+      paintLcd(core.frame({composeCameraText:pixCamera?.source==='live', composeCameraGuide:true}));
+      previousWorkerFrame=null;
+    }
+    if (model === 'paradise') {
+      $('#status').dataset.rtcSeconds = String(core.rtc_seconds());
+      $('#status').dataset.deepSleep = String(core.deep_sleep());
+    }
+    if (model === 'paradise') audioParadise(core.audio(), core.audio_generation());
+    else if (!pixSpeaker) audioTone(core.audio_hz());
+    const refreshDiagnostics = !isPix(model) || now >= nextPixDiagnostics;
+    if (refreshDiagnostics) {
+      nextPixDiagnostics=now+125;
+      updateAudioStatus();
+    }
+    if (model && activeRom && Math.floor(now / 1000) !== careSampleSecond) {
+      careSampleSecond = Math.floor(now / 1000);
+      readVerifiedCareSignals();
+    }
+    if (refreshDiagnostics) $('#clock').textContent = model === 'paradise'
+      ? `DEVICE RTC · ${core.rtc_seconds().toLocaleString()}s · ${emulationSpeed}×${core.deep_sleep() ? ' · SLEEP' : ''}`
+      : isPix(model) ? `CPU · ${core.execution_cycles().toLocaleString()} cycles · ${emulationSpeed}×`
+      : `RTC · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    raf = requestAnimationFrame(loop);
+  } catch (error) { stop({ save: !isPix(model) }); updateStatus('CORE STOPPED'); toast(error.message || String(error)); }
+}
+
+const heldButtons = { a: new Set(), b: new Set(), c: new Set(), select: new Set() };
+const pointerButtons = new Map();
+const pixGestures = new Map();
+const pixSwipe = createPixSwipe();
+function startPixSwipe(dir){
+  if(!running||!core||buttonMask)return;
+  if(core.isPixWorker)core.swipe(dir);
+  else if(pixTouchLatch&&!pixTouchLatch.mask&&pixSwipe.enqueue(dir))core.input(pixSwipe.mask,0);
+}
+const wheelRepeat = new Map();
+function dispatchButtons() {
+  if (!core) return;
+  if (core.isPixWorker) core.input(buttonMask,0,touchButtonMask);
+  else if (pixTouchLatch) { if(buttonMask)pixSwipe.cancel();pixTouchLatch.set(buttonMask,touchButtonMask); core.input(pixTouchLatch.mask,0); }
+  else core.input(buttonMask,0);
+}
+function clearPixTouch() {
+  const released=pixTouchLatch?.clear();
+  if(released!=null&&core)core.input(released,0);
+}
+function syncButtons() {
+  const next = (heldButtons.a.size ? 1 : 0) | (heldButtons.b.size ? 2 : 0) | (heldButtons.c.size ? 4 : 0) | (heldButtons.select.size ? 8 : 0);
+  let nextTouch=0;
+  for (const [i,key] of ['a','b','c'].entries()) {
+    if ([...heldButtons[key]].some(id=>id.startsWith('touch'))) nextTouch|=1<<i;
+  }
+  if(next===buttonMask&&nextTouch===touchButtonMask)return;
+  buttonMask=next;touchButtonMask=nextTouch;
+  dispatchButtons();
+  document.querySelectorAll('.controls [data-key]').forEach((element) => {
+    if (heldButtons[element.dataset.key]) element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
+  });
+}
+function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
+function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
+function releaseAllButtons() {
+  for(const g of pixGestures.values())clearTimeout(g.timer);
+  pixGestures.clear();pixSwipe.cancel();
+  if(core?.isPixWorker)core.cancelSwipe?.();
+  else if(core&&pixTouchLatch)core.input(pixTouchLatch.mask,0);
+  for (const timer of wheelRepeat.values()) clearInterval(timer);
+  wheelRepeat.clear();
+  pointerButtons.clear();
+  Object.values(heldButtons).forEach((sources) => sources.clear());
+  syncButtons();
+}
+document.querySelectorAll('[data-key]').forEach((element) => {
+  const key = element.dataset.key;
+  const press = (id, x) => {
+    void resumeAudio();
+    if (key === 'up' || key === 'down') {
+      if (wheelRepeat.has(id)) return;
+      const step = key === 'up' ? 1 : -1;
+      if (core) core.input(buttonMask, step);
+      wheelRepeat.set(id, setInterval(() => { if (core && running) core.input(buttonMask, step); }, 140));
+      element.classList.add('held');
+      return;
+    }
+    if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
+    pointerButtons.set(id, key); holdButton(key, id);
+  };
+  const release = (id) => {
+    if (wheelRepeat.has(id)) { clearInterval(wheelRepeat.get(id)); wheelRepeat.delete(id); element.classList.remove('held'); }
+    const pressed = pointerButtons.get(id);
+    if (pressed) { pointerButtons.delete(id); releaseButton(pressed, id); }
+  };
+  element.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (event.button!==0) return;
+    const facing=event.pointerType==='touch'?'touch-pointer':'pointer';
+    const id=`${facing}:${event.pointerId}`;
+    try {element.setPointerCapture?.(event.pointerId);} catch {}
+    if(isPix(model)&&running&&['a','b','c'].includes(key)){
+      const row=element.closest('.controls');
+      const bars=[...(row?.querySelectorAll('[data-key=a],[data-key=b],[data-key=c]')??[])].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0);
+      if(bars.length===3){
+        const lo=Math.min(...bars.map(r=>r.left)),hi=Math.max(...bars.map(r=>r.right));
+        const g={id,x:event.clientX,y:event.clientY,lo,hi,moved:false,held:false};
+        g.timer=setTimeout(()=>{if(!g.moved&&pixGestures.get(event.pointerId)===g){g.held=true;press(id,g.x);}},170);
+        pixGestures.set(event.pointerId,g);return;
+      }
+    }
+    press(id, event.clientX);
+  }, { passive: false });
+  element.addEventListener('pointermove',event=>{
+    const g=pixGestures.get(event.pointerId);if(!g)return;
+    if(Math.hypot(event.clientX-g.x,event.clientY-g.y)>12){g.moved=true;clearTimeout(g.timer);}
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    element.addEventListener(name, (event) => {
+      event.preventDefault();
+      const g=pixGestures.get(event.pointerId);
+      if(g){
+        pixGestures.delete(event.pointerId);clearTimeout(g.timer);
+        if(event.type==='pointerup'&&!g.held){
+          const dir=pixSwipeDirection({x0:g.x-g.lo,x1:event.clientX-g.lo,y0:g.y,y1:event.clientY,width:g.hi-g.lo,gutter:16});
+          if(dir)startPixSwipe(dir);
+          else if(!g.moved&&Math.hypot(event.clientX-g.x,event.clientY-g.y)<=12){
+            const tapId='touch-gesture:'+event.pointerId;press(tapId,g.x);release(tapId);
+          }
+        }
+        release(g.id);return;
+      }
+      release(`pointer:${event.pointerId}`); release(`touch-pointer:${event.pointerId}`);
+    }, { passive: false });
+  }
+  if (!('PointerEvent' in window)) {
+    element.addEventListener('touchstart', (event) => {
+      event.preventDefault();
+      for (const touch of event.changedTouches) press(`touch:${touch.identifier}`, touch.clientX);
+    }, { passive: false });
+    for (const name of ['touchend', 'touchcancel']) {
+      element.addEventListener(name, (event) => {
+        event.preventDefault();
+        for (const touch of event.changedTouches) release(`touch:${touch.identifier}`);
+      }, { passive: false });
+    }
+    element.addEventListener('mousedown', (event) => { event.preventDefault(); press('mouse', event.clientX); });
+    window.addEventListener('mouseup', () => release('mouse'));
+  }
+});
+const shutter = $('#pixShutter');
+const phoneControl = $('#pixUseCamera'), phoneStatus = $('#pixCameraStatus'), phoneLens = $('#pixCameraLens');
+const phonePreview = $('#pixCameraVideo');
+function cameraState(state, value) {
+  phoneControl.dataset.state = state;
+  phoneControl.textContent = state === 'live' ? 'Turn camera off' : state === 'asking' ? 'Cancel camera request' : 'Use device camera';
+  phoneControl.setAttribute('aria-pressed', String(state === 'live'));
+  phoneLens.disabled = state === 'asking';
+  phoneStatus.textContent = state === 'live' ? 'Camera on. Use Shutter in Pix.' :
+    state === 'asking' ? 'Waiting for camera permission…' :
+    state === 'error' ? value : 'Camera off. Pix uses a color pattern.';
+}
+phoneControl.addEventListener('click', () => {
+  if (!pixCamera || !running) return;
+  if (phoneControl.dataset.state === 'live' || phoneControl.dataset.state === 'asking') { phoneCamera?.stop(); return; }
+  // getUserMedia must be reached directly from this user gesture (especially iOS).
+  phoneCamera ??= createPixPhoneCamera(phonePreview, frame => pixCamera?.setFrame(frame), cameraState);
+  void phoneCamera.start(phoneLens.value);
+});
+phoneLens.addEventListener('change', () => {
+  if (phoneControl.dataset.state === 'live') void phoneCamera.start(phoneLens.value);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { phoneCamera?.stop(); core?.setActive?.(false,emulationSpeed); } });
+window.addEventListener('pagehide', () => { phoneCamera?.stop(); pixPendingReplay?.abort(); });
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pixPendingReplay?.abort();});
+shutter.addEventListener('pointerdown', event => {
+  if (!pixCamera || !running) return;
+  event.preventDefault(); if (shutter.setPointerCapture) shutter.setPointerCapture(event.pointerId); pressPixShutter();
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  shutter.addEventListener(type, () => pixCamera?.shutter(false));
+}
+shutter.addEventListener('click', event => {
+  if (event.detail === 0 && running && pixCamera) { pressPixShutter(); pixCamera.shutter(false); }
+});
+window.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || $('#tutorial').open ||
+      event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  // Preserve native button/link activation without silencing A/S/D merely
+  // because the last click (e.g. Launch / Boot fresh) left a button focused.
+  if ((event.code==='Space'||event.key==='Enter') && event.target.closest?.('button,a,summary')) return;
+  if (event.code === 'Space' && pixCamera && running) {
+    event.preventDefault(); pressPixShutter(); return;
+  }
+  const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'up', ArrowDown: 'down', Enter: 'select' }[event.key];
+  if (!key || !core || !running || (model !== 'paradise' && ['up','down','select'].includes(key)) || (event.repeat && key !== 'up' && key !== 'down')) return;
+  event.preventDefault(); void resumeAudio();
+  if (key === 'up' || key === 'down') { if (model === 'paradise' && core) core.input(buttonMask, key === 'up' ? 1 : -1); }
+  else holdButton(key, `keyboard:${key}`);
+});
+window.addEventListener('keyup', (event) => { if (event.code === 'Space') pixCamera?.shutter(false); const key = { a: 'a', s: 'b', d: 'c', Enter: 'select' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
+window.addEventListener('blur', () => { releaseAllButtons(); pixCamera?.shutter(false); });
+$('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
+$('#pause').onclick = () => { pixHiddenGap=null;pixPendingReplay?.abort();phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; turnOffPixFast(); releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
+$('#reset').onclick = () => {
+  if (isPix(model)) {
+    if (!activeRom) return toast('Select or add a Pix ROM first');
+    return launchDevice({ fresh: true });
+  }
+  if (!launchPending) { stop(); if (activeRom) return launchDevice(); }
+};
+$('#fullscreen').onclick = async () => {
+  void resumeAudio();
+  if (document.fullscreenElement) { document.body.classList.remove('immersive'); await document.exitFullscreen(); return; }
+  if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); return; }
+  document.body.classList.add('immersive');
+  if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    try { if ($('#workspace').requestFullscreen) await $('#workspace').requestFullscreen(); } catch {}
+  }
+};
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.body.classList.remove('immersive'); });
+
+async function saveState(notify = true) {
+  if (!core || !activeRom || (protectCheckpoint && !notify)) return;
+  const rom = activeRom, which = model, session = core;
+  const meta = { points: Number($('#points').value) || 0, character: $('#character').value };
+  const keepOriginal=notify&&which==='pix'&&protectCheckpoint;
+  if(which==='pix'){
+    const token=pixSaveSessions.get(session);
+    if(!token)return;
+    const write=token.tail.then(async()=>{
+      if(core!==session||activeRom?.id!==rom.id||(protectCheckpoint&&!notify))return false;
+      const capture=session.saveClockCheckpoint?await session.saveClockCheckpoint():{state:await session.save(),capturedAt:null};
+      if(core!==session||activeRom?.id!==rom.id)return false;
+      const next=await commitPixSession(await db,{id:rom.id,romHash:rom.hash,romName:rom.name,
+        seen:token.seen,state:capture.state,capturedAt:token.omitClockOnNextSave?null:capture.capturedAt,metadata:meta,preserveOriginal:keepOriginal});
+      if(!next){if(notify&&core===session&&activeRom?.id===rom.id){
+        protectCheckpoint=true;
+        $('#pixSaveMessage').textContent='A newer save is available from another tab. Load latest save to switch to it.';
+        $('#reloadPixSave').hidden=false;
+        throw Error('Checkpoint changed elsewhere. Choose Load latest save.');
+      }return false;}
+      token.seen=next;token.omitClockOnNextSave=false;
+      return true;
+    });
+    token.tail=write.catch(()=>{});
+    if(!await write)return;
+  }else{
+    const state=await session.save();
+    await put('saves',{id:rom.id,romHash:rom.hash,model:which,romName:rom.name,
+      state:state.buffer.slice(state.byteOffset,state.byteOffset+state.byteLength),updated:Date.now(),meta});
+  }
+  void refreshShelf();
+  if (notify && protectCheckpoint && core === session && model === which) {
+    recoveryPreview = false; protectCheckpoint = false; pixPreviewMessage='';
+    if(which==='pix'){
+      $('#pixSaveMessage').textContent='New checkpoint saved. The original is available separately if one existed.';
+      void refreshPixOriginal();
+    }
+    updateStatus(running ? 'EMULATOR RUNNING' : 'PAUSED', running);
+  }
+  if (notify) toast('Checkpoint saved locally');
+}
+$('#meetsPointsForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const status = $('#meetsPointsStatus');
+  const button = event.currentTarget.querySelector('button');
+  function account() { return getMeetsAccount(core, wasm.pixCameraExports()); }
+  const selected = core;
+  if (!selected || model !== 'on' || launchPending || !activeRom) { status.textContent = 'Launch a Meets / On pet first.'; return; }
+  if (protectCheckpoint) { status.textContent = 'Use Launch Device instead of Boot Fresh to add points to your saved pet.'; return; }
+  const amount = $('#meetsPointsAmount').valueAsNumber;
+  if (!Number.isInteger(amount) || amount < 1 || amount > 65535) return;
+  let previous, oldFlash, changed = false;
+  button.disabled = true;
+  try {
+    const live=account();
+    previous=live.read(); oldFlash=live.flashPoints();
+    const balance=Math.min(65535,previous+amount);
+    if (balance===previous) { status.textContent='Your balance is already 65,535.'; return; }
+    live.set(balance); changed=true;
+    await saveState(false);
+    if (core===selected) status.textContent='Added '+(balance-previous).toLocaleString()+' points. Balance: '+balance.toLocaleString()+'. Reopen your in-game status screen to refresh it.';
+  } catch(error) {
+    if (changed && core===selected) { try { account().set(previous,oldFlash); } catch {} }
+    if (core===selected) status.textContent=String(error.message??error);
+  } finally { button.disabled=false; }
+});
+let meetsImport = [], meetsPackGeneration = 0, meetsEditPending = false;
+function editableMeets() {
+  if (!core || model !== 'on' || !activeRom || launchPending) throw Error('Launch a Meets / On pet first.');
+  if (protectCheckpoint) throw Error('Use Launch Device to resume your saved pet first.');
+  return core;
+}
+async function installMeets(record, copies, selected = editableMeets()) {
+  if (meetsEditPending) throw Error('An install is already saving.');
+  if (editableMeets() !== selected) throw Error('The active pet changed. Try again.');
+  const storage = () => findMeetsContent(selected, wasm.pixCameraExports());
+  const {flash,state} = storage();
+  const edit = planMeetsInstall(flash,state,record,copies);
+  meetsEditPending = true;
+  try {
+    edit.apply();
+    await saveState(false);
+  } catch (error) {
+    if (core===selected) edit.rollback(storage());
+    throw error;
+  } finally { meetsEditPending = false; }
+}
+function showMeetsContentStatus(text) { $('#meetsContentStatus').textContent = text; }
+$('#meetsApplyWallpaper').addEventListener('click', async () => {
+  try {
+    editableMeets();
+    const canvas=$('[data-studio="preview"]'), ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Wallpaper editing is unavailable in this browser.');
+    const record=makeMeetsPicture('room',ctx.getImageData(0,0,128,128).data,'Tama All');
+    await installMeets(record,1);
+    showMeetsContentStatus('Wallpaper saved. Leave and return to your room to refresh it.');
+  }catch(error){showMeetsContentStatus(error.message??String(error));}
+});
+$('#meetsPack').addEventListener('change', async event => {
+  const generation=++meetsPackGeneration;
+  const input=event.currentTarget, file=input.files[0], select=$('#meetsPackRecord'), button=$('#meetsInstallPack'), status=$('#meetsPackStatus');
+  meetsImport=[];select.disabled=button.disabled=true;
+  select.replaceChildren(new Option('Choose a file first',''));
+  if(!file)return;
+  try{
+    if(file.size>8*1024*1024)throw Error('Choose a MyMeets file or ZIP under 8 MB.');
+    const result=await readMeetsPack(new Uint8Array(await file.arrayBuffer()));
+    if(generation!==meetsPackGeneration)return;
+    meetsImport=result.records;
+    select.replaceChildren(...meetsImport.map((r,i)=>new Option(meetLabels[r.kind]+' · '+r.name,String(i))));
+    select.disabled=button.disabled=false;
+    status.textContent=meetsImport.length+' compatible '+(meetsImport.length===1?'file':'files')+' ready'+(result.skipped?' · '+result.skipped+' skipped':'')+'.';
+  }catch(error){if(generation===meetsPackGeneration)status.textContent=error.message??String(error);}
+  finally{if(generation===meetsPackGeneration)input.value='';}
+});
+$('#meetsInstallPack').addEventListener('click', async event=>{
+  const button=event.currentTarget, record=meetsImport[Number($('#meetsPackRecord').value)];
+  if(!record)return;
+  button.disabled=true;
+  try{
+    await installMeets(record,Number($('#meetsPackCopies').value));
+    showMeetsContentStatus(meetLabels[record.kind]+' saved. Reopen the matching in-game menu to refresh it.');
+  }catch(error){showMeetsContentStatus(error.message??String(error));}
+  finally{button.disabled=!meetsImport.length;}
+});
+$('#meetsMakeItem').addEventListener('submit', async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button');
+  button.disabled=true;
+  let image;
+  try{
+    const selected=editableMeets();
+    const kind=$('#meetsKind').value, file=$('#meetsItemArt').files[0], name=$('#meetsItemName').value;
+    const dim=meetsImageSize(kind);
+    if(!file||file.type!=='image/png'||file.size>8*1024*1024||!dim)throw Error('Choose a PNG image up to 8 MB.');
+    image=await createImageBitmap(file);
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=dim;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Custom artwork is unavailable in this browser.');
+    const scale=Math.min(dim/image.width,dim/image.height), w=Math.max(1,Math.round(image.width*scale)), h=Math.max(1,Math.round(image.height*scale));
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(image,Math.floor((dim-w)/2),Math.floor((dim-h)/2),w,h);
+    await installMeets(makeMeetsPicture(kind,ctx.getImageData(0,0,dim,dim).data,name),1,selected);
+    showMeetsContentStatus(meetLabels[kind]+' created and saved. Reopen the in-game item or food menu.');
+  }catch(error){showMeetsContentStatus(error.message??String(error));}
+  finally{image?.close();button.disabled=false;}
+});
+
+$('#saveNow').onclick = () => saveState().catch((error) => toast(error.message));
+$('#saveMeta').onclick = async () => {
+  const rom=activeRom;
+  if(rom?.model==='pix'){
+    const saved=await updatePixSaveMetadata(await db,{id:rom.id,romHash:rom.hash,
+      metadata:{points:Number($('#points').value)||0,character:$('#character').value}});
+    return toast(saved?'Save metadata updated':'Launch a ROM and save a checkpoint first');
+  }
+  const record = activeRom && await getSave(activeRom);
+  if (!record) return toast('Launch a ROM and save a checkpoint first');
+  record.id = activeRom.id; record.meta = { points: Number($('#points').value) || 0, character: $('#character').value }; await put('saves', record); toast('Save metadata updated');
+};
+$('#exportSave').onclick = async () => {
+  const record = activeRom && await getSave(activeRom); if (!record) return toast('No checkpoint to export');
+  download(new Blob([record.state], { type: 'application/octet-stream' }), `${activeRom.name}.ppsave`);
+};
+$('#importSave').onclick = () => $('#saveFile').click();
+$('#saveFile').onchange = async (event) => {
+  try {
+    const file = event.target.files[0]; if (!file || !activeRom) return;
+    const rom = activeRom, which = model, session = core;
+    const state = await file.arrayBuffer();
+    if(which==='pix'){
+      if(launchPending)throw Error('Wait for Pix to finish launching.');
+      const seen=await getSave(rom);
+      const validator=typeof Worker==='function'
+        ?await createPixWorkerCore(new Uint8Array(rom.rom),{fatal:()=>{},warn:()=>{}})
+        :initPixMain(await loadPixMainWasm(),new Uint8Array(rom.rom),'fast-main');
+      try{await validator.restore(new Uint8Array(state));}finally{validator.free();}
+      if(activeRom?.id!==rom.id||core!==session||launchPending)throw Error('Pix selection changed. Import again.');
+      if(session){await pixSaveSessions.get(session)?.tail; if(core!==session)throw Error('Pix session changed. Import again.');}
+      const next=await commitPixSession(await db,{id:rom.id,romHash:rom.hash,romName:rom.name,seen,
+        state:new Uint8Array(state),preserveOriginal:true});
+      if(!next)throw Error('Checkpoint changed. Import again to replace the latest checkpoint.');
+      if(core===session&&session)stop({save:false});
+      toast('Save imported. Launch Pix to play it.');
+      return;
+    }
+    if (session && core === session) await session.restore(new Uint8Array(state));
+    await put('saves', { id: rom.id, romHash: rom.hash, model: which, romName: rom.name, state, updated: Date.now(), meta: { points: 0, character: '' } }); toast('Save imported');
+  } catch (error) { toast(`Save import failed: ${error.message}`); } finally { event.target.value = ''; }
+};
+function download(blob, name) { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+async function refreshLibrary() {
+  const rows = await all('roms');
+  $('#allRomList').innerHTML = rows.map((row) => `<div class="library-row"><span>${esc(row.name)}<small>${esc(row.model)} · ${(row.bytes / 1048576).toFixed(2)} MB · ${new Date(row.added).toLocaleDateString()}</small></span><button data-export="${esc(row.id)}">EXPORT ROM</button></div>`).join('') || '<p class="muted">No local ROMs stored.</p>';
+  $('#allRomList').querySelectorAll('[data-export]').forEach((button) => button.onclick = async () => { const row = await get('roms', button.dataset.export); download(new Blob([row.rom]), row.name); });
+}
+$('#clearLibrary').onclick = async () => {
+  if (!confirm('Delete every ROM, paired key, save and metadata record from this browser?')) return;
+  stop();
+  for (const store of ['roms', 'keys', 'saves', 'meta']) for (const row of await all(store)) await del(store, row.id);
+  activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
+};
+async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }
+async function refreshShelf() {
+  const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
+  const byModel = new Map();
+  for (const rom of roms) if (rom?.model) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
+  const saved = new Set(saves.filter(row => row?.id).map(row => row.id));
+  for (const card of document.querySelectorAll('.device[data-model]')) {
+    const id = card.dataset.model, count = byModel.get(id) || 0;
+    let badge = card.querySelector('.collection-status');
+    if (!badge) { badge = document.createElement('span'); badge.className = 'collection-status'; card.append(badge); }
+    const checkpoint = roms.some(row => row?.model === id && saved.has(row.id));
+    badge.textContent = count ? `${count} ROM${count === 1 ? '' : 'S'}${checkpoint ? ' · CHECKPOINT' : ''}` : 'NO ROM YET';
+  }
+  renderCareAlerts();
+}
+function activeAlerts() {
+  const alerts = [];
+  for (const [deviceId, reasons] of careSignals) for (const reason of reasons) {
+    const alert = formatCareAlert(deviceId, careNames.get(deviceId), reason);
+    if (alert && !careAcknowledged.has(alert.key)) alerts.push(alert);
+  }
+  return alerts;
+}
+function renderCareAlerts() {
+  const alerts = activeAlerts(), strip = $('#careAlertStrip');
+  strip.hidden = alerts.length === 0;
+  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}</span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
+  strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
+    const alert = alerts.find(item => item.key === button.dataset.tend);
+    if (!alert) return;
+    careAcknowledged.add(alert.key); void cancelPush(alert.deviceId, alert.reason);
+    renderCareAlerts(); await openDeviceId(alert.deviceId);
+  });
+  for (const card of document.querySelectorAll('.device[data-model]')) {
+    const badge = card.querySelector('.care-badge');
+    badge?.remove();
+    const alert = alerts.find(item => item.deviceId.startsWith(`${card.dataset.model}:`));
+    if (alert) { const node = document.createElement('span'); node.className = 'care-badge'; node.textContent = alert.need; card.append(node); }
+  }
+}
+function readVerifiedCareSignals() {
+  if (!core || !activeRom || typeof core.care_signals !== 'function') return;
+  const reasons = [...new Set(core.care_signals().split(',').filter(reason => formatCareAlert(activeRom.id, activeRom.name, reason)))];
+  const old = careSignals.get(activeRom.id) || [];
+  for (const reason of old) if (!reasons.includes(reason)) {
+    careAcknowledged.delete(`${activeRom.id}:${reason}`);
+    void cancelPush(activeRom.id, reason);
+  }
+  careSignals.set(activeRom.id, reasons); careNames.set(activeRom.id, activeRom.name);
+  const fresh = newCareAlerts(new Map([[activeRom.id, reasons.filter(reason => !careAcknowledged.has(`${activeRom.id}:${reason}`))]]), careNames, careLastSent, Date.now());
+  renderCareAlerts();
+  for (const alert of fresh) { void notifyCare(alert).catch(error => console.warn('Care notification unavailable:', error)); playCareChime(); }
+}
+async function openDeviceId(deviceId) {
+  const rom = await get('roms', deviceId);
+  if (!rom || !MODELS[rom.model]) return;
+  await openWorkspace(rom.model); selectRom(rom);
+}
+async function notifyCare(alert) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  try { if (await schedulePush(alert)) return; } catch (error) {
+    console.warn('Push scheduling unavailable; showing local alert:', error);
+  }
+  const registration = await navigator.serviceWorker.ready;
+  await registration.showNotification(alert.deviceName, { body: alert.need, tag: careNotificationTag(alert), data: { deviceId: alert.deviceId }, icon: './icon.svg' });
+}
+function playCareChime() {
+  if (!audioContext || audioContext.state !== 'running' || audioMuted || !audioGain) return;
+  const tone = audioContext.createOscillator(), gain = audioContext.createGain(), now = audioContext.currentTime;
+  tone.type = 'sine'; tone.frequency.value = 660; gain.gain.value = .08;
+  tone.connect(gain).connect(audioGain); tone.start(now); tone.stop(now + .11);
+  tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+}
+async function requestCareAlertPermission() {
+  void resumeAudio();
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !isSecureContext) return toast('Care notifications need HTTPS or an installed Home Screen app');
+  try {
+    const permission = Notification.requestPermission();
+    const result = await permission;
+    const pushReady = result === 'granted' && await enablePush().catch(error => {
+      console.warn('Closed-app push unavailable:', error); return false;
+    });
+    $('#testPush').hidden = !pushReady;
+    $('#enableCareAlerts').textContent = result === 'granted' ? 'Care alerts on' : 'Enable care alerts';
+    toast(result !== 'granted' ? 'Notification permission was not granted'
+      : pushReady ? 'Push alerts enabled; install this app to Home Screen on iOS'
+      : 'In-app care alerts enabled. Closed-app push needs an HTTPS push service.');
+  } catch (error) { toast(error.message || String(error)); }
+}
+$('#enableCareAlerts').onclick = requestCareAlertPermission;
+$('#testPush').hidden = !hasPushSubscription();
+$('#testPush').onclick = async () => {
+  try { await sendTestPush(); toast('Close the app now; a sample notification is scheduled in 15 seconds'); }
+  catch (error) { toast(error.message || String(error)); }
+};
+navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
+const routedDevice = new URL(location.href).searchParams.get('device');
+const routedModel = new URL(location.href).searchParams.get('model') === 'pix' ? 'pix' : null;
+if (routedDevice) void openDeviceId(routedDevice);
+let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
+async function resumeAudio() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
+    audioContext ??= new AudioContextClass();
+    audioContext.onstatechange = updateAudioStatus;
+    if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; }
+    if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
+    if (!audioAnalyserConnected) { audioGain.connect(audioAnalyser); audioAnalyser.connect(audioContext.destination); audioAnalyserConnected = true; }
+    // Call resume and start the unlock buffer in this same user-gesture stack.
+    // Safari can suspend an existing context again after an interruption.
+    const needsUnlock = audioContext.state !== 'running';
+    const resumed = needsUnlock ? audioContext.resume() : Promise.resolve();
+    if (needsUnlock) {
+      const unlock = audioContext.createBufferSource();
+      unlock.buffer = audioContext.createBuffer(1, 1, audioContext.sampleRate);
+      unlock.connect(audioContext.destination);
+      unlock.onended = () => unlock.disconnect();
+      unlock.start(0);
+    }
+    await resumed;
+    updateAudioStatus(); return audioContext.state === 'running';
+  }
+  catch (e) { console.warn('Web Audio unavailable', e); return false; }
+}
+let audioOscillator=null,audioOscGain=null,audioFilter=null,audioPeak=null,lastToneHz=0;
+function stopLegacyToneForParadise() {
+  const oscillator = audioOscillator, gain = audioOscGain, filter = audioFilter, peak = audioPeak;
+  audioOscillator = null; audioOscGain = null; audioFilter = null; audioPeak = null; lastToneHz = 0;
+  try { oscillator?.stop(); } catch {}
+  try { oscillator?.disconnect(); gain?.disconnect(); filter?.disconnect(); peak?.disconnect(); } catch {}
+}
+function audioTone(hz, profile = MODELS[model]?.audio, level = 1) {
+  const ctx = audioContext;
+  const tuning = profile || MODELS.ps.audio;
+  hz = Number.isFinite(hz) ? Math.max(0, Math.min(12000, hz)) : 0;
+  if (!ctx || ctx.state !== 'running') return;
+  if (hz > 0 && !audioMuted) {
+    if (!audioOscillator) {
+      audioOscillator = ctx.createOscillator(); audioOscGain = ctx.createGain();
+      audioOscillator.type = tuning.waveform;
+      audioFilter = ctx.createBiquadFilter(); audioFilter.type = 'lowpass';
+      audioFilter.frequency.value = tuning.lowpassHz; audioFilter.Q.value = tuning.lowpassQ;
+      audioPeak = ctx.createBiquadFilter(); audioPeak.type = 'peaking';
+      audioPeak.frequency.value = tuning.peakHz; audioPeak.Q.value = tuning.peakQ;
+      audioPeak.gain.value = tuning.peakDb; audioOscGain.gain.value = 0;
+      audioOscillator.connect(audioFilter).connect(audioPeak).connect(audioOscGain).connect(audioGain);
+      audioOscillator.start();
+    }
+    if (Math.abs(hz - lastToneHz) > 2) {
+      audioOscillator.frequency.setValueAtTime(hz * tuning.frequencyScale, ctx.currentTime);
+      lastToneHz = hz;
+    }
+    audioOscGain.gain.cancelScheduledValues(ctx.currentTime);
+    audioOscGain.gain.setTargetAtTime(.7 * Math.max(0, Math.min(1, level)), ctx.currentTime, tuning.attack);
+  } else if (audioOscillator) {
+    audioOscGain.gain.cancelScheduledValues(ctx.currentTime);
+    audioOscGain.gain.setValueAtTime(audioOscGain.gain.value, ctx.currentTime);
+    audioOscGain.gain.linearRampToValueAtTime(0, ctx.currentTime + .004);
+    const old = audioOscillator;
+    audioOscillator = null; audioOscGain = null; audioFilter = null; audioPeak = null; lastToneHz = 0;
+    old.stop(ctx.currentTime + .004);
+    old.onended = () => old.disconnect();
+  }
+}
+let paradiseAudioVoices = new Map();
+const PARADISE_STALE_MS = 500;
+const paradiseVoiceState = new Map(), paradiseSuppressedVoices = new Map();
+function stopParadiseVoice(id) {
+  const voice = paradiseAudioVoices.get(id);
+  if (!voice) return;
+  paradiseAudioVoices.delete(id);
+  const now = audioContext?.currentTime ?? 0;
+  try { voice.gain.gain.cancelScheduledValues(now); voice.gain.gain.setValueAtTime(voice.gain.gain.value, now); voice.gain.gain.linearRampToValueAtTime(0, now + .004); } catch {}
+  try { voice.oscillator.stop(now + .004); voice.oscillator.onended = () => { voice.oscillator.disconnect(); voice.gain.disconnect(); }; } catch {}
+}
+function stopParadiseVoices() {
+  for (const id of [...paradiseAudioVoices.keys()]) stopParadiseVoice(id);
+  paradiseVoiceState.clear(); paradiseSuppressedVoices.clear();
+}
+function setParadiseVoice(id, hz, level, generation) {
+  const signature = `${hz}:${level}:${generation}`, stamp = performance.now();
+  if (paradiseSuppressedVoices.get(id) === signature) return;
+  if (paradiseSuppressedVoices.has(id)) paradiseSuppressedVoices.delete(id);
+  const state = paradiseVoiceState.get(id);
+  if (!state || state.signature !== signature) paradiseVoiceState.set(id, { signature, lastUpdate: stamp });
+  else if (stamp - state.lastUpdate >= PARADISE_STALE_MS) {
+    stopParadiseVoice(id); paradiseSuppressedVoices.set(id, signature); return;
+  }
+  let voice = paradiseAudioVoices.get(id);
+  if (!(hz > 0) || !(level > 0)) { stopParadiseVoice(id); return; }
+  if (!audioContext || audioContext.state !== 'running') return;
+  const now = audioContext.currentTime;
+  if (!voice) {
+    const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
+    oscillator.type = 'square'; oscillator.frequency.setValueAtTime(hz, now); gain.gain.setValueAtTime(level, now);
+    oscillator.connect(gain).connect(audioGain); oscillator.start(now);
+    voice = { oscillator, gain }; paradiseAudioVoices.set(id, voice);
+  } else {
+    voice.oscillator.frequency.setValueAtTime(hz, now);
+    voice.gain.gain.setValueAtTime(level, now);
+  }
+}
+function audioParadise(samples, generation) {
+  const values = Array.from(samples || []), keep = new Set();
+  lastParadiseCoreVoiceCount = 0;
+  for (let i = 0, voice = 0; i + 1 < values.length; i += 2, voice++) {
+    const id = `paradise-${voice}`, hz = values[i], level = values[i + 1];
+    if (hz > 0 && level > 0) { keep.add(id); lastParadiseCoreVoiceCount++; setParadiseVoice(id, hz, level, generation); }
+  }
+  for (const id of [...paradiseAudioVoices.keys()]) if (!keep.has(id)) stopParadiseVoice(id);
+  for (const id of [...paradiseVoiceState.keys()]) if (!keep.has(id)) paradiseVoiceState.delete(id);
+  for (const id of [...paradiseSuppressedVoices.keys()]) if (!keep.has(id)) paradiseSuppressedVoices.delete(id);
+}
+function updateAudioStatus() {
+  const status = $('#audioStatus'); if (!status) return;
+  let peak = 0;
+  if (audioContext?.state === 'running' && audioAnalyser) {
+    audioAnalyser.getByteTimeDomainData(audioMeter);
+    for (const sample of audioMeter) peak = Math.max(peak, Math.abs(sample - 128));
+  }
+  const state = audioContext?.state || 'locked';
+  if (peak > 0) { audioActiveFrames++; audioPeakMaximum = Math.max(audioPeakMaximum, peak); }
+  status.textContent = model === 'paradise'
+    ? `AUDIO ${state.toUpperCase()} · CORE ${lastParadiseCoreVoiceCount} · SINK ${peak ? 'ACTIVE' : 'SILENT'}`
+    : `AUDIO ${state.toUpperCase()} · SINK ${peak ? 'ACTIVE' : 'SILENT'}`;
+  status.dataset.state = state;
+  status.dataset.coreVoices = String(pixSpeaker ? (pixSpeaker.frequency > 0 ? 1 : 0) : lastParadiseCoreVoiceCount);
+  status.dataset.pixSoundEvents = String(pixSpeaker?.eventCount || 0);
+  status.dataset.pixSoundHz = String(pixSpeaker?.frequency || 0);
+  status.dataset.soundGate = String(model === 'paradise' && core?.sound_gate());
+  status.dataset.audioGeneration = String(model === 'paradise' && core ? core.audio_generation() : 0);
+  status.dataset.sinkPeak = String(peak);
+  status.dataset.activeFrames = String(audioActiveFrames);
+  status.dataset.maxSinkPeak = String(audioPeakMaximum);
+}
+document.addEventListener('pointerdown', () => { void resumeAudio(); }, { capture: true });
+document.addEventListener('touchstart', () => { void resumeAudio(); }, { passive: true, capture: true });
+document.addEventListener('pointerup', () => { if (audioContext?.state !== 'running') void resumeAudio(); });
+document.addEventListener('touchend', () => { if (audioContext?.state !== 'running') void resumeAudio(); }, { passive: true });
+$('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
+$('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
+document.querySelectorAll('.device[data-model]').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
+window.addEventListener('pagehide', () => { turnOffPixFast(false); core?.setActive?.(false,emulationSpeed); stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
+document.addEventListener('visibilitychange', () => {
+  const visit=++pixVisibilityEpoch;
+  if (document.hidden) {
+    turnOffPixFast(); releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
+    if (core && activeRom && model==='pix' && core.isPixWorker && running && !protectCheckpoint && ['127.0.0.1','localhost'].includes(location.hostname)) {
+      if(pixHiddenGap?.session!==core)pixHiddenGap={session:core,capture:saveState(false)};
+      pixHiddenGap.capture.catch(()=>{});
+    } else if (core && activeRom) saveState(false).catch(() => {});
+  } else {
+    const gap=pixHiddenGap;
+    if(gap?.session===core&&running){
+      void (async()=>{
+        try{await gap.capture;}catch{if(visit===pixVisibilityEpoch&&core===gap.session&&pixHiddenGap===gap&&!document.hidden){pixHiddenGap=null;last=performance.now();core.setActive(true,emulationSpeed);}return;}
+        while(visit===pixVisibilityEpoch&&launchPending&&pixHiddenGap===gap&&core===gap.session&&running&&!document.hidden)await new Promise(r=>setTimeout(r,25));
+        if(visit===pixVisibilityEpoch&&pixHiddenGap===gap&&core===gap.session&&running&&!document.hidden){await launchDevice({foreground:gap});
+          if(visit===pixVisibilityEpoch&&core===gap.session&&running&&pixHiddenGap===gap&&!document.hidden){
+            pixHiddenGap=null; protectCheckpoint=true; last=performance.now();core.setActive(true,emulationSpeed);
+            $('#pixSaveMessage').textContent=gap.externalSave ? 'A newer save is available from another tab. Load latest save to switch to it.' : 'Offline time was not applied. The stored checkpoint is protected.';
+            $('#reloadPixSave').hidden=!gap.externalSave;
+          }}
+      })();
+    } else { last=performance.now();core?.setActive?.(running,emulationSpeed); }
+    void refreshShelf();
+  }
+});
+const TOUR_KEY = 'tama-all-tour-v1';
+const setupStep = { title:'Add a game ROM', body:'Add your own device dump and choose Launch device. Paradise’s key tools are in Device keyring.', target:'#addRom', view:'paradise' };
+const buttonsStep = { title:'Play with A, B, and C', body:'Tap or hold the on-screen buttons. On a keyboard, use A, S, and D.', target:'.controls', view:'paradise' };
+const wheelStep = { title:'Turn the Paradise wheel', body:'Use Up or Down to turn it. Select presses it.', target:'#paradiseWheel', view:'paradise' };
+const backupStep = { title:'Save or back up your pet', body:'Tama All keeps checkpoints in this browser. Open Save & backups to save now, export a copy, or restore a backup.', target:'#backupPanel > summary', view:'paradise' };
+const helpStep = { title:'Find help and care alerts', body:'Open Help to replay the tutorial or enable care notifications. Alerts are optional.', target:'#headerHelp > summary' };
+const tourSteps = [
+  { title:'Pick your Tamagotchi', body:'Choose a device on the shelf. Each device keeps its own ROMs and checkpoints in this browser.', target:'.device[data-model="paradise"]', view:'home' },
+  setupStep, buttonsStep, wheelStep, backupStep, helpStep,
+];
+const activeTour = () => [
+  buttonsStep,
+  ...(model==='paradise'?[wheelStep]:[]),
+  ...(model==='pix'?[{title:'Try the Pix camera',body:'Use Shutter in game. Open Camera if you want to let Pix use this device’s live camera.',target:'#pixCameraPanel > summary'}]:[]),
+  {title:'Find play settings',body:'Volume, emulation speed, and restart options are tucked here. Pause and Fullscreen are above the display.',target:'#playerOptions > summary'},
+  backupStep,
+].map(step=>({...step,view:null}));
+let activeTourSteps = tourSteps, tourStep = 0, tourRenderId = 0, tourScroll = 0;
+const tutorial = $('#tutorial');
+function placeTutorial(target) {
+  if (!tutorial.open || !target || !target.getClientRects().length) return;
+  const height = window.visualViewport?.height || document.documentElement.clientHeight;
+  const box = target.getBoundingClientRect();
+  const top = box.top + box.height / 2 > height / 2;
+  tutorial.dataset.dock = top ? 'top' : 'bottom';
+  const card = tutorial.getBoundingClientRect();
+  const safeTop = top ? card.bottom + 12 : 12;
+  const safeBottom = top ? height - 12 : card.top - 12;
+  if (box.top < safeTop || box.bottom > safeBottom) {
+    window.scrollTo({ top: window.scrollY + box.top + box.height/2 - (safeTop+safeBottom)/2, behavior:'instant' });
+  }
+}
+async function renderTutorial() {
+  const renderId = ++tourRenderId, step = activeTourSteps[tourStep];
+  document.querySelector('.tour-target')?.classList.remove('tour-target');
+  if (step.view==='paradise' && ($('#workspace').hidden || model!=='paradise')) await openWorkspace('paradise');
+  if (renderId!==tourRenderId) return;
+  if (step.view==='home' && $('#home').hidden) { stop(); show('home'); }
+  const count=activeTourSteps.length;
+  $('#tutorialStep').textContent=`STEP ${tourStep+1} OF ${count}`;
+  $('#tutorialProgress').max=count; $('#tutorialProgress').value=tourStep+1;
+  $('#tutorialTitle').textContent=step.title;
+  $('#tutorialBody').textContent=step.body;
+  $('#tutorialBack').hidden=tourStep===0;
+  $('#tutorialNext').textContent=tourStep===count-1?'DONE':'NEXT';
+  const target=$(step.target);
+  target?.classList.add('tour-target');
+  if (!tutorial.open) {
+    tourScroll=window.scrollY;
+    document.documentElement.classList.add('tutorial-visible');
+    tutorial.showModal();
+  }
+  $('#tutorialNext').focus({preventScroll:true});
+  placeTutorial(target);
+}
+function closeTutorial() {
+  tourRenderId++;
+  if (tutorial.open) {
+    tutorial.close();
+    document.documentElement.classList.remove('tutorial-visible');
+    if(core) window.scrollTo({top:tourScroll,behavior:'instant'});
+    if(core||window.scrollY<100) helpMenu.querySelector('summary').focus({preventScroll:true});
+  }
+  document.querySelector('.tour-target')?.classList.remove('tour-target');
+}
+$('#tutorialReplay').onclick=()=>{
+  helpMenu.open=false;
+  activeTourSteps=core&&!$('#workspace').hidden?activeTour():tourSteps;
+  tourStep=0; void renderTutorial();
+};
+$('#tutorialSkip').onclick=closeTutorial;
+$('#tutorialBack').onclick=()=>{if(tourStep>0){tourStep--;void renderTutorial();}};
+$('#tutorialNext').onclick=()=>{if(tourStep===activeTourSteps.length-1)closeTutorial();else{tourStep++;void renderTutorial();}};
+tutorial.addEventListener('cancel',event=>{event.preventDefault();closeTutorial();});
+window.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
+window.visualViewport?.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
+updateCount(); drawIdle();
+if (routedModel && !routedDevice) void openWorkspace(routedModel);
+if(location.hash==='#my-lab')openLab({push:false});
+try {
+  if (!routedDevice && !routedModel && location.hash!=='#my-lab' && !localStorage.getItem(TOUR_KEY)) {
+    localStorage.setItem(TOUR_KEY, 'seen');
+    void renderTutorial();
+  }
+} catch { if (!routedDevice && !routedModel && location.hash!=='#my-lab') void renderTutorial(); }

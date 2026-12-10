@@ -1,25 +1,31 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none';">
-<title>Fairy and Magic Star Hatch Recipe</title>
+<title>Meets / On Star Hatch Trial</title>
 <link rel="stylesheet" href="./preview.css">
-<main><h1>Fairy and Magic Star Hatch Recipe</h1>
-<p>Exact English Fairy v057 and Magic v058 images only. Use backups of matching firmware and an awake adult save. This page opens a temporary copy and never uploads it or changes the original. This prototype can replay a verified Star hatch using the same untouched firmware and original adult trial file. A replay receipt is not a pet save. It replays the Star hatch from the exact original adult file you reopened. It contains neither your firmware nor adult file, and cannot preserve later growth or progress.</p>
-<form><label>Fairy or Magic firmware <input type="file" id="rom" required></label>
+<main><header class="star-title"><div aria-hidden="true" class="star-mark">✦</div><div><span class="star-eyebrow">DISPOSABLE COPY</span><h1>Star Hatch Trial</h1></div></header>
+<p>Use matching English Fairy v057, Magic v058, or Wonder Garden v063 firmware and a disposable awake-adult save. This opens a temporary copy. It runs only while the trial is active and never changes your live pet. A receipt replays the hatch from the same adult backup; it is not a save.</p>
+<form id="starTrialForm"><label>Fairy, Magic, or Wonder Garden firmware <input type="file" id="rom" required></label>
 <label>Disposable adult save <input type="file" id="save" required></label>
 <label>Replay receipt (optional; same original adult file required) <input type="file" id="receipt-file" accept=".tgrplay"></label>
 <button>Open a disposable copy</button></form>
 <p role="status" aria-live="polite" id="status">Choose both files to start.</p>
-<canvas width="128" height="128" aria-label="Tamagotchi game screen"></canvas>
-<div aria-label="Tamagotchi buttons"><button data-key="1">A</button> <button data-key="2">B</button> <button data-key="4">C</button></div>
-<div aria-label="Local link controls">
+<div class="star-game"><canvas width="128" height="128" aria-label="Tamagotchi game screen"></canvas>
+<div class="star-pad" aria-label="Tamagotchi buttons"><button data-key="1">A</button> <button data-key="2">B</button> <button data-key="4">C</button></div></div>
+<div class="star-actions" aria-label="Local link controls">
 <button data-action="arm">Prepare local link</button>
 <button data-action="visit">Start Visit</button>
 <button data-action="confirmOut">I'M OUT is on the settled screen</button>
 <button data-action="return">Return home</button>
 <button data-action="direct-star">Try preset Star partner</button>
-<button id="prepare-receipt" type="button" disabled>Prepare replay receipt</button>
+<button id="keep-baby" type="button" hidden disabled>Keep baby as a new game</button><button id="prepare-receipt" type="button" disabled>Prepare replay receipt</button>
 <a id="download-receipt" download="star-hatch-receipt.tgrplay" hidden>Download replay receipt</a>
 <button id="close" disabled>Discard copy</button>
-</div><p>Custom partners, choosing genes, and using a trial result as a standalone save are not supported. Keep your own original adult copy if you want to replay.</p><details><summary>Source and licenses</summary><p><a href="../meets-star-corresponding-source.tar.gz">Download matching recipe trial source and notices</a></p><p><a href="../LICENSE">License</a></p></details></main>
-<script type="module" src="./preview.mjs"></script></html>
+</div><p>The preset Star partner does not support choosing genes or cross-edition breeding. From the embedded trial you can keep a verified baby in a new game slot. Keep your original adult backup if you want to replay.</p><details class="star-parent-guide"><summary>Pick two parents · compatibility check</summary>
+<p>Check that two backups load as awake adults. This does not perform a marriage or choose genes.</p>
+<form id="starParents">
+ <fieldset><legend>Parent A</legend><label>Firmware <input id="starParentARom" type="file" required></label><label>Adult backup <input id="starParentASave" type="file" required></label></fieldset>
+ <fieldset><legend>Parent B</legend><label>Firmware <input id="starParentBRom" type="file" required></label><label>Adult backup <input id="starParentBSave" type="file" required></label></fieldset>
+ <button id="starCheckParents">Check both parents</button>
+</form><p role="status" id="starParentStatus"></p></details><details><summary>Source and licenses</summary><p><a href="../meets-star-corresponding-source.tar.gz">Download matching recipe trial source and notices</a></p><p><a href="../LICENSE">License</a> · <a href="../WONDER-GARDEN-NOTICE.md">Wonder Garden source notice</a></p></details></main>
+<script type="module" src="./preview.mjs"></script><script type="module" src="./parent-check.mjs"></script></html>

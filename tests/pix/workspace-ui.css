@@ -1,0 +1,116 @@
+/* Small, discoverable disclosures keep the game controls and setup first. */
+header { min-height:56px; height:64px; margin-bottom:24px; gap:8px; }
+.header-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.header-actions .quiet { display:inline-flex; align-items:center; gap:5px; padding:8px 10px; min-height:38px; }
+.header-actions .quiet b { margin-left:2px; }
+.header-help { position:relative; z-index:4; }
+.header-help summary, .tool-disclosure summary, .player-settings summary, #pixCameraPanel summary { list-style:none; cursor:pointer; }
+.header-help summary::-webkit-details-marker, .tool-disclosure summary::-webkit-details-marker, .player-settings summary::-webkit-details-marker, #pixCameraPanel summary::-webkit-details-marker { display:none; }
+.help-popover { display:grid; gap:5px; position:absolute; top:calc(100% + 5px); right:0; z-index:4; width:max-content; min-width:165px; padding:6px; border:1px solid #4b5d4c; border-radius:12px; box-shadow:0 8px 22px #0006; background:#1b281f; }
+.help-popover .quiet { width:100%; justify-content:flex-start; text-align:left; }
+.help-popover [hidden] { display:none; }
+header #enableCareAlerts { margin-left:0; order:initial; }
+summary:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--lime); outline-offset:3px; }
+.back { margin-bottom:12px; }
+.workspace-head { margin-bottom:17px; }
+.workspace-head h2 { font-size:clamp(25px,5vw,35px); }
+.workspace-head .badge { padding:6px 9px; white-space:normal; }
+.work-grid { display:grid; grid-template-areas:"player setup" "player extras"; grid-template-columns:minmax(290px,1fr) minmax(275px,1fr); grid-template-rows:auto 1fr; gap:12px 20px; }
+.player-card { grid-area:player; }
+.setup-panel { grid-area:setup; }
+.tools { grid-area:extras; grid-template-columns:minmax(0,1fr); gap:8px; }
+.tools .panel:first-child,.tools .editor {grid-column:auto}
+.tool-disclosure, .player-settings, #pixCameraPanel { border:1px solid var(--line); padding:0; overflow:clip; border-radius:11px; min-width:0; }
+.tool-disclosure summary, .player-settings summary, #pixCameraPanel summary { display:flex; min-height:44px; align-items:center; justify-content:space-between; gap:10px; padding:7px 12px; color:#dce8da; font-weight:600; line-height:1.1; }
+.tool-disclosure summary span { margin-left:auto; color:var(--muted); font:10px var(--mono); }
+.tool-disclosure summary::after, .player-settings summary::after, #pixCameraPanel summary::after { content:"＋"; color:var(--mint); font-size:15px; }
+.tool-disclosure[open] > summary::after, .player-settings[open] > summary::after, #pixCameraPanel[open] > summary::after { content:"−"; }
+.disclosure-body { border-top:1px solid var(--line); margin:0 11px; padding:10px 0 12px; min-width:0; }
+.player-settings { margin-top:8px; }
+.player-extra { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; }
+.audio-controls { flex-wrap:wrap; }
+.player-top .player-actions { display:flex; gap:5px; }
+.player-actions button { height:40px; min-width:40px; padding:0 9px; }
+.player-actions button[hidden] { display:none; }
+.player-top #status { min-width:0; }
+.player-top #status i { flex:0 0 7px; }
+#pixShutter { margin:3px auto 0; min-height:44px; min-width:112px; display:block; }
+#pixShutter[hidden] { display:none; }
+.controls { gap:clamp(9px,4vw,20px); padding:10px 0 4px; }
+.player-card .key-hint { text-align:left; line-height:1.5; }
+.setup-panel .active-rom:empty { display:none; }
+.setup-panel .active-rom { line-height:1.4; }
+.panel.setup-panel { padding:15px 18px; }
+.rom-list .active-rom:first-child { margin-top:0; }
+#launch { min-height:44px; }
+#modelEyebrow { display:none; }
+.tutorial-kicker { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#tutorialProgress { width:72px; height:6px; accent-color:var(--lime); }
+.tutorial-card { box-shadow:0 9px 24px #0005; }
+.tutorial-card h2 { line-height:1.15; }
+.tutorial-card .small, .tutorial-card .primary { min-height:40px; }
+html.tutorial-visible { scroll-padding-block:50px; }
+html.tutorial-visible body { padding-bottom:65px; }
+@media (max-width:720px) {
+  .brand small { display:none; }
+  .work-grid { grid-template-areas:"setup" "player" "extras"; grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }
+  #workspace.session-ready .work-grid { grid-template-areas:"player" "setup" "extras"; }
+  .player-card,.setup-panel,.tools { width:100%; max-width:600px; margin-inline:auto; }
+  .workspace-head { gap:8px; }
+}
+@media (max-width:390px) {
+  header { min-height:54px; margin-bottom:14px; }
+  .brand { display:inline-flex; align-items:center; gap:6px; }
+  .brand span { margin-right:0; width:26px; height:26px; }
+  .header-actions { gap:5px; }
+  .header-actions .quiet { padding-inline:7px; }
+  .speed-controls { gap:5px; letter-spacing:0; }
+  .speed-controls input { min-width:38px; }
+  .tutorial-card .small,.tutorial-card .primary { padding-inline:8px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  body.immersive .player-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:repeat(6,auto); align-content:start; }
+  body.immersive .shell { grid-column:1; grid-row:2/7; }
+  body.immersive .paradise-wheel { grid-column:2; grid-row:2; margin:0; }
+  body.immersive .player-bottom { grid-column:1; grid-row:7; }
+  body.immersive .controls { grid-column:2; grid-row:3; }
+  body.immersive #pixShutter { grid-column:2; grid-row:4; }
+  body.immersive #pixCameraPanel { grid-column:2; grid-row:5; }
+  body.immersive .player-settings { grid-column:2; grid-row:6; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0ms!important; } }
+.tool-disclosure summary:focus-visible, .player-settings summary:focus-visible, #pixCameraPanel summary:focus-visible { outline-offset:-4px; }
+
+/* The My Lab destination is a real link, not a model placeholder. */
+.header-actions .mylab-tab { color:#acf4cd; text-decoration:none; white-space:nowrap; }
+.mylab-device { color:inherit; text-decoration:none; }
+.header-actions .mylab-tab:focus-visible,.mylab-device:focus-visible { outline:2px solid #acf4cd; outline-offset:4px; }
+@media (max-width:430px){
+  #app > header { flex-wrap:wrap; gap:8px; }
+  #app > header .header-actions { flex-wrap:wrap; }
+  #app > header .header-actions .mylab-tab { min-height:42px; }
+}
+
+.device-link-note{margin:1rem 0 0;padding:.7rem 0;border-top:1px solid currentColor;font-size:.8125rem;line-height:1.5;opacity:.8}
+
+.lab-workspace{max-width:980px;margin:0 auto}
+.lab-workspace[hidden]{display:none!important}
+.lab-workspace-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:0 0 .5rem}
+.lab-workspace-bar .back{margin:0}
+.lab-workspace-bar h2{font:600 clamp(1rem,3vw,1.36rem) var(--display);margin:0;flex:1}
+.lab-workspace-bar a{color:var(--mint);text-decoration:none}
+#labMount iframe{display:block;width:100%;height:max(455px,calc(100vh - 156px));height:max(455px,calc(100dvh - 156px));border:1px solid var(--line);border-radius:15px;background:var(--panel);animation:lab-enter .2s ease-out}
+@keyframes lab-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:560px){#labMount iframe{height:max(445px,calc(100dvh - 123px))}.lab-workspace-bar .quiet,.lab-workspace-bar .back{padding:9px 10px}}
+@media(max-height:500px) and (orientation:landscape){#labMount iframe{height:max(330px,calc(100dvh - 104px))}}
+@media(prefers-reduced-motion:reduce){#labMount iframe{animation:none}}
+
+/* Pix testing shortcut next to Pause; stays compact in the phone toolbar. */
+#pixFastForward { white-space:nowrap; min-width:49px; font-size:11px; padding-inline:6px; }
+#pixFastForward[aria-pressed="true"] { color:#112419; background:#91eab2; border-color:#91eab2; }
+
+.pix-save-choices { margin-top:14px; font-size:13px; }
+.pix-save-choices>div { display:flex; gap:6px; flex-wrap:wrap; margin-top:5px; }
+.pix-save-choices p { margin:5px 0; font-size:12px; }
+
+#reloadPixSave { min-height: 44px; min-width: 44px; }

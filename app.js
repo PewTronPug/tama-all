@@ -1,4 +1,9 @@
 import {createFouruClockCore,isFouruClockCheckpoint} from './fouru-clock-core.mjs';
+import {storeStarBabySlot,validateStarBabyPacket} from './star-baby-bridge.mjs';
+import {initMeetsTabs} from './meets-tabs.mjs';
+import {resumeMeetsClock,MEETS_MAX_GAP_MS} from './meets-clock-stage.mjs';
+import {classicClockModel,stageClassicClock,CLASSIC_MAX_MS} from './classic-clock-stage.mjs';
+import {stageParadiseClock} from './paradise-clock-stage.mjs';
 import {resumeFouruClock} from './fouru-clock-stage.mjs';
 import {writeCheckpoint,updateCheckpointMeta} from './shared-checkpoint.mjs';
 import {createCloseCheckpoint} from './close-checkpoint.mjs';
@@ -16,6 +21,7 @@ import { preparePush, enablePush, schedulePush, cancelPush, sendTestPush, hasPus
 void preparePush();
 const $ = (selector) => document.querySelector(selector);
 let meetsStudioReady = false;
+let meetsTabs;
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache unavailable:', error)));
 }
@@ -35,8 +41,8 @@ const MODELS = {
   tamago: { id: 11, title: 'TamaTown Tama-Go', badge: 'T7 · 640 KB', desc: 'Tama-Go monochrome firmware and EEPROM' },
   friends: { id: 12, title: 'Tamagotchi Friends', badge: 'T7 · 768 KB', desc: 'Friends monochrome firmware and EEPROM' },
   smart: { id: 13, title: 'Tamagotchi Smart', badge: 'CORE REQUIRED', desc: 'Local ROM storage is ready. Smart hardware emulation is not implemented.', available: false },
-  pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Boot, setup, and the pet room use your own dump. The camera uses test colors by default. You can opt in to your phone camera. Boot and button sounds use the emulated speaker. Some graphics and later features are incomplete.' },
-  pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Pix Party firmware route is available; touch, audio and model-specific behavior remain unverified.' },
+  pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Boot, setup, and the pet room use your own dump. The camera uses a color pattern by default. You can opt in to your phone camera. Boot and button sounds use the emulated speaker. Some graphics and later features are incomplete.' },
+  pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Some Pix Party features may not work.' },
 };
 const db = new Promise((resolve, reject) => {
   const request = indexedDB.open(DB_NAME, 2);
@@ -72,6 +78,10 @@ const toast = (message) => { const node = $('#toast'); node.textContent = messag
 
 let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
 const fouruSessions = new WeakMap();
+const paradiseSessions = new WeakMap();
+const classicSessions = new WeakMap();
+const meetsSessions = new WeakMap();
+const durableModel = model => model === 'fouru' || model === 'paradise' || model === 'on' || classicClockModel(model);
 let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
 let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
 let buttonMask = 0, touchButtonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
@@ -92,8 +102,68 @@ let careSampleSecond = -1;
 const careSignals = new Map(), careNames = new Map(), careLastSent = new Map(), careAcknowledged = new Set();
 
 function show(which) {
+  if(which!=='workspace')meetsTabs?.clear();
   $('#home').hidden = which !== 'home'; $('#workspace').hidden = which !== 'workspace'; $('#library').hidden = which !== 'library';
+  $('#labWorkspace').hidden = which !== 'lab';
+  $('#libraryButton').disabled = which === 'lab';
 }
+let labFrame = null, labExitTimer = null, labRomWasLoaded = false;
+const LAB_ROM_SESSION_KEY = 'tama-all-mylab-rom-loaded-this-session';
+try { labRomWasLoaded = sessionStorage.getItem(LAB_ROM_SESSION_KEY) === 'yes'; } catch {}
+function renderLabRomStatus() {
+  const badge = $('#myLabRomStatus');
+  badge.textContent = labRomWasLoaded ? 'ROM loaded' : 'No ROM loaded';
+  badge.title = labRomWasLoaded ? 'Loaded in this tab. Choose the same ROM file when reopening My Lab.' : '';
+}
+renderLabRomStatus();
+function openLab() {
+  if (labFrame) return;
+  stop();
+  const frame=document.createElement('iframe');
+  frame.title='My Lab emulator';
+  frame.src='./my-lab/native/?embedded=1';
+  labFrame=frame;
+  $('#labMount').replaceChildren(frame);
+  show('lab');
+  $('#labStatus').textContent='';
+  if(location.hash!=='#my-lab')history.pushState(null,'','#my-lab');
+  $('#labWorkspaceTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function requestLabExit() {
+  if (!labFrame || labExitTimer) return;
+  $('#labStatus').textContent='Checking save…';
+  $('#labBack').disabled=true;
+  labExitTimer=setTimeout(()=>{
+    labExitTimer=null; $('#labBack').disabled=false;
+    $('#labStatus').textContent='Try Save & leave in My Lab.';
+  },3500);
+  labFrame.contentWindow?.postMessage({type:'tama-lab-request-exit'},location.origin);
+}
+$('#myLabTile').addEventListener('click', event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();openLab();
+});
+$('#labBack').onclick=requestLabExit;
+window.addEventListener('message', event=>{
+  if (event.origin!==location.origin||!labFrame||event.source!==labFrame.contentWindow)return;
+  if (event.data?.type==='tama-lab-rom-loaded') {
+    labRomWasLoaded=true;
+    try { sessionStorage.setItem(LAB_ROM_SESSION_KEY,'yes'); } catch {}
+    renderLabRomStatus();
+    return;
+  }
+  if(event.data?.type!=='tama-lab-exit-result')return;
+  clearTimeout(labExitTimer);labExitTimer=null;$('#labBack').disabled=false;
+  if(event.data.ok!==true){$('#labStatus').textContent='Save not confirmed. My Lab is still open.';return;}
+  $('#labMount').replaceChildren();labFrame=null;
+  if (location.hash==='#my-lab')history.replaceState(null,'',location.pathname+location.search);
+  show('home');void refreshShelf();$('#myLabTile').focus({preventScroll:true});
+});
+window.addEventListener('popstate',()=>{
+  if (location.hash==='#my-lab') openLab();
+  else if(labFrame) requestLabExit();
+});
 function setLoading(title, detail, progress = null) {
   $('#loadingTitle').textContent = title; $('#loadingDetail').textContent = detail;
   const bar = $('#loadingProgress');
@@ -147,19 +217,24 @@ async function openWorkspace(nextModel) {
   for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
   $('#keysPanel').hidden = model !== 'paradise';
+  $('#deviceActions').hidden = !['pix','on'].includes(model) && !classicClockModel(model);
+  $('#classicSkip').hidden=true;
+  $('#pixCurrent').hidden = model !== 'pix';
   $('#meetsStudio').hidden = model !== 'on';
+  $('#meetsSkipClock').hidden=true;
+  if(model!=='on')meetsTabs?.clear();
   $('#meetsPointsStatus').textContent = '';
   $('#meetsContentStatus').textContent = '';
-  if (model === 'on' && !meetsStudioReady) { initMeetsStudio($('#meetsStudio')); meetsStudioReady = true; }
+  if (model === 'on' && !meetsStudioReady) { initMeetsStudio($('#meetsStudio')); meetsTabs=initMeetsTabs($('#meetsStudio'),{keepBaby:keepStarBaby}); meetsStudioReady = true; }
   $('#paradiseWheel').hidden = model !== 'paradise';
   $('#editorNote').textContent = spec.available === false ? 'Save editing and audio require a compatible emulator core.' : model === 'paradise'
     ? 'No Paradise game RAM/flash fields are mapped yet; these are local notes only.'
     : `No game RAM/flash fields are mapped for ${spec.title}; these are local notes only.`;
   show('workspace'); await refreshRoms(); await refreshKey(); drawIdle();
 }
-document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
+document.querySelectorAll('.device[data-model]').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
 $('#backHome').onclick = async () => {
-  if (core && model === 'fouru') {
+  if (core && durableModel(model)) {
     const session = core;
     releaseAllButtons();
     try { await saveState(false); }
@@ -171,7 +246,7 @@ $('#backHome').onclick = async () => {
 };
 $('#libraryButton').onclick = async () => { await refreshLibrary(); show('library'); };
 $('#libraryBack').onclick = () => show('home');
-$('#brandHome').onclick = event => { event.preventDefault(); if ($('#home').hidden) $('#backHome').click(); };
+$('#brandHome').onclick = event => { event.preventDefault(); if (labFrame) requestLabExit(); else if ($('#home').hidden) $('#backHome').click(); };
 const helpMenu = $('#headerHelp');
 document.addEventListener('click', event => { if (!helpMenu.contains(event.target)) helpMenu.open=false; });
 document.addEventListener('keydown', event => {
@@ -180,10 +255,36 @@ document.addEventListener('keydown', event => {
   }
 });
 
+async function keepStarBaby(payload,stillOpen) {
+  const p=validateStarBabyPacket(payload);
+  if(model!=='on'||!stillOpen())throw Error('Return to the Meets / On Star Trial before keeping the baby.');
+  const rows=await all('roms');
+  const rom=rows.find(r=>r.model==='on'&&r.hash===p.romHash&&r.id==='on:'+p.romHash)
+    ??rows.find(r=>r.model==='on'&&r.hash===p.romHash);
+  if(!rom)throw Error('Add the same firmware to the main Meets / On workspace, then try again.');
+  const state=await new Promise((resolve,reject)=>{
+    const w=new Worker(new URL('./star-baby-verify-worker.mjs',import.meta.url),{type:'module'});
+    const finish=()=>{clearTimeout(timer);w.terminate();};
+    const fail=msg=>{finish();reject(Error(msg));};
+    const timer=setTimeout(()=>fail('The separate emulator did not finish checking the baby. Nothing was imported.'),15000);
+    w.onerror=()=>fail('Could not start the separate verifier. Nothing was imported.');
+    w.onmessage=({data})=>{
+      if(data?.ok!==true||!(data.state instanceof ArrayBuffer))return fail(data?.message??'The baby could not be checked.');
+      finish();resolve(data.state);
+    };
+    const bytes=rom.rom.slice(0);
+    w.postMessage({rom:bytes,romHash:p.romHash,lcdHash:p.lcdHash,state:p.state,gen:p.gen},[bytes,p.state]);
+  });
+  if(model!=='on'||!stillOpen())throw Error('The Star Trial was closed. Nothing was imported.');
+  const row=await storeStarBabySlot(await db,{rom,state});
+  void updateCount();
+  if(model==='on')await refreshRoms();
+  return row.name;
+}
 async function refreshRoms() {
   const rows = (await all('roms')).filter((row) => row.model === model);
   $('#romList').innerHTML = rows.length ? rows.map((row) => `<div class="rom-row"><span>${esc(row.name)}<small>${(row.bytes / 1048576).toFixed(2)} MB · ${row.hash.slice(0, 12)}</small></span><span><button data-select="${esc(row.id)}">SELECT</button> <button data-delete="${esc(row.id)}" aria-label="Remove ROM">×</button></span></div>`).join('') : '';
-  $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => selectRom(await get('roms', button.dataset.select)));
+  $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => {try{await selectRom(await get('roms', button.dataset.select));}catch(error){toast(error.message);}});
   $('#romList').querySelectorAll('[data-delete]').forEach((button) => button.onclick = async () => {
     const row = await get('roms', button.dataset.delete); await del('roms', button.dataset.delete);
     if (activeRom?.id === row?.id) { activeRom = null; renderActive(); await refreshKey(); }
@@ -192,11 +293,18 @@ async function refreshRoms() {
   $('#launch').disabled = !activeRom || activeRom.model !== model || MODELS[model].available === false;
   renderActive();
 }
-function selectRom(row) {
+async function selectRom(row) {
+  $('#classicSkip').hidden=true;
+  $('#meetsSkipClock').hidden=true;
   // A core belongs to the ROM it booted. Persist and stop it before changing
   // the selected record, otherwise the UI can save the old machine under a
   // newly selected ROM's identity.
-  if (core && activeRom?.id !== row?.id) stop();
+  if(core&&activeRom?.id!==row?.id&&model==='on'){
+    const previous=core;releaseAllButtons();
+    await saveState(false);
+    if(core!==previous||model!=='on')return;
+    stop({save:false});
+  }else if(core&&activeRom?.id!==row?.id)stop();
   activeRom = row; renderActive(); $('#launch').disabled = MODELS[model].available === false; refreshKey();
 }
 function renderActive() {
@@ -211,7 +319,7 @@ $('#romFile').onchange = async (event) => {
     await loadWasm();
     const hash = hex(wasm.rom_sha256(new Uint8Array(bytes)));
     const row = { id: `${model}:${hash}`, model, name: file.name, bytes: file.size, hash, rom: bytes, added: Date.now() };
-    await put('roms', row); activeRom = row; await refreshRoms(); await refreshKey(); await updateCount(); toast('ROM stored in this browser profile');
+    await put('roms', row); if(model==='on')await selectRom(row);else activeRom=row; await refreshRoms(); await refreshKey(); await updateCount(); toast('ROM stored in this browser profile');
   } catch (error) { toast(`ROM import failed: ${error.message}`); }
   finally { hideLoading(); event.target.value = ''; }
 };
@@ -306,7 +414,7 @@ async function recoverParadiseKey(bytes, rom) {
   await refreshKey(); toast('Paradise key recovered and paired locally');
   return parseInt(hexKey, 16);
 }
-async function launchDevice({ fresh = false, recover = false } = {}) {
+async function launchDevice({ fresh = false, recover = false, skipClassicReplay = false, skipMeetsReplay = false } = {}) {
   if (launchPending) return;
   launchPending = true;
   void resumeAudio();
@@ -315,6 +423,13 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
+    if(launchModel==='on' && core){
+      const previous=core;releaseAllButtons();
+      await saveState(false);
+      if(core!==previous||activeRom?.id!==launchRom.id||model!==launchModel)
+        throw Error('Meets / On selection changed. Launch the intended game again.');
+      stop({save:false});
+    }
     if (recover && launchModel !== 'pix') throw Error('Recovery is only available on the original Pix.');
     setLoading('Preparing device', 'Loading the shared emulator core', 0.05);
     const bytes = new Uint8Array(launchRom.rom);
@@ -364,7 +479,10 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     if (launchModel === 'paradise') candidate.set_rom_name(launchRom.name);
     if (!bootFresh && !recover && core) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
     let fouruHead = launchModel === 'fouru' ? await getSave(launchRom) : null;
-    const saved = bootFresh && !recover ? null : launchModel === 'fouru' ? fouruHead : await getSave(launchRom);
+    let paradiseHead = launchModel === 'paradise' ? await getSave(launchRom) : null;
+    let classicHead = classicClockModel(launchModel) ? await getSave(launchRom) : null;
+    let meetsHead=launchModel==='on'?await getSave(launchRom):null;
+    const saved = bootFresh && !recover ? null : launchModel === 'fouru' ? fouruHead : launchModel === 'paradise' ? paradiseHead : classicClockModel(launchModel) ? classicHead : launchModel==='on' ? meetsHead : await getSave(launchRom);
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     if (recover) {
       if (!saved?.state) throw Error('No Pix checkpoint is available to recover.');
@@ -375,6 +493,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
       try { await candidate.restore(new Uint8Array(saved.state)); }
       catch (error) {
         if (launchModel === 'fouru') throw Error('4U could not restore this save. The existing save was kept unchanged.');
+        if (launchModel === 'paradise' || launchModel==='on' || classicClockModel(launchModel)) throw Error('This device could not restore the checkpoint. The existing save was kept unchanged.');
         console.warn('Old checkpoint ignored', error);
         // A failed restore can leave a partially modified machine. Load a new one.
         candidate.free(); candidate = null;
@@ -405,9 +524,80 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
         document.removeEventListener('visibilitychange',hide);
       }
     }
+    if (launchModel === 'paradise' && saved?.state && Number.isSafeInteger(saved.capturedAt)) {
+      const controller = new AbortController();
+      const hide = () => { if (document.hidden) controller.abort(); };
+      const exit = () => controller.abort();
+      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel;
+      if (!owns()) throw Error('Bring this tab to the foreground and launch Paradise again.');
+      window.addEventListener('pagehide',exit,{once:true});
+      document.addEventListener('visibilitychange',hide);
+      try {
+        setLoading('Resuming Paradise clock','Checking time since your last save',0);
+        const staged = await stageParadiseClock({
+          candidate,saved,target:Date.now(),signal:controller.signal,owns,
+          commit:async (state,capturedAt,seen) => writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          onProgress:(done,total) => setLoading('Resuming Paradise clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
+        });
+        if (!owns() || controller.signal.aborted) throw Error('Paradise launch interrupted. Launch again to resume.');
+        if (staged) { paradiseHead=staged.row; $('#status').dataset.paradiseReplayMs=String(staged.elapsedMs); }
+      } finally {
+        window.removeEventListener('pagehide',exit);
+        document.removeEventListener('visibilitychange',hide);
+      }
+    }
+    if (classicClockModel(launchModel) && saved?.state && Number.isSafeInteger(saved.capturedAt) && !skipClassicReplay) {
+      const controller=new AbortController();
+      const exit=()=>controller.abort();
+      const hide=()=>{ if(document.hidden)exit(); };
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel;
+      const target=Date.now();
+      $('#classicSkip').hidden=!(target-saved.capturedAt>CLASSIC_MAX_MS);
+      window.addEventListener('pagehide',exit,{once:true});
+      document.addEventListener('visibilitychange',hide);
+      try {
+        setLoading('Resuming clock','Checking elapsed time',0);
+        const staged=await stageClassicClock({
+          candidate,saved,target,signal:controller.signal,owns,
+          commit:async(state,capturedAt,seen)=>writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          onProgress:(done,total)=>setLoading('Resuming clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
+        });
+        if(staged){ classicHead=staged.row; $('#status').dataset.classicReplayMs=String(staged.elapsedMs); }
+      } finally {
+        window.removeEventListener('pagehide',exit);
+        document.removeEventListener('visibilitychange',hide);
+      }
+    }
+    if(launchModel==='on'&&saved?.state&&Number.isSafeInteger(saved.capturedAt)&&!skipMeetsReplay){
+      const controller=new AbortController();
+      const exit=()=>controller.abort();
+      const hide=()=>{if(document.hidden)exit();};
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model==='on';
+      const target=Date.now();
+      $('#meetsSkipClock').hidden=!(target-saved.capturedAt>MEETS_MAX_GAP_MS);
+      window.addEventListener('pagehide',exit,{once:true});
+      document.addEventListener('visibilitychange',hide);
+      try{
+        setLoading('Resuming Meets / On clock','Checking elapsed time',0);
+        const staged=await resumeMeetsClock({
+          candidate,saved,target,signal:controller.signal,owns,
+          commit:async(state,capturedAt,seen)=>writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          onProgress:(done,total)=>setLoading('Resuming Meets / On clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
+        });
+        if(staged){meetsHead=staged.row;$('#status').dataset.meetsReplayMs=String(staged.elapsedMs);}
+      }finally{
+        window.removeEventListener('pagehide',exit);
+        document.removeEventListener('visibilitychange',hide);
+      }
+    }
     if (core) stop({ save: false });
     core = candidate; candidate = null;
     if (launchModel === 'fouru') fouruSessions.set(core,{seen:fouruHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(fouruHead)});
+    if (launchModel === 'paradise') paradiseSessions.set(core,{seen:paradiseHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(paradiseHead)});
+    if (classicClockModel(launchModel)) classicSessions.set(core,{seen:classicHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(classicHead)});
+    $('#classicSkip').hidden=true;
+    if(launchModel==='on')meetsSessions.set(core,{seen:meetsHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(meetsHead)});
+    $('#meetsSkipClock').hidden=true;
     if (launchModel === 'pix') {
       pixRomBytes = bytes;
       $('#status').dataset.pixRtcWakes = '0';
@@ -433,7 +623,7 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
     running = true; last = performance.now();
     if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); }
     raf = requestAnimationFrame(loop);
-    clearInterval(autoSave); autoSave = setInterval(() => { if (model !== "fouru" || !document.hidden) void saveState(false).catch(console.error); }, 15000);
+    clearInterval(autoSave); autoSave = setInterval(() => { if (!durableModel(model) || !document.hidden) void saveState(false).catch(console.error); }, 15000);
     updateStatus(recover ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true);
     if (recover) toast('Original checkpoint kept. Use Save now only after checking your pet.');
     await refreshKey();
@@ -447,6 +637,8 @@ async function launchDevice({ fresh = false, recover = false } = {}) {
   }
 }
 $('#launch').onclick = () => launchDevice();
+$('#classicSkip').onclick = () => launchDevice({skipClassicReplay:true});
+$('#meetsSkipClock').onclick=()=>launchDevice({skipMeetsReplay:true});
 $('#recoverPix').onclick = () => launchDevice({recover:true});
 
 // Keep indexed browser saves intact until the device itself resumes normally.
@@ -510,7 +702,7 @@ function paintWorkerFrame() {
 function loop(now) {
   if (!running || !core) return;
   const wallUs = Math.min(50_000, Math.max(0, (now - last) * 1000));
-  const elapsed = Math.round(wallUs * (model === 'fouru' ? 1 : 1.04) * emulationSpeed); last = now;
+  const elapsed = Math.round(wallUs * (durableModel(model) ? 1 : 1.04) * emulationSpeed); last = now;
   try {
     if (core.isPixWorker) {
       core.setActive(!document.hidden, emulationSpeed);
@@ -640,7 +832,7 @@ function cameraState(state, value) {
   phoneLens.disabled = state === 'asking';
   phoneStatus.textContent = state === 'live' ? 'Camera on. Use Shutter in Pix.' :
     state === 'asking' ? 'Waiting for camera permission…' :
-    state === 'error' ? value : 'Camera off. Pix uses test colors.';
+    state === 'error' ? value : 'Camera off. Pix uses a color pattern.';
 }
 phoneControl.addEventListener('click', () => {
   if (!pixCamera || !running) return;
@@ -683,12 +875,21 @@ window.addEventListener('keyup', (event) => { if (event.code === 'Space') pixCam
 window.addEventListener('blur', () => { releaseAllButtons(); pixCamera?.shutter(false); });
 $('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
 $('#pause').onclick = () => { phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
-$('#reset').onclick = () => {
+$('#reset').onclick = async () => {
   if (isPix(model)) {
     if (!activeRom) return toast('Select or add a Pix ROM first');
     return launchDevice({ fresh: true });
   }
-  if (!launchPending) { stop(); if (activeRom) return launchDevice(); }
+  if (launchPending) return;
+  if (core && (model === 'paradise' || model==='on' || classicClockModel(model))) {
+    const session = core;
+    releaseAllButtons();
+    try { await saveState(false); }
+    catch (error) { toast(error.message); return; }
+    if (core !== session || launchPending) return;
+    stop({save:false});
+  } else stop();
+  if (activeRom) return launchDevice();
 };
 $('#fullscreen').onclick = async () => {
   void resumeAudio();
@@ -705,10 +906,11 @@ async function saveState(notify = true) {
   if (!core || !activeRom || (protectCheckpoint && !notify)) return;
   const rom = activeRom, which = model, session = core;
   const meta = { points: Number($('#points').value) || 0, character: $('#character').value };
-  if (which === 'fouru') {
-    const token = fouruSessions.get(session);
+  if (durableModel(which)) {
+    const token = (which === 'fouru' ? fouruSessions : which === 'paradise' ? paradiseSessions : which === 'on' ? meetsSessions : classicSessions).get(session);
+    if(!token)return;
     if (token?.blocked) {
-      if (notify) throw Error('Existing checkpoint kept. Relaunch 4U to load it.');
+      if (notify) throw Error('Existing checkpoint kept. Relaunch the device to load it.');
       return;
     }
     const current = () => core === session && activeRom?.id === rom.id && model === which;
@@ -719,7 +921,7 @@ async function saveState(notify = true) {
       const next = await writeCheckpoint(await db,{rom,seen:token.seen,state,capturedAt,meta,isCurrent:current});
       if (!next) {
         if (!current()) return false;
-        throw Error('Checkpoint changed in another tab. Relaunch 4U to load the latest save.');
+        throw Error('Checkpoint changed in another tab. Relaunch the device to load the latest save.');
       }
       token.seen = next;
       return true;
@@ -847,13 +1049,18 @@ $('#meetsMakeItem').addEventListener('submit', async event=>{
 
 $('#saveNow').onclick = () => saveState().catch((error) => toast(error.message));
 $('#saveMeta').onclick = async () => {
-  const record = activeRom && await getSave(activeRom);
-  if (!record) return toast('Launch a ROM and save a checkpoint first');
-  if (activeRom.model === 'fouru') {
-    await updateCheckpointMeta(await db,activeRom,{points:Number($('#points').value)||0,character:$('#character').value});
-    toast('Save metadata updated'); return;
-  }
-  record.id = activeRom.id; record.meta = { points: Number($('#points').value) || 0, character: $('#character').value }; await put('saves', record); toast('Save metadata updated');
+  const rom = activeRom;
+  if (!rom) return toast('Launch a ROM and save a checkpoint first');
+  const meta = {points:Number($('#points').value)||0,character:$('#character').value};
+  try {
+    if (durableModel(rom.model)) {
+      const next = await updateCheckpointMeta(await db,rom,meta);
+      return toast(next?'Save metadata updated':'Launch a ROM and save a checkpoint first');
+    }
+    const record = await getSave(rom);
+    if (!record || activeRom?.id !== rom.id) return toast('Launch a ROM and save a checkpoint first');
+    await put('saves',{...record,id:rom.id,meta}); toast('Save metadata updated');
+  } catch (error) { toast(error.message); }
 };
 $('#exportSave').onclick = async () => {
   const record = activeRom && await getSave(activeRom); if (!record) return toast('No checkpoint to export');
@@ -883,6 +1090,28 @@ $('#saveFile').onchange = async (event) => {
       if (token) token.tail = work.catch(() => {});
       await work;
       toast('Save imported. Launch 4U to play it.');
+      return;
+    }
+    if (classicClockModel(which) || which==='on') {
+      const current=()=>core===session&&activeRom?.id===rom.id&&model===which&&!launchPending;
+      const token=session&&(which==='on'?meetsSessions:classicSessions).get(session);
+      const replace=async()=>{
+        if(!current())throw Error('Device changed. Import again.');
+        const seen=await getSave(rom);
+        await loadWasm();
+        const candidate=new wasm.BrowserCore();
+        try {
+          candidate.load(MODELS[which].id,new Uint8Array(rom.rom),0,false);
+          candidate.restore(new Uint8Array(state));
+          const next=await writeCheckpoint(await db,{rom,seen,state:candidate.save(),isCurrent:current});
+          if(!next)throw Error('Checkpoint changed. The stored save was not replaced.');
+          if(session&&current())stop({save:false});
+        } finally {candidate.free();}
+      };
+      const work=token?token.tail.then(replace):replace();
+      if(token)token.tail=work.catch(()=>{});
+      await work;
+      toast('Save imported. Launch the device to play it.');
       return;
     }
     if (session && core === session) await session.restore(new Uint8Array(state));
@@ -915,7 +1144,45 @@ async function refreshShelf() {
     badge.textContent = count ? `${count} ROM${count === 1 ? '' : 'S'}${checkpoint ? ' · CHECKPOINT' : ''}` : 'NO ROM YET';
   }
   renderCareAlerts();
+  void refreshPixShelf();
 }
+// Query Pix status from the same public library used by the Pix workspace.
+function readPixShelf() {
+  return new Promise(resolve => {
+    const req = indexedDB.open(DB_NAME);
+    req.onupgradeneeded = () => req.transaction.abort(); // Do not create a library just to inspect it.
+    req.onerror = req.onblocked = () => resolve(null);
+    req.onsuccess = () => {
+      const library = req.result;
+      if (!library.objectStoreNames.contains('roms') || !library.objectStoreNames.contains('saves')) {
+        library.close(); resolve(null); return;
+      }
+      const range = IDBKeyRange.bound('pix:', 'pix:\uffff');
+      const tx = library.transaction(['roms','saves'],'readonly');
+      const roms = tx.objectStore('roms').getAllKeys(range), saves = tx.objectStore('saves').getAllKeys(range);
+      tx.oncomplete = () => {
+        library.close();
+        const saved = new Set(saves.result);
+        resolve({count:roms.result.length, checkpoint:roms.result.some(key=>saved.has(key))});
+      };
+      tx.onabort = () => { library.close(); resolve(null); };
+    };
+  });
+}
+let pixShelfGeneration = 0;
+async function refreshPixShelf() {
+  const generation=++pixShelfGeneration;
+  const result=await readPixShelf().catch(()=>null);
+  if(generation!==pixShelfGeneration) return;
+  const count=result?.count??0;
+  $('#pixRomStatus').textContent=count
+    ? String(count)+' ROM'+(count===1?'':'S')+(result.checkpoint?' · CHECKPOINT':'')
+    : 'NO ROM YET';
+}
+window.addEventListener('pageshow',()=>{void refreshPixShelf();});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && !$('#home').hidden) void refreshPixShelf();
+});
 function activeAlerts() {
   const alerts = [];
   for (const [deviceId, reasons] of careSignals) for (const reason of reasons) {
@@ -957,7 +1224,7 @@ function readVerifiedCareSignals() {
 async function openDeviceId(deviceId) {
   const rom = await get('roms', deviceId);
   if (!rom || !MODELS[rom.model]) return;
-  await openWorkspace(rom.model); selectRom(rom);
+  await openWorkspace(rom.model); await selectRom(rom);
 }
 async function notifyCare(alert) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
@@ -993,11 +1260,12 @@ async function requestCareAlertPermission() {
 $('#enableCareAlerts').onclick = requestCareAlertPermission;
 $('#testPush').hidden = !hasPushSubscription();
 $('#testPush').onclick = async () => {
-  try { await sendTestPush(); toast('Close the app now; a push test is scheduled in 15 seconds'); }
+  try { await sendTestPush(); toast('Close the app now; a sample notification is scheduled in 15 seconds'); }
   catch (error) { toast(error.message || String(error)); }
 };
 navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
 const routedDevice = new URL(location.href).searchParams.get('device');
+const routedModel = new URL(location.href).searchParams.get('model') === 'pix' ? 'pix' : null;
 if (routedDevice) void openDeviceId(routedDevice);
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
 async function resumeAudio() {
@@ -1143,12 +1411,13 @@ document.addEventListener('touchend', () => { if (audioContext?.state !== 'runni
 $('#muteAudio').onclick = async () => { await resumeAudio(); audioMuted = !audioMuted; if (audioGain) audioGain.gain.setTargetAtTime(audioMuted ? 0 : audioVolume, audioContext.currentTime, .01); $('#muteAudio').textContent = audioMuted ? 'UNMUTE' : 'MUTE'; };
 $('#volume').oninput = (e) => { audioVolume = Number(e.target.value); if (audioGain && !audioMuted) audioGain.gain.setTargetAtTime(audioVolume, audioContext.currentTime, .01); };
 document.querySelectorAll('.device').forEach((button) => button.addEventListener('click', () => { void resumeAudio(); }));
-const fouruClose = createCloseCheckpoint({enabled:session=>session===core&&model==='fouru'&&Boolean(activeRom),save:()=>saveState(false)});
-window.addEventListener('pagehide', () => { if (core && model === 'fouru') { void fouruClose.pagehide(core); return; } core?.setActive?.(false,emulationSpeed); stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
+const durableClockModel=()=>durableModel(model);
+const fouruClose = createCloseCheckpoint({enabled:session=>session===core&&durableClockModel()&&Boolean(activeRom),save:()=>saveState(false)});
+window.addEventListener('pagehide', () => { if (core && durableClockModel()) { stopParadiseVoices(); void fouruClose.pagehide(core); return; } core?.setActive?.(false,emulationSpeed); stopParadiseVoices(); if (core && activeRom) saveState(false).catch(() => {}); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
-    if (core && model === 'fouru') void fouruClose.hide(core);
+    if (core && durableClockModel()) void fouruClose.hide(core);
     else if (core && activeRom) saveState(false).catch(() => {});
   } else { fouruClose.show(); last = performance.now(); core?.setActive?.(running,emulationSpeed); void refreshShelf(); }
 });
@@ -1229,9 +1498,11 @@ tutorial.addEventListener('cancel',event=>{event.preventDefault();closeTutorial(
 window.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
 window.visualViewport?.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
 updateCount(); drawIdle();
+if (location.hash==='#my-lab') openLab();
+if (routedModel && !routedDevice) void openWorkspace(routedModel);
 try {
-  if (!routedDevice && !localStorage.getItem(TOUR_KEY)) {
+  if (!labFrame && !routedDevice && !routedModel && !localStorage.getItem(TOUR_KEY)) {
     localStorage.setItem(TOUR_KEY, 'seen');
     void renderTutorial();
   }
-} catch { if (!routedDevice) void renderTutorial(); }
+} catch { if (!labFrame && !routedDevice && !routedModel) void renderTutorial(); }

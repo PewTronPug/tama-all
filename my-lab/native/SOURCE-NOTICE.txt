@@ -7,6 +7,7 @@ mylab-native-corresponding-source.tar.gz alongside this software.
 
 Independent software, not affiliated with Bandai. No ROM, game save, physical
 flash utility, or device key is included. Supply only your own original
-supported firmware. Native checkpoint save, export, and link are disabled.
+supported firmware. This preview saves stock game progress locally, per firmware image.
+Full save states, exports and linking are disabled.
 
 Game sound is rendered locally from the actual firmware PWM after the owner enables it.
