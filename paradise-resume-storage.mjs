@@ -1,0 +1,36 @@
+// Shadow state only; never uses or changes the normal saves store.
+export async function openParadiseJournal(slot){
+  if(typeof slot!=='string'||!/^paradise:[0-9a-f]{64}$/.test(slot))throw new TypeError('Invalid Paradise save slot.');
+  const db=await new Promise((res,rej)=>{
+    const r=indexedDB.open('tama-all-paradise-catchup-v1',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('partial');
+    r.onblocked=()=>rej(Error('Close other Paradise tabs and reopen this game.'));
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+  const key=base=>JSON.stringify([slot,base]);
+  function change(fn,signal){
+    if(signal?.aborted)return Promise.reject(signal.reason);
+    return new Promise((res,rej)=>{
+      const tx=db.transaction('partial','readwrite'),s=tx.objectStore('partial');
+      const abort=()=>{try{tx.abort();}catch(e){if(e.name!=='InvalidStateError')throw e;}};
+      const cleanup=()=>signal?.removeEventListener('abort',abort);
+      signal?.addEventListener('abort',abort,{once:true});
+      tx.oncomplete=()=>{cleanup();res();};
+      tx.onabort=()=>{cleanup();rej(signal?.reason??tx.error??Error('Paradise journal write aborted'));};
+      fn(s);
+      if(signal?.aborted)abort();
+    });
+  }
+  return {
+    read(base){return new Promise((res,rej)=>{
+      const r=db.transaction('partial').objectStore('partial').get(key(base));
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+    });},
+    stage(base,at,state,signal){return change(s=>{
+      const k=key(base),old=s.get(k);
+      old.onsuccess=()=>{if(!old.result||old.result.at<at)s.put({base,at,state},k);};
+    },signal);},
+    clear:base=>change(s=>s.delete(key(base))),
+    close:()=>db.close(),
+  };
+}

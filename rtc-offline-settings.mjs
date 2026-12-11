@@ -1,9 +1,16 @@
 const MODEL_INFO=Object.freeze({
-  paradise:'Paradise can catch up for up to six minutes by running the emulated device through the time you were away.',
-  fouru:'Full clock checkpoints can catch up for up to 24 hours. Older saves may not include a running clock.',
-  on:'Meets / On can catch up for up to 90 seconds. Star Trial is separate and does not use RTC.',
-  p1:'Original P1 can catch up for up to 35 minutes.',
-  p2:'P2 / Gen 2 can catch up for up to 35 minutes.',
+  paradise:'Paradise replays the time you were away. Longer gaps may take longer; pause catch-up to keep your last playable save.',
+  fouru:'Full clock checkpoints catch up by running 4U through your time away. Long gaps take longer. Older saves may not include a running clock.',
+  on:'Meets / On replays the time away before opening. Long gaps can take a while. Star Trail is separate and does not use RTC.',
+  p1:'Original P1 runs through your time away. Long gaps take longer.',
+  p2:'P2 / Gen 2 runs through your time away. Long gaps take longer.',
+  id:'The regular game uses native clock replay for full saves. Older flash-only saves keep their pet data but cannot recover elapsed time that was never saved.',
+  idl:'The regular game uses native clock replay for full saves. Older flash-only saves keep their pet data but cannot recover elapsed time that was never saved.',
+  ps:'The regular game uses native clock replay for full saves. Older flash-only saves keep their pet data but cannot recover elapsed time that was never saved.',
+  fouruplus:'The regular game uses native clock replay for full saves. Older flash-only saves keep their pet data but cannot recover elapsed time that was never saved.',
+  tamago:'Your Tama-Go catches up when you reopen a full checkpoint. Older battery saves keep your pet but have no clock history. Use Save now once to start tracking time away.',
+  friends:'Your Tamagotchi Friends catches up when you reopen a full checkpoint. Older battery saves keep your pet but have no clock history. Use Save now once to start tracking time away.',
+  pluscolor:'The regular game uses native clock replay for full saves. Older flash-only saves keep their pet data but cannot recover elapsed time that was never saved.',
 });
 const supported=model=>Object.prototype.hasOwnProperty.call(MODEL_INFO,model);
 const key=(model,romId)=>'tama-all:pause-offline-rtc:v1:'+model+':'+romId;

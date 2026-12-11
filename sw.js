@@ -1,5 +1,5 @@
-const CACHE = 'tama-all-shell-public-r14';
-const ASSETS = ['./experiments/color-clock/', './experiments/color-clock/index.html', './experiments/color-clock/app.mjs', './experiments/color-clock/core.mjs', './experiments/color-clock/store.mjs', './experiments/color-clock/catchup.mjs', './experiments/color-clock/style.css', './experiments/color-clock/color-core.wasm', './rtc-offline-settings.mjs', './', './index.html', './app.js?v=rtc-controls-release-1', './paradise-scan-worker.mjs', './paradise-clock-stage.mjs', './classic-clock-stage.mjs', './meets-clock-stage.mjs', './meets-tabs.mjs', './star-baby-bridge.mjs', './star-baby-verify-worker.mjs', './fouru-clock-core.mjs', './fouru-clock-stage.mjs', './shared-checkpoint.mjs', './close-checkpoint.mjs', './fouru-clock-local.wasm', './pix-worker-client.mjs', './pix-worker-engine.mjs', './pix-pacer.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs?v=pix-public-camera-1', './care-alerts.mjs', './push-client.mjs', './style.css?v=main-build-r7', './workspace-ui.css?v=rtc-controls-release-1', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
+const CACHE = 'tama-all-shell-public-r21';
+const ASSETS = ['./neon-controls.css?v=touch-1','./t7-normal-core.mjs','./t7-normal-stage.mjs','./t7-local/local-entry.mjs','./t7-local/t7-browser-core.mjs','./t7-local/t7-local.wasm','./color-normal-runtime.mjs','./color-normal-journal.mjs','./color-normal-replay.mjs','./normal-color/color-core.wasm','./offline-clock-replay.mjs', './offline-clock-journal.mjs', './paradise-resume-storage.mjs', './paradise-offline-replay.mjs', './rtc-offline-settings.mjs', './', './index.html', './app.js?v=rtc-full-stage-5', './paradise-scan-worker.mjs', './classic-clock-stage.mjs', './meets-clock-stage.mjs', './meets-tabs.mjs', './star-baby-bridge.mjs', './star-baby-verify-worker.mjs', './fouru-clock-core.mjs', './fouru-clock-stage.mjs', './shared-checkpoint.mjs', './close-checkpoint.mjs', './fouru-clock-local.wasm', './pix-worker-client.mjs', './pix-worker-engine.mjs', './pix-pacer.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs?v=pix-public-camera-1', './care-alerts.mjs', './push-client.mjs', './style.css?v=main-build-r7', './workspace-ui.css?v=rtc-controls-release-1', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -17,13 +17,6 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json() || {}; } catch {}
-  if (payload.type === 'test') {
-    event.waitUntil(self.registration.showNotification('Tama All', {
-      body: 'Sample notification delivered', tag: 'tama-all-push-test',
-      data: {type: 'test'}, icon: './icon.svg',
-    }));
-    return;
-  }
   const allowed = ['hungry', 'bored', 'sick', 'dirty', 'sleepy', 'attention'];
   if (!payload.deviceId || !allowed.includes(payload.reason)) return;
   event.waitUntil(self.registration.showNotification(String(payload.name || 'Tama All'), {

@@ -1,30 +1,48 @@
-import {commitPixReplay} from './pix-clock-commit.mjs';
-import {planPixReplay} from './pix-absence.mjs';
+import {readPixReplayJournal,stagePixReplayJournal,finalizePixReplayJournal} from './pix-clock-commit.mjs?v=pix-combined-rtc-1';
+import {planPixReplay,PIX_REPLAY_CHUNK_MS} from './pix-absence.mjs?v=pix-combined-rtc-1';
 
-// The old checkpoint stays authoritative until a single read/write transaction wins.
-// Caller retains ownership checks through the next adoption and frees if superseded.
-export async function stagePixClock({db,row,id,romHash,through,createCandidate,signal,owns=()=>true,onCommitted=()=>{},onProgress=()=>{},timeoutMs}){
-  const from=row?.pixClockThrough;
-  const plan=planPixReplay(from,through);
-  if(row?.id!==id||row?.model!=='pix'||row?.romHash!==romHash||
+// The original playable head is never modified by a partial replay.
+// Parallel tabs race on the shadow cursor and final CAS, not on live game state.
+export async function stagePixClock({db,row,id,romHash,model='pix',through,createCandidate,signal,owns=()=>true,onCommitted=()=>{},onProgress=()=>{},timeoutMs}){
+  const initial=row?.pixClockThrough, plan=planPixReplay(initial,through);
+  if(row?.id!==id||row?.model!==model||row?.romHash!==romHash||
      !row?.pixStorageRevision||!(row.state instanceof ArrayBuffer)||!row.state.byteLength||
-     !plan||plan.guestUs===0) return null;
+     !plan||plan.through===initial) return null;
   function check(){signal?.throwIfAborted();if(!owns())throw new DOMException('Pix session changed','AbortError');}
   check();
+  const identity={id,romHash,model,initial,revision:row.pixStorageRevision,signal};
+  const copy=await readPixReplayJournal(db,identity);
+  if(!copy)return null;
+  if(copy.shadow?.through>plan.through)
+    throw Error('The device clock moved backwards. Original Pix save and catch-up progress are unchanged.');
+  check();
   const candidate=await createCandidate();
-  let retained=false;
+  let retained=false, cursor={version:copy.shadow?.version??null,through:copy.shadow?.through??initial}, wakes=0, first=true;
   try{
+    if(copy.shadow)onProgress(cursor.through-initial,plan.through-initial);
+    do{
+      check();
+      const from=cursor.through,end=from+Math.min(PIX_REPLAY_CHUNK_MS,plan.through-from);
+      // If the existing journal already reached this exact target, a zero-time
+      // restore rebuilds the live worker without computing the interval again.
+      const replay=await candidate.replayClock({state:first?new Uint8Array(copy.shadow?.state??row.state):undefined,from,through:end,signal,
+        timeoutMs,
+        onProgress:elapsed=>{if(!signal?.aborted&&owns())onProgress(from-initial+elapsed,plan.through-initial);}});
+      check();
+      if(replay.from!==from||replay.through!==end)throw Error('Unexpected Pix clock watermark');
+      if(end>from){
+        const staged=await stagePixReplayJournal(db,{...identity,prior:cursor.version,from,through:end,state:replay.state});
+        if(!staged)return null;
+        cursor=staged;wakes+=replay.wakes;
+      }
+      first=false;
+    }while(cursor.through<plan.through);
     check();
-    const replay=await candidate.replayClock({state:new Uint8Array(row.state),from,through:plan.through,signal,timeoutMs:timeoutMs??Math.min(150_000,Math.max(5500,4000+2.5*(plan.through-from))),
-      onProgress:elapsed=>{if(!signal?.aborted&&owns())onProgress(elapsed,plan.through-from);}});
-    check();
-    if(replay.from!==from||replay.through!==plan.through)throw Error('Unexpected Pix clock watermark');
-    const checkpoint=await commitPixReplay(db,{id,romHash,revision:row.pixStorageRevision,from,through:plan.through,state:replay.state,signal});
+    const checkpoint=await finalizePixReplayJournal(db,{...identity,prior:cursor.version,through:plan.through});
     if(!checkpoint)return null;
     onCommitted(checkpoint);
-    // A committed checkpoint stays valid even if the foreground was subsequently lost.
     check();
     retained=true;
-    return {candidate,checkpoint,wakes:replay.wakes};
+    return {candidate,checkpoint,wakes};
   }finally{if(!retained)candidate.free();}
 }

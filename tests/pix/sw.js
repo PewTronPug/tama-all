@@ -1,5 +1,5 @@
-const CACHE = 'tama-all-shell-pix-public-r3';
-const ASSETS = ['./', './index.html', './app.js', './pix-worker-client.mjs', './pix-worker-engine.mjs', './pix-pacer.mjs', './pix-absence.mjs', './pix-clock-commit.mjs', './pix-clock-stage.mjs', './pix-save-writes.mjs', './pix-frame-gate.mjs', './pix-swipe.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs?v=pix-public-camera-1', './care-alerts.mjs', './push-client.mjs', './style.css', './workspace-ui.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
+const CACHE = 'tama-all-shell-pix-public-r7';
+const ASSETS = ['../../neon-controls.css?v=touch-1','./', './index.html', './app.js?v=pix-controls-1', './pix-worker-client.mjs?v=pix-combined-rtc-1', './pix-worker-engine.mjs?v=pix-combined-rtc-1', './pix-pacer.mjs', './pix-absence.mjs?v=pix-combined-rtc-1', './pix-clock-commit.mjs?v=pix-combined-rtc-1', './pix-clock-stage.mjs?v=pix-combined-rtc-1', './pix-save-writes.mjs', './pix-frame-gate.mjs', './pix-swipe.mjs', './pix-touch-latch.mjs', './meets-studio.mjs', './meets-points.mjs', './meets-content.mjs', './pix-save-compat.mjs', './meets-studio.css', './pix-sprites.mjs', './pix-virtual-camera.mjs', './pix-photo-codec.mjs', './jpeg-scan-lab.mjs', './locate-album-photo.mjs', './pix-rtc-wake.mjs', './pix-audio.mjs', './pix-phone-camera.mjs?v=pix-public-camera-1', './care-alerts.mjs', './push-client.mjs', './style.css', './workspace-ui.css', './manifest.webmanifest', './icon.svg', './pkg/pocketpet_wasm.js', './pkg/pocketpet_wasm_bg.wasm', './pkg/pix_fast_bg.wasm'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -19,13 +19,6 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json() || {}; } catch {}
-  if (payload.type === 'test') {
-    event.waitUntil(self.registration.showNotification('Tama All', {
-      body: 'Push test delivered after app closed', tag: 'tama-all-push-test',
-      data: {type: 'test'}, icon: './icon.svg',
-    }));
-    return;
-  }
   const allowed = ['hungry', 'bored', 'sick', 'dirty', 'sleepy', 'attention'];
   if (!payload.deviceId || !allowed.includes(payload.reason)) return;
   event.waitUntil(self.registration.showNotification(String(payload.name || 'Tama All'), {

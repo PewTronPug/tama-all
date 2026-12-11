@@ -2,7 +2,7 @@
 
 Paramix Studio by mameise is licensed under the GNU General Public License,
 version 3 or (at your option) any later version. The full text is in
-[GPL license](COPYING).
+[LICENSE](LICENSE).
 
 Parts of this repository are based on the work of other people. Their
 copyright and licenses stay in force; the files keep their original notices.

@@ -1,12 +1,19 @@
+import {replayT7Normal} from './t7-normal-stage.mjs';
+import {t7NormalModel,isT7Full,createNormalT7Core} from './t7-normal-core.mjs';
+import {replayParadiseShadow} from './paradise-offline-replay.mjs';
+import {openParadiseJournal} from './paradise-resume-storage.mjs';
+import {normalColorModel,isNormalColorCheckpoint,createNormalColorCore} from './color-normal-runtime.mjs';
+import {mainColorReplayBase,mainColorReplayStore} from './color-normal-journal.mjs';
+import {restoreAndReplay as resumeNormalColor} from './color-normal-replay.mjs';
 import {createFouruClockCore,isFouruClockCheckpoint} from './fouru-clock-core.mjs';
 import {storeStarBabySlot,validateStarBabyPacket} from './star-baby-bridge.mjs';
 import {initMeetsTabs} from './meets-tabs.mjs';
-import {resumeMeetsClock,MEETS_MAX_GAP_MS} from './meets-clock-stage.mjs';
-import {classicClockModel,stageClassicClock,CLASSIC_MAX_MS} from './classic-clock-stage.mjs';
+import {resumeMeetsClock} from './meets-clock-stage.mjs';
+import {classicClockModel,stageClassicClock} from './classic-clock-stage.mjs';
 import {isOfflineRtcPaused,rtcInfo,setOfflineRtcPaused} from './rtc-offline-settings.mjs';
-import {stageParadiseClock} from './paradise-clock-stage.mjs';
 import {resumeFouruClock} from './fouru-clock-stage.mjs';
-import {writeCheckpoint,updateCheckpointMeta,rebaseCheckpointClock} from './shared-checkpoint.mjs';
+import {createOfflineClockJournal} from './offline-clock-journal.mjs';
+import {writeCheckpoint,updateCheckpointMeta,rebaseCheckpointClock,openMeetsShadowReplay,openT7ShadowReplay} from './shared-checkpoint.mjs';
 import {createCloseCheckpoint} from './close-checkpoint.mjs';
 import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-care-double-litter-v57';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
@@ -18,7 +25,7 @@ import { createPixPhoneCamera } from './pix-phone-camera.mjs?v=pix-public-camera
 import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
 import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
-import { preparePush, enablePush, schedulePush, cancelPush, sendTestPush, hasPushSubscription } from './push-client.mjs';
+import { preparePush, enablePush, schedulePush, cancelPush } from './push-client.mjs';
 void preparePush();
 const $ = (selector) => document.querySelector(selector);
 let meetsStudioReady = false;
@@ -79,10 +86,12 @@ const toast = (message) => { const node = $('#toast'); node.textContent = messag
 
 let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
 const fouruSessions = new WeakMap();
+const normalColorSessions = new WeakMap();
 const paradiseSessions = new WeakMap();
 const classicSessions = new WeakMap();
 const meetsSessions = new WeakMap();
-const durableModel = model => model === 'fouru' || model === 'paradise' || model === 'on' || classicClockModel(model);
+const t7NormalSessions = new WeakMap();
+const durableModel = model => model === 'fouru' || model === 'paradise' || model === 'on' || classicClockModel(model) || normalColorModel(model) || t7NormalModel(model);
 let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
 let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
 let buttonMask = 0, touchButtonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
@@ -202,7 +211,7 @@ function stop({ save = true } = {}) {
   updateStatus('DEVICE READY');
   renderRtcInfo();
 }
-let rtcChangePending=false;
+let rtcChangePending=false, paradiseResumeChoice=null, paradiseLongController=null;
 function renderRtcInfo(){
   const info=rtcInfo(model);
   $('#rtcInfoText').textContent=info.text;
@@ -240,8 +249,11 @@ window.addEventListener('storage',event=>{
   if(event.key?.startsWith('tama-all:pause-offline-rtc:'))renderRtcInfo();
 });
 async function openWorkspace(nextModel) {
+  $('#workspace').dataset.controlTheme=nextModel;
+  if(nextModel==='pixparty'){stop();location.assign('./tests/pix/?model=pixparty');return;}
   if (nextModel === 'paradise' && model !== 'paradise') stopLegacyToneForParadise();
   stop(); model = nextModel; if (activeRom?.model !== model) activeRom = null;
+  $('#paradiseSkip').hidden=true;$('#paradiseLong').hidden=true;paradiseResumeChoice=null;
   $('#rtcInfo').open=false;
   $('#rtcPauseNotice').hidden=true;
   renderRtcInfo();
@@ -259,11 +271,8 @@ async function openWorkspace(nextModel) {
   for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
   $('#keysPanel').hidden = model !== 'paradise';
-  const colorClockModels = {id:'id', idl:'idl', ps:'ps', fouruplus:'fouruplus', pluscolor:'pluscolor'};
-  const colorClockModel = Object.hasOwn(colorClockModels,model) ? colorClockModels[model] : null;
-  $('#colorClockExperiment').hidden = !colorClockModel;
-  if (colorClockModel) $('#colorClockExperiment').href = './experiments/color-clock/?model=' + colorClockModel;
-  $('#deviceActions').hidden = !colorClockModel && !['pix','on'].includes(model) && !classicClockModel(model);
+  $('#exportColorOriginal').hidden=!normalColorModel(model);
+  $('#deviceActions').hidden = !['paradise','pix','on'].includes(model) && !classicClockModel(model);
   $('#classicSkip').hidden=true;
   $('#pixCurrent').hidden = model !== 'pix';
   $('#meetsStudio').hidden = model !== 'on';
@@ -303,7 +312,7 @@ document.addEventListener('keydown', event => {
 
 async function keepStarBaby(payload,stillOpen) {
   const p=validateStarBabyPacket(payload);
-  if(model!=='on'||!stillOpen())throw Error('Return to the Meets / On Star Trial before keeping the baby.');
+  if(model!=='on'||!stillOpen())throw Error('Return to the Meets / On Star Trail before keeping the baby.');
   const rows=await all('roms');
   const rom=rows.find(r=>r.model==='on'&&r.hash===p.romHash&&r.id==='on:'+p.romHash)
     ??rows.find(r=>r.model==='on'&&r.hash===p.romHash);
@@ -321,7 +330,7 @@ async function keepStarBaby(payload,stillOpen) {
     const bytes=rom.rom.slice(0);
     w.postMessage({rom:bytes,romHash:p.romHash,lcdHash:p.lcdHash,state:p.state,gen:p.gen},[bytes,p.state]);
   });
-  if(model!=='on'||!stillOpen())throw Error('The Star Trial was closed. Nothing was imported.');
+  if(model!=='on'||!stillOpen())throw Error('The Star Trail was closed. Nothing was imported.');
   const row=await storeStarBabySlot(await db,{rom,state});
   void updateCount();
   if(model==='on')await refreshRoms();
@@ -345,12 +354,13 @@ async function selectRom(row) {
   // A core belongs to the ROM it booted. Persist and stop it before changing
   // the selected record, otherwise the UI can save the old machine under a
   // newly selected ROM's identity.
-  if(core&&activeRom?.id!==row?.id&&model==='on'){
+  if(core&&activeRom?.id!==row?.id&&(model==='on'||t7NormalModel(model))){
     const previous=core;releaseAllButtons();
     await saveState(false);
-    if(core!==previous||model!=='on')return;
+    if(core!==previous)return;
     stop({save:false});
   }else if(core&&activeRom?.id!==row?.id)stop();
+  $('#paradiseSkip').hidden=true;$('#paradiseLong').hidden=true;paradiseResumeChoice=null;
   activeRom = row; renderActive(); $('#launch').disabled = MODELS[model].available === false; refreshKey();
 }
 function renderActive() {
@@ -461,23 +471,25 @@ async function recoverParadiseKey(bytes, rom) {
   await refreshKey(); toast('Paradise key recovered and paired locally');
   return parseInt(hexKey, 16);
 }
-async function launchDevice({ fresh = false, recover = false, skipClassicReplay = false, skipMeetsReplay = false } = {}) {
+async function launchDevice({ fresh = false, recover = false, skipClassicReplay = false, skipMeetsReplay = false, skipParadiseChoice = null, longParadiseChoice = null } = {}) {
   if (launchPending || rtcChangePending) return;
   launchPending = true;renderRtcInfo();
   void resumeAudio();
-  let candidate = null;
+  let candidate = null, paradiseIdentity=null;
+  $('#paradiseSkip').hidden=true;$('#paradiseLong').hidden=true;paradiseResumeChoice=null;
   try {
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
     const pauseOfflineRtc=isOfflineRtcPaused(launchModel,launchRom.id);
-    for(const field of ['paradiseReplayMs','fouruReplayMs','classicReplayMs','meetsReplayMs','offlineRtcPausedAt'])
+    for(const field of ['paradiseReplayMs','fouruReplayMs','classicReplayMs','meetsReplayMs','meetsReplayFromMs','colorReplayMs','offlineRtcPausedAt'])
       delete $('#status').dataset[field];
-    if(launchModel==='on' && core){
+    delete $('#status').dataset.t7ReplayMs;
+    if((launchModel==='on'||launchModel==='fouru'||classicClockModel(launchModel)||t7NormalModel(launchModel))&&core){
       const previous=core;releaseAllButtons();
       await saveState(false);
       if(core!==previous||activeRom?.id!==launchRom.id||model!==launchModel)
-        throw Error('Meets / On selection changed. Launch the intended game again.');
+        throw Error('Device selection changed. Launch the intended game again.');
       stop({save:false});
     }
     if (recover && launchModel !== 'pix') throw Error('Recovery is only available on the original Pix.');
@@ -503,8 +515,43 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
     const bootFresh = fresh || new URL(location.href).searchParams.has('fresh');
+    let t7Head;
+    if(t7NormalModel(launchModel)){
+      t7Head=await getSave(launchRom);
+      try{candidate=await createNormalT7Core(launchRom,bytes,bootFresh?null:t7Head?.state);}
+      catch(error){console.warn(error);throw Error('T7 could not restore this checkpoint. The existing save was kept unchanged.');}
+    }
+    if(t7NormalModel(launchModel)&&!bootFresh&&!pauseOfflineRtc&&isT7Full(t7Head?.state)&&Number.isSafeInteger(t7Head.capturedAt)){
+      const target=Date.now(), gap=target-t7Head.capturedAt;
+      if (!Number.isSafeInteger(gap)||gap<0) throw Error('The device clock is earlier than your save. Your checkpoint was kept.');
+      if(gap>0){
+        const owner=new AbortController();
+        const exit=()=>owner.abort();
+        const hide=()=>{if(document.hidden)exit();};
+        const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
+        const pauseButton=$('#pauseClockReplay');
+        pauseButton.hidden=false;pauseButton.onclick=exit;
+        window.addEventListener('pagehide',exit,{once:true});document.addEventListener('visibilitychange',hide);
+        try{
+          setLoading('Catching up your Tama','Checking time since your last save',0);
+          const shadow=await openT7ShadowReplay(await db,{rom:launchRom,seen:t7Head,target,isCurrent:owns,signal:owner.signal});
+          if(shadow.head!==t7Head){
+            const resumed=await createNormalT7Core(launchRom,bytes,shadow.head.state);
+            candidate.free();candidate=resumed;
+          }
+          t7Head=await replayT7Normal({candidate,saved:shadow.head,target,owns,signal:owner.signal,commit:shadow.commit,
+            onProgress:at=>setLoading('Catching up your Tama',Math.floor((at-(target-gap))/1000).toLocaleString()+' of '+Math.ceil(gap/1000).toLocaleString()+' seconds', (at-(target-gap))/gap)});
+          $('#status').dataset.t7ReplayMs=String(gap);
+        }finally{
+          pauseButton.hidden=true;pauseButton.onclick=null;
+          window.removeEventListener('pagehide',exit);
+          document.removeEventListener('visibilitychange',hide);
+        }
+      }
+    }
     const buildSession = async () => {
       if (launchModel === 'fouru') return createFouruClockCore(bytes);
+      if(normalColorModel(launchModel))return createNormalColorCore(launchModel,bytes);
       if (launchModel === 'pix' && typeof Worker === 'function') {
         let workerCore;
         try {
@@ -527,21 +574,23 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     };
     candidate ??= await buildSession();
     if (launchModel === 'paradise') candidate.set_rom_name(launchRom.name);
-    if (!bootFresh && !recover && core) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
+    if (!bootFresh && !recover && core && !t7NormalModel(launchModel)) await saveState(false).catch(error => console.warn('Could not save the previous session', error));
+    let colorHead=normalColorModel(launchModel)?await getSave(launchRom):null;
     let fouruHead = launchModel === 'fouru' ? await getSave(launchRom) : null;
     let paradiseHead = launchModel === 'paradise' ? await getSave(launchRom) : null;
     let classicHead = classicClockModel(launchModel) ? await getSave(launchRom) : null;
     let meetsHead=launchModel==='on'?await getSave(launchRom):null;
-    const saved = bootFresh && !recover ? null : launchModel === 'fouru' ? fouruHead : launchModel === 'paradise' ? paradiseHead : classicClockModel(launchModel) ? classicHead : launchModel==='on' ? meetsHead : await getSave(launchRom);
+    const saved = bootFresh && !recover ? null : launchModel === 'fouru' ? fouruHead : launchModel === 'paradise' ? paradiseHead : classicClockModel(launchModel) ? classicHead : launchModel==='on' ? meetsHead : normalColorModel(launchModel) ? colorHead : t7NormalModel(launchModel) ? t7Head : await getSave(launchRom);
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     if (recover) {
       if (!saved?.state) throw Error('No Pix checkpoint is available to recover.');
       const bytes = new Uint8Array(saved.state);
       if (candidate.isPixWorker) await candidate.recover(bytes);
       else restoreRetainedPixBoot(candidate,bytes);
-    } else if (saved?.state) {
+    } else if (saved?.state && !t7NormalModel(launchModel)) {
       try { await candidate.restore(new Uint8Array(saved.state)); }
       catch (error) {
+        if (normalColorModel(launchModel))throw Error('This color save could not resume. The original save was kept unchanged.');
         if (launchModel === 'fouru') throw Error('4U could not restore this save. The existing save was kept unchanged.');
         if (launchModel === 'paradise' || launchModel==='on' || classicClockModel(launchModel)) throw Error('This device could not restore the checkpoint. The existing save was kept unchanged.');
         console.warn('Old checkpoint ignored', error);
@@ -552,7 +601,13 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       }
     }
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
-    if(pauseOfflineRtc&&saved?.state){
+    if(launchModel==='paradise'&&saved?.state)paradiseIdentity={id:launchRom.id,rev:saved.storageRevision??null,at:saved.capturedAt};
+    const skipParadise=Boolean(skipParadiseChoice&&paradiseIdentity&&skipParadiseChoice.id===paradiseIdentity.id&&
+      skipParadiseChoice.rev===paradiseIdentity.rev&&skipParadiseChoice.at===paradiseIdentity.at);
+    const longParadise=Boolean(longParadiseChoice&&paradiseIdentity&&longParadiseChoice.id===paradiseIdentity.id&&
+      longParadiseChoice.rev===paradiseIdentity.rev&&longParadiseChoice.at===paradiseIdentity.at&&!pauseOfflineRtc);
+    if((skipParadiseChoice&&!skipParadise)||(longParadiseChoice&&!longParadise))throw Error('Your checkpoint changed. Tap Launch device again to see the latest recovery options.');
+    if((pauseOfflineRtc||skipParadise||skipClassicReplay&&classicClockModel(launchModel))&&saved?.state&&(!normalColorModel(launchModel)||isNormalColorCheckpoint(saved.state))&&(!t7NormalModel(launchModel)||isT7Full(saved.state))){
       // Credit no guest time for this gap. Persist the new wall marker before
       // controls become available, even when a browser dies before autosave.
       const controller=new AbortController();
@@ -563,11 +618,15 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       document.addEventListener('visibilitychange',hide);
       try{
         const capturedAt=Date.now();
-        const rebased=await rebaseCheckpointClock(await db,{rom:launchRom,seen:saved,capturedAt,isCurrent:owns,signal:controller.signal});
+        const rebased=launchModel==='fouru'||classicClockModel(launchModel)
+          ? await createOfflineClockJournal(await db,{rom:launchRom,seen:saved,owns,signal:controller.signal}).skip(capturedAt)
+          : await rebaseCheckpointClock(await db,{rom:launchRom,seen:saved,capturedAt,isCurrent:owns,signal:controller.signal});
         if(!rebased||!owns())throw Error('The clock pause could not be saved. Reopen this device to use its latest checkpoint.');
         if(launchModel==='fouru')fouruHead=rebased;
         else if(launchModel==='paradise')paradiseHead=rebased;
         else if(launchModel==='on')meetsHead=rebased;
+        else if(normalColorModel(launchModel))colorHead=rebased;
+        else if(t7NormalModel(launchModel))t7Head=rebased;
         else classicHead=rebased;
         $('#status').dataset.offlineRtcPausedAt=String(capturedAt);
       }finally{
@@ -575,19 +634,47 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         document.removeEventListener('visibilitychange',hide);
       }
     }
+    if(!pauseOfflineRtc&&normalColorModel(launchModel)&&saved?.state&&isNormalColorCheckpoint(saved.state)&&
+       saved.storageRevision&&Number.isSafeInteger(saved.capturedAt)){
+      const interrupted=new AbortController(),pauseCtl=new AbortController();
+      const exit=()=>{interrupted.abort();pauseCtl.abort(new DOMException('Catch-up interrupted. Relaunch to continue.','AbortError'));};
+      const hide=()=>{if(document.hidden)exit();};
+      const owns=()=>!interrupted.signal.aborted&&!document.hidden&&!$('#workspace').hidden&&
+        activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
+      const pauseButton=$('#normalColorPauseCatchup');
+      const target=Date.now(),base=mainColorReplayBase(saved);
+      window.addEventListener('pagehide',exit,{once:true});document.addEventListener('visibilitychange',hide);
+      try{
+        setLoading('Catching up the game clock','Replaying elapsed time',0);
+        pauseButton.hidden=target<=base.stamp;
+        pauseButton.onclick=()=>{pauseButton.disabled=true;pauseCtl.abort(new DOMException('Catch-up paused. Relaunch this same game to continue.','AbortError'));};
+        if(!pauseButton.hidden)pauseButton.focus({preventScroll:true});
+        const replayed=await resumeNormalColor({open:buildSession,key:launchRom.id,base,end:target,live:owns,pauseSignal:pauseCtl.signal,latestTarget:()=>Date.now(),
+          store:mainColorReplayStore(await db,{rom:launchRom,saved,owns,signal:interrupted.signal}),
+          progress:(done,total)=>setLoading('Catching up the game clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds',total?done/total:1)});
+        if(!owns()||pauseCtl.signal.aborted)throw new DOMException('Catch-up interrupted. Relaunch to continue.','AbortError');
+        candidate.free();candidate=replayed.core;colorHead=replayed.row.mainRow??saved;
+        $('#status').dataset.colorReplayMs=String(replayed.cursor-base.stamp);
+      }finally{
+        pauseButton.hidden=true;pauseButton.disabled=false;pauseButton.onclick=null;
+        window.removeEventListener('pagehide',exit);document.removeEventListener('visibilitychange',hide);
+      }
+    }
     if (!pauseOfflineRtc && launchModel === 'fouru' && saved?.state && isFouruClockCheckpoint(saved.state)) {
       const controller = new AbortController();
       const hide = () => { if (document.hidden) controller.abort(); };
-      const exit = () => controller.abort();
-      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel;
+      const exit = () => controller.abort(new DOMException('Catch-up paused. Launch again to continue.','AbortError'));
+      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel && !isOfflineRtcPaused(launchModel,launchRom.id);
       if (!owns()) throw Error('Bring this tab to the foreground and launch 4U again.');
       window.addEventListener('pagehide',exit,{once:true});
       document.addEventListener('visibilitychange',hide);
       try {
         setLoading('Resuming 4U clock','Checking time since your last save',0);
+        $('#pauseClockReplay').hidden=false;
+        $('#pauseClockReplay').onclick=exit;
         const staged = await resumeFouruClock({
           candidate,saved,target:Date.now(),signal:controller.signal,owns,
-          commit:async (state,capturedAt,seen) => writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          journal:createOfflineClockJournal(await db,{rom:launchRom,seen:saved,owns,signal:controller.signal}),
           onProgress:(done,total) => setLoading('Resuming 4U clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
         });
         if (!owns() || controller.signal.aborted) throw Error('4U launch interrupted. Launch again to resume.');
@@ -597,42 +684,63 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         document.removeEventListener('visibilitychange',hide);
       }
     }
-    if (!pauseOfflineRtc && launchModel === 'paradise' && saved?.state && Number.isSafeInteger(saved.capturedAt)) {
-      const controller = new AbortController();
-      const hide = () => { if (document.hidden) controller.abort(); };
-      const exit = () => controller.abort();
-      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel;
-      if (!owns()) throw Error('Bring this tab to the foreground and launch Paradise again.');
+    if (!pauseOfflineRtc && !skipParadise && launchModel === 'paradise' && saved?.state && Number.isSafeInteger(saved.capturedAt)) {
+      const controller=new AbortController();paradiseLongController=controller;
+      const exit=()=>controller.abort();
+      const hide=()=>{if(document.hidden)exit();};
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model==='paradise';
+      let journal, resumeBase=saved;
       window.addEventListener('pagehide',exit,{once:true});
       document.addEventListener('visibilitychange',hide);
+      $('#pauseLongParadise').hidden=false;
       try {
-        setLoading('Resuming Paradise clock','Checking time since your last save',0);
-        const staged = await stageParadiseClock({
-          candidate,saved,target:Date.now(),signal:controller.signal,owns,
-          commit:async (state,capturedAt,seen) => writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
-          onProgress:(done,total) => setLoading('Resuming Paradise clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
+        if(!resumeBase.storageRevision){
+          // Restore already verified this legacy format. Add only a revision;
+          // keep its original elapsed marker and every guest byte.
+          resumeBase=await rebaseCheckpointClock(await db,{rom:launchRom,seen:saved,capturedAt:saved.capturedAt,isCurrent:owns,signal:controller.signal});
+          if(!resumeBase)throw Error('Your checkpoint changed. Reopen Paradise to load the latest save.');
+          paradiseIdentity={id:launchRom.id,rev:resumeBase.storageRevision,at:resumeBase.capturedAt};
+        }
+        journal=await openParadiseJournal(launchRom.id);
+        setLoading('Catching up Paradise','Keep Safari open. Pause if you need to leave.',0);
+        candidate.free();candidate=null;
+        const staged=await replayParadiseShadow({open:async()=>{const c=await buildSession();c.set_rom_name(launchRom.name);return c;},
+          base:resumeBase,target:Date.now(),journal,signal:controller.signal,owns,
+          commit:async(state,capturedAt,seen,signal)=>writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal}),
+          onProgress:(done,total)=>setLoading('Catching up Paradise',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
         });
-        if (!owns() || controller.signal.aborted) throw Error('Paradise launch interrupted. Launch again to resume.');
-        if (staged) { paradiseHead=staged.row; $('#status').dataset.paradiseReplayMs=String(staged.elapsedMs); }
+        candidate=staged.core;paradiseHead=staged.row;$('#status').dataset.paradiseReplayMs=String(staged.elapsedMs);
+      } catch(error) {
+        if(error?.name==='AbortError'&&paradiseIdentity&&model==='paradise'&&activeRom?.id===launchRom.id&&!$('#workspace').hidden){
+          hideLoading();paradiseResumeChoice=paradiseIdentity;
+          $('#paradiseSkip').hidden=false;$('#paradiseLong').hidden=false;
+          updateStatus('CATCH-UP PAUSED · SAVE KEPT');
+          toast('Your playable save is unchanged. Launch again to continue catching up.');
+          return;
+        }
+        throw error;
       } finally {
-        window.removeEventListener('pagehide',exit);
-        document.removeEventListener('visibilitychange',hide);
+        journal?.close();paradiseLongController=null;
+        $('#pauseLongParadise').hidden=true;
+        window.removeEventListener('pagehide',exit);document.removeEventListener('visibilitychange',hide);
       }
     }
     if (!pauseOfflineRtc && classicClockModel(launchModel) && saved?.state && Number.isSafeInteger(saved.capturedAt) && !skipClassicReplay) {
       const controller=new AbortController();
-      const exit=()=>controller.abort();
+      const exit=()=>controller.abort(new DOMException('Catch-up paused. Launch again to continue.','AbortError'));
       const hide=()=>{ if(document.hidden)exit(); };
-      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel;
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
       const target=Date.now();
-      $('#classicSkip').hidden=!(target-saved.capturedAt>CLASSIC_MAX_MS);
+      $('#classicSkip').hidden=!(target>saved.capturedAt);
       window.addEventListener('pagehide',exit,{once:true});
       document.addEventListener('visibilitychange',hide);
       try {
         setLoading('Resuming clock','Checking elapsed time',0);
+        $('#pauseClockReplay').hidden=false;
+        $('#pauseClockReplay').onclick=exit;
         const staged=await stageClassicClock({
           candidate,saved,target,signal:controller.signal,owns,
-          commit:async(state,capturedAt,seen)=>writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
+          journal:createOfflineClockJournal(await db,{rom:launchRom,seen:saved,owns,signal:controller.signal}),
           onProgress:(done,total)=>setLoading('Resuming clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
         });
         if(staged){ classicHead=staged.row; $('#status').dataset.classicReplayMs=String(staged.elapsedMs); }
@@ -647,17 +755,32 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       const hide=()=>{if(document.hidden)exit();};
       const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model==='on';
       const target=Date.now();
-      $('#meetsSkipClock').hidden=!(target-saved.capturedAt>MEETS_MAX_GAP_MS);
+      $('#meetsSkipClock').hidden=true;
       window.addEventListener('pagehide',exit,{once:true});
       document.addEventListener('visibilitychange',hide);
       try{
         setLoading('Resuming Meets / On clock','Checking elapsed time',0);
-        const staged=await resumeMeetsClock({
-          candidate,saved,target,signal:controller.signal,owns,
-          commit:async(state,capturedAt,seen)=>writeCheckpoint(await db,{rom:launchRom,seen,state,capturedAt,isCurrent:owns,signal:controller.signal}),
-          onProgress:(done,total)=>setLoading('Resuming Meets / On clock',Math.floor(done/1000)+' of '+Math.ceil(total/1000)+' seconds replayed',done/total)
-        });
-        if(staged){meetsHead=staged.row;$('#status').dataset.meetsReplayMs=String(staged.elapsedMs);}
+        const journal=await openMeetsShadowReplay(await db,{rom:launchRom,seen:saved,target,isCurrent:owns,signal:controller.signal});
+        const from=journal.head;
+        if(from!==saved){
+          try{await candidate.restore(new Uint8Array(from.state));}
+          catch{throw Error('The Meets / On catch-up checkpoint could not be restored. Use Pause RTC to reopen the original save.');}
+        }
+        const offset=from.capturedAt-saved.capturedAt;
+        $('#status').dataset.meetsReplayFromMs=String(offset);
+        if(from!==saved&&from.capturedAt===target){
+          const row=await journal.commit(new Uint8Array(from.state),target,from);
+          if(!row)throw Error('Meets / On checkpoint changed in another tab. Launch again to use the latest save.');
+          meetsHead=row;
+          $('#status').dataset.meetsReplayMs='0';
+        }else{
+          const staged=await resumeMeetsClock({
+            candidate,saved:from,target,signal:controller.signal,owns,commit:journal.commit,
+            onProgress:(done,total)=>setLoading('Resuming Meets / On clock',Math.floor((offset+done)/1000)+' of '+Math.ceil((offset+total)/1000)+' seconds replayed',(offset+done)/(offset+total))
+          });
+          if(staged){meetsHead=staged.row;$('#status').dataset.meetsReplayMs=String(staged.elapsedMs);}
+        }
+        if(!owns()||controller.signal.aborted)throw Error('Meets / On launch interrupted. Launch again to resume.');
       }finally{
         window.removeEventListener('pagehide',exit);
         document.removeEventListener('visibilitychange',hide);
@@ -665,6 +788,8 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     }
     if (core) stop({ save: false });
     core = candidate; candidate = null;
+    if(t7NormalModel(launchModel))t7NormalSessions.set(core,{seen:t7Head,tail:Promise.resolve(),blocked:bootFresh&&Boolean(t7Head),legacy:!bootFresh&&Boolean(t7Head)&&!isT7Full(t7Head.state)});
+    if(normalColorModel(launchModel))normalColorSessions.set(core,{seen:colorHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(colorHead),legacy:core.restoredLegacy()});
     if (launchModel === 'fouru') fouruSessions.set(core,{seen:fouruHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(fouruHead)});
     if (launchModel === 'paradise') paradiseSessions.set(core,{seen:paradiseHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(paradiseHead)});
     if (classicClockModel(launchModel)) classicSessions.set(core,{seen:classicHead,tail:Promise.resolve(),blocked:bootFresh&&Boolean(classicHead)});
@@ -698,7 +823,9 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     raf = requestAnimationFrame(loop);
     clearInterval(autoSave); autoSave = setInterval(() => { if (!durableModel(model) || !document.hidden) void saveState(false).catch(console.error); }, 15000);
     updateStatus(recover ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true);
+    if(t7NormalModel(launchModel)&&!bootFresh&&t7Head&&!isT7Full(t7Head.state))toast('Battery save loaded without offline catch-up. Save now creates a full checkpoint and keeps the original.');
     if (recover) toast('Original checkpoint kept. Use Save now only after checking your pet.');
+    if(normalColorSessions.get(core)?.legacy)toast('Old flash save opened. Use Save now only after checking your pet and its in-game clock.');
     await refreshKey();
     hideLoading();
   } catch (error) {
@@ -706,10 +833,14 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if (!core) updateStatus('BOOT FAILED');
     toast(error.message || String(error));
   } finally {
+    $('#pauseClockReplay').hidden=true; $('#pauseClockReplay').onclick=null;
     candidate?.free(); launchPending = false;renderRtcInfo();
   }
 }
 $('#launch').onclick = () => launchDevice();
+$('#paradiseSkip').onclick = () => {if(paradiseResumeChoice)void launchDevice({skipParadiseChoice:paradiseResumeChoice});};
+$('#paradiseLong').onclick=()=>{if(paradiseResumeChoice)void launchDevice({longParadiseChoice:paradiseResumeChoice});};
+$('#pauseLongParadise').onclick=()=>paradiseLongController?.abort();
 $('#classicSkip').onclick = () => launchDevice({skipClassicReplay:true});
 $('#meetsSkipClock').onclick=()=>launchDevice({skipMeetsReplay:true});
 $('#recoverPix').onclick = () => launchDevice({recover:true});
@@ -752,6 +883,7 @@ function paintLcd(rgba) {
   const w=core.width(),h=core.height();
   if(!frameImage||frameImage.width!==w||frameImage.height!==h)frameImage=new ImageData(w,h);
   if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);}
+  if(t7NormalModel(model))return;
   const status=$('#status'),pc=`0x${core.program_counter?.()?.toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
   if(status.dataset.pc!==pc)status.dataset.pc=pc;
   if(status.dataset.cycles!==cpu)status.dataset.cycles=cpu;
@@ -808,6 +940,8 @@ function loop(now) {
     }
     if (refreshDiagnostics) $('#clock').textContent = model === 'paradise'
       ? `DEVICE RTC · ${core.rtc_seconds().toLocaleString()}s · ${emulationSpeed}×${core.deep_sleep() ? ' · SLEEP' : ''}`
+      : normalColorModel(model) ? (core.rtc_seconds() ? 'GAME CLOCK · '+new Date(core.rtc_seconds()*1000).toISOString().slice(11,19) : 'GAME CLOCK · Not set')
+      : t7NormalModel(model) ? 'CLOCK · '+(isOfflineRtcPaused(model,activeRom?.id)?'PAUSED WHILE CLOSED':t7NormalSessions.get(core)?.legacy?'SAVE TO ENABLE CATCH-UP':'CATCH-UP ON')
       : isPix(model) ? `CPU · ${core.execution_cycles().toLocaleString()} cycles · ${emulationSpeed}×`
       : `RTC · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
     raf = requestAnimationFrame(loop);
@@ -815,7 +949,20 @@ function loop(now) {
 }
 
 const heldButtons = { a: new Set(), b: new Set(), c: new Set(), select: new Set() };
-const pointerButtons = new Map();
+const pointerButtons = new Map(), pointerStarts = new Map(), pointerReleases = new Map();
+const gameButtons = [...document.querySelectorAll('[data-key]')];
+const touchFeedback = new Map();
+function setTouchFeedback(element,id,pressed){
+  if(pressed)touchFeedback.set(id,element);
+  else touchFeedback.delete(id);
+  element.toggleAttribute('data-touching',[...touchFeedback.values()].includes(element));
+}
+function clearTouchFeedback(){
+  for(const element of touchFeedback.values())element.removeAttribute('data-touching');
+  touchFeedback.clear();
+  for(const element of gameButtons){if(!heldButtons[element.dataset.key])element.classList.remove('held');}
+}
+
 const wheelRepeat = new Map();
 function dispatchButtons() {
   if (!core) return;
@@ -835,24 +982,25 @@ function syncButtons() {
   }
   if(next===buttonMask&&nextTouch===touchButtonMask)return;
   buttonMask=next;touchButtonMask=nextTouch;
-  dispatchButtons();
-  document.querySelectorAll('.controls [data-key]').forEach((element) => {
+  gameButtons.forEach((element) => {
     if (heldButtons[element.dataset.key]) element.classList.toggle('held', heldButtons[element.dataset.key].size > 0);
   });
+  dispatchButtons();
 }
 function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
 function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
 function releaseAllButtons() {
+  clearTouchFeedback();
   for (const timer of wheelRepeat.values()) clearInterval(timer);
   wheelRepeat.clear();
-  pointerButtons.clear();
+  for(const timer of pointerReleases.values())clearTimeout(timer);
+  pointerReleases.clear();pointerStarts.clear();pointerButtons.clear();
   Object.values(heldButtons).forEach((sources) => sources.clear());
   syncButtons();
 }
-document.querySelectorAll('[data-key]').forEach((element) => {
+gameButtons.forEach((element) => {
   const key = element.dataset.key;
   const press = (id, x) => {
-    void resumeAudio();
     if (key === 'up' || key === 'down') {
       if (wheelRepeat.has(id)) return;
       const step = key === 'up' ? 1 : -1;
@@ -862,9 +1010,16 @@ document.querySelectorAll('[data-key]').forEach((element) => {
       return;
     }
     if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
-    pointerButtons.set(id, key); holdButton(key, id);
+    if(pointerReleases.has(id))release(id);
+    pointerStarts.set(id,performance.now());pointerButtons.set(id,key);holdButton(key,id);
   };
-  const release = (id) => {
+  const release = (id,min=0) => {
+    clearTimeout(pointerReleases.get(id));pointerReleases.delete(id);
+    const began=pointerStarts.get(id),left=min-(performance.now()-began);
+    if(left>0&&heldButtons[key]){
+      pointerReleases.set(id,setTimeout(()=>release(id),left));return;
+    }
+    pointerStarts.delete(id);
     if (wheelRepeat.has(id)) { clearInterval(wheelRepeat.get(id)); wheelRepeat.delete(id); element.classList.remove('held'); }
     const pressed = pointerButtons.get(id);
     if (pressed) { pointerButtons.delete(id); releaseButton(pressed, id); }
@@ -874,11 +1029,21 @@ document.querySelectorAll('[data-key]').forEach((element) => {
     if (event.button!==0) return;
     const facing=event.pointerType==='touch'?'touch-pointer':'pointer';
     const id=`${facing}:${event.pointerId}`;
+    setTouchFeedback(element,id,true);
     try {element.setPointerCapture?.(event.pointerId);} catch {}
     press(id, event.clientX);
   }, { passive: false });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    element.addEventListener(name, (event) => { event.preventDefault(); release(`pointer:${event.pointerId}`); release(`touch-pointer:${event.pointerId}`); }, { passive: false });
+    element.addEventListener(name,(event)=>{
+      event.preventDefault();
+      for(const family of ['pointer:','touch-pointer:']){
+        const id=family+event.pointerId;
+        setTouchFeedback(element,id,false);
+        // A valid tap survives one slow frame. Cancellation never keeps input held.
+        if(name==='lostpointercapture'&&pointerReleases.has(id))continue;
+        release(id,name==='pointerup'&&core&&running&&!isPix(model)?34:0);
+      }
+    },{passive:false});
   }
   if (!('PointerEvent' in window)) {
     element.addEventListener('touchstart', (event) => {
@@ -954,7 +1119,7 @@ $('#reset').onclick = async () => {
     return launchDevice({ fresh: true });
   }
   if (launchPending) return;
-  if (core && (model === 'paradise' || model==='on' || classicClockModel(model))) {
+  if (core && (model === 'paradise' || model==='on' || classicClockModel(model) || t7NormalModel(model))) {
     const session = core;
     releaseAllButtons();
     try { await saveState(false); }
@@ -980,8 +1145,8 @@ async function saveState(notify = true) {
   const rom = activeRom, which = model, session = core;
   const meta = { points: Number($('#points').value) || 0, character: $('#character').value };
   if (durableModel(which)) {
-    const token = (which === 'fouru' ? fouruSessions : which === 'paradise' ? paradiseSessions : which === 'on' ? meetsSessions : classicSessions).get(session);
-    if(!token)return;
+    const token = (t7NormalModel(which)?t7NormalSessions:normalColorModel(which)?normalColorSessions:which === 'fouru' ? fouruSessions : which === 'paradise' ? paradiseSessions : which === 'on' ? meetsSessions : classicSessions).get(session);
+    if(!token||token.legacy&&!notify)return;
     if (token?.blocked) {
       if (notify) throw Error('Existing checkpoint kept. Relaunch the device to load it.');
       return;
@@ -996,7 +1161,7 @@ async function saveState(notify = true) {
         if (!current()) return false;
         throw Error('Checkpoint changed in another tab. Relaunch the device to load the latest save.');
       }
-      token.seen = next;
+      token.seen = next;token.legacy=false;
       return true;
     });
     token.tail = write.catch(() => {});
@@ -1140,12 +1305,38 @@ $('#exportSave').onclick = async () => {
   const record = activeRom && await getSave(activeRom); if (!record) return toast('No checkpoint to export');
   download(new Blob([record.state], { type: 'application/octet-stream' }), `${activeRom.name}.ppsave`);
 };
+$('#exportColorOriginal').onclick=async()=>{
+  const rom=activeRom;
+  if(!rom||!normalColorModel(rom.model))return;
+  const old=await get('saves','color-legacy-original:'+rom.id);
+  if(activeRom!==rom)return;
+  if(!(old?.state instanceof ArrayBuffer)||old.romHash!==rom.hash||old.model!==rom.model)
+    return toast('No original color save backup is available yet.');
+  download(new Blob([old.state],{type:'application/octet-stream'}),rom.name+'.original.ppsave');
+};
 $('#importSave').onclick = () => $('#saveFile').click();
 $('#saveFile').onchange = async (event) => {
   try {
     const file = event.target.files[0]; if (!file || !activeRom) return;
     const rom = activeRom, which = model, session = core;
     const state = await file.arrayBuffer();
+    if(t7NormalModel(which)){
+      const current=()=>core===session&&activeRom?.id===rom.id&&model===which&&!launchPending;
+      const token=session&&t7NormalSessions.get(session);
+      const replace=async()=>{
+        if(!current())throw Error('Device changed. Import again.');
+        const seen=await getSave(rom);
+        const candidate=await createNormalT7Core(rom,new Uint8Array(rom.rom),state);
+        try{
+          const next=await writeCheckpoint(await db,{rom,seen,state:await candidate.save(),isCurrent:current});
+          if(!next)throw Error('Checkpoint changed. The stored save was kept.');
+          if(session&&current())stop({save:false});
+        }finally{candidate.free();}
+      };
+      const work=token?token.tail.then(replace):replace();
+      if(token)token.tail=work.catch(()=>{});
+      await work;toast('Save imported. Launch the device to play it.');return;
+    }
     if (which === 'fouru') {
       const current = () => core === session && activeRom?.id === rom.id && model === which && !launchPending;
       const token = session && fouruSessions.get(session);
@@ -1165,6 +1356,24 @@ $('#saveFile').onchange = async (event) => {
       await work;
       toast('Save imported. Launch 4U to play it.');
       return;
+    }
+    if(normalColorModel(which)){
+      const current=()=>core===session&&activeRom?.id===rom.id&&model===which&&!launchPending;
+      const token=session&&normalColorSessions.get(session);
+      const replace=async()=>{
+        if(!current())throw Error('Device changed. Import again.');
+        const seen=await getSave(rom),candidate=await createNormalColorCore(which,new Uint8Array(rom.rom));
+        try{
+          candidate.restore(new Uint8Array(state));
+          // Imported states have no trusted wall marker. The next normal save anchors one.
+          const next=await writeCheckpoint(await db,{rom,seen,state:new Uint8Array(state),isCurrent:current});
+          if(!next)throw Error('Checkpoint changed. Stored save kept.');
+          if(session&&current())stop({save:false});
+        }finally{candidate.free();}
+      };
+      const work=token?token.tail.then(replace):replace();
+      if(token)token.tail=work.catch(()=>{});
+      await work;toast('Save imported. Launch the device to play it.');return;
     }
     if (classicClockModel(which) || which==='on') {
       const current=()=>core===session&&activeRom?.id===rom.id&&model===which&&!launchPending;
@@ -1324,7 +1533,6 @@ async function requestCareAlertPermission() {
     const pushReady = result === 'granted' && await enablePush().catch(error => {
       console.warn('Closed-app push unavailable:', error); return false;
     });
-    $('#testPush').hidden = !pushReady;
     $('#enableCareAlerts').textContent = result === 'granted' ? 'Care alerts on' : 'Enable care alerts';
     toast(result !== 'granted' ? 'Notification permission was not granted'
       : pushReady ? 'Push alerts enabled; install this app to Home Screen on iOS'
@@ -1332,11 +1540,6 @@ async function requestCareAlertPermission() {
   } catch (error) { toast(error.message || String(error)); }
 }
 $('#enableCareAlerts').onclick = requestCareAlertPermission;
-$('#testPush').hidden = !hasPushSubscription();
-$('#testPush').onclick = async () => {
-  try { await sendTestPush(); toast('Close the app now; a sample notification is scheduled in 15 seconds'); }
-  catch (error) { toast(error.message || String(error)); }
-};
 navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
 const routedDevice = new URL(location.href).searchParams.get('device');
 const routedModel = new URL(location.href).searchParams.get('model') === 'pix' ? 'pix' : null;

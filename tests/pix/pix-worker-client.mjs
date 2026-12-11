@@ -1,7 +1,7 @@
-export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false}) {
-  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-input-reset-1',import.meta.url),{type:'module'});
+export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false,modelId=14}) {
+  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-combined-rtc-1',import.meta.url),{type:'module'});
   let serial=0, size, cycles=0n, pc=0, frame=new Uint8Array(), signals='', source='test', wakes=0;
-  let staging=replayCandidate, replayStarted=false, replayProgress;
+  let staging=replayCandidate, replayAt=null, replayProgress, replayHeartbeat, replayPending=false;
   let stopping=false, terminated=false, commandActive=null, commandSpeed=null;
   const pending=new Map();
   const audio=[];
@@ -17,6 +17,7 @@ export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},star
   worker.addEventListener('messageerror',()=>fail(new Error('Pix worker reply could not be decoded')));
   worker.addEventListener('message',({data})=>{
     if(data.kind==='replayProgress'){replayProgress?.(data.elapsedMs);return;}
+    if(data.kind==='replayHeartbeat'){replayHeartbeat?.();return;}
     if(data.kind==='frame'){
       if(stopping)return;
       pc=data.pc;cycles=data.cycles;frame=data.frame;signals=data.signals;source=data.source;
@@ -49,7 +50,7 @@ export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},star
   function free(){if(staging)return discard();if(stopping)return;send({kind:'state',active:false,speed:1});stopping=true;maybeTerminate();}
   let startupTimer;
   try{
-    size=await Promise.race([request('init',{rom,frameAck:true,replayCandidate}),new Promise((_,reject)=>{
+    size=await Promise.race([request('init',{rom,frameAck:true,replayCandidate,modelId}),new Promise((_,reject)=>{
       startupTimer=setTimeout(()=>reject(new Error('Pix worker did not start in time')),startupTimeoutMs);
     })]);
   }catch(error){
@@ -58,29 +59,31 @@ export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},star
     pending.clear();maybeTerminate();
     throw error;
   }finally{clearTimeout(startupTimer);}
-  async function replayClock({state,from,through,signal,timeoutMs=90_000,onProgress=()=>{}}){
-    if(!staging||replayStarted||stopping)throw Error('Pix replay requires a fresh candidate');
-    replayStarted=true;
+  async function replayClock({state,from,through,signal,timeoutMs,onProgress=()=>{}}){
+    if(!staging||replayPending||stopping||(replayAt===null ? !(state instanceof Uint8Array) : state!==undefined||from!==replayAt))
+      throw Error('Pix replay does not match the hidden candidate');
+    replayPending=true;
     const cancel=()=>discard(signal.reason);
     if(signal?.aborted){cancel();throw signal.reason;}
     signal?.addEventListener('abort',cancel,{once:true});
-    const timer=setTimeout(()=>discard(new DOMException('Pix clock replay timed out','TimeoutError')),timeoutMs);
+    const timer=Number.isFinite(timeoutMs)&&timeoutMs>0 ? setTimeout(()=>discard(new DOMException('Pix clock replay timed out','TimeoutError')),timeoutMs) : null;
     let last=0, idle;
     const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>discard(new DOMException('Pix clock replay stopped progressing','TimeoutError')),7500);};
     replayProgress=elapsedMs=>{
       if(!Number.isSafeInteger(elapsedMs)||elapsedMs<=last||elapsedMs>through-from||stopping)return;
       last=elapsedMs;arm();onProgress(elapsedMs);
     };
+    replayHeartbeat=()=>{if(!stopping)arm();};
     arm();
     try{
       const result=await request('replay',{state,from,through});
       signal?.throwIfAborted();
-      return result;
+      replayAt=result.through;return result;
     }catch(error){discard(error);throw error;}
-    finally{clearTimeout(timer);clearTimeout(idle);replayProgress=undefined;signal?.removeEventListener('abort',cancel);}
+    finally{replayPending=false;clearTimeout(timer);clearTimeout(idle);replayProgress=undefined;replayHeartbeat=undefined;signal?.removeEventListener('abort',cancel);}
   }
   async function adoptReplay(){
-    if(!staging||!replayStarted||stopping)throw Error('Pix replay is not available for adoption');
+    if(!staging||replayAt===null||replayPending||stopping)throw Error('Pix replay is not available for adoption');
     await request('adoptReplay');
     staging=false;
   }

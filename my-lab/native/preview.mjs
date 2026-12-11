@@ -33,14 +33,28 @@ sound.onclick=async()=>{
   soundStatus.textContent='Game sound enabled.';mine.postMessage({type:'audioControl',enabled:true});
 };
 
-let held=new Map();
+const held=new Map(), MIN_TAP=70;
 const buttons=[...document.querySelectorAll('[data-mask]')];
 const controls=()=>{
-  const mask=[...held.values()].reduce((a,b)=>a|b,0);
+  const mask=[...held.values()].reduce((a,b)=>a|b.mask,0);
   worker?.postMessage({type:'input',mask});
   for(const button of buttons)button.dataset.held=String(Boolean(mask&Number(button.dataset.mask)));
 };
-const allUp=()=>{held.clear();controls();};
+const press=(id,mask)=>{
+  const old=held.get(id);
+  if(old&&!old.timer)return;
+  if(old)clearTimeout(old.timer);
+  held.set(id,{mask,downAt:performance.now(),timer:0});controls();
+};
+const release=(id,minimum=0)=>{
+  const entry=held.get(id);if(!entry)return;
+  clearTimeout(entry.timer);
+  const left=minimum-(performance.now()-entry.downAt);
+  if(left>0)entry.timer=setTimeout(()=>release(id),left);
+  else{held.delete(id);controls();}
+};
+const allUp=()=>{for(const entry of held.values())clearTimeout(entry.timer);held.clear();controls();};
+
 const stop=()=>{
   ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
  const running=worker;worker=null;
@@ -53,7 +67,7 @@ const stop=()=>{
    running.postMessage({type:'close'});
  });
   closeBarrier=settled;
-  held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;$('#file').disabled=false;
+  allUp();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;$('#file').disabled=false;
   ctx.clearRect(0,0,160,128);
   return settled;
 };
@@ -164,13 +178,24 @@ $('#file').onchange=async()=>{
   }catch{if(serial===generation){stop();status.textContent='Could not read the local My Lab image.';}}
 };
 for(const button of buttons){
-  button.onclick=e=>{if(e.detail!==0||field.disabled)return;const k=Symbol();held.set(k,Number(button.dataset.mask));controls();setTimeout(()=>{held.delete(k);controls();},140);};
-  button.onpointerdown=e=>{if(field.disabled)return;try{button.setPointerCapture(e.pointerId);}catch{}held.set(e.pointerId,Number(button.dataset.mask));controls();};
-  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{held.delete(e.pointerId);controls();};
+  const mask=Number(button.dataset.mask);
+  button.onclick=e=>{if(e.detail!==0||field.disabled)return;const id=Symbol();press(id,mask);release(id,MIN_TAP);};
+  button.onpointerdown=e=>{
+    if(field.disabled||e.button!==0)return;
+    try{button.setPointerCapture(e.pointerId);}catch{}
+    press(e.pointerId,mask);
+  };
+  button.onpointerup=e=>release(e.pointerId,MIN_TAP);
+  button.onpointercancel=e=>release(e.pointerId);
+  button.onlostpointercapture=e=>{if(!held.get(e.pointerId)?.timer)release(e.pointerId);};
 }
 const key={a:1,s:2,d:4};
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!field.disabled&&key[k]&&!e.repeat){held.set(k,key[k]);controls();}});
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(key[k]){held.delete(k);controls();}});
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(field.disabled||!key[k]||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,select,textarea,[contenteditable]'))return;
+  e.preventDefault();press(k,key[k]);
+});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(key[k])release(k,MIN_TAP);});
 window.addEventListener('blur',allUp);
 function pauseForBackground(){
   if(worker)worker.postMessage({type:'lifecycle',suspended:true});
@@ -187,7 +212,7 @@ window.addEventListener('pagehide',event=>{
   if(event.persisted){pauseForBackground();return;}
   const wasRunning=!!worker;
   ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
-  const leaving=worker;worker=null;leaving?.postMessage({type:'close'});held.clear();controls();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;ctx.clearRect(0,0,160,128);
+  const leaving=worker;worker=null;leaving?.postMessage({type:'close'});allUp();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;ctx.clearRect(0,0,160,128);
   if(wasRunning)status.textContent='My Lab closed. Choose the same local image to resume saved progress.';
 });
 window.addEventListener('pageshow',event=>{

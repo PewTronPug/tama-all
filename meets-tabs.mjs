@@ -15,8 +15,8 @@ export function initMeetsTabs(root,{keepBaby=async()=>{throw Error('Baby transfe
   live.hidden=name!=='live';star.hidden=name!=='star';
   if(name==='star' && !frame){
    frame=document.createElement('iframe');
-   frame.title='Star Trial: disposable Meets / On copy';
-   frame.src='./experiments/meets-star/studio/?embedded=1';
+   frame.title='Star Trail: disposable Meets / On copy';
+   frame.src='./star-trail/studio/?embedded=1';
    frame.loading='eager';
    frame.addEventListener('load',notify);
    mount.replaceChildren(frame);

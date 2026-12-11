@@ -53,7 +53,12 @@ $('#confirm-remove').onclick=()=>{
   request('deleteSave',id);
 };
 const held=new Map(), MIN_TAP=70;
-const controls=()=>worker?.postMessage({type:'input',mask:[...held.values()].reduce((a,b)=>a|b.mask,0)});
+const buttons=[...document.querySelectorAll('[data-mask]')];
+const controls=()=>{
+  const mask=[...held.values()].reduce((a,b)=>a|b.mask,0);
+  for(const button of buttons)button.dataset.held=String(Boolean(mask&Number(button.dataset.mask)));
+  worker?.postMessage({type:'input',mask});
+};
 function press(id,mask){
   if(held.has(id))return;
   held.set(id,{mask,since:performance.now(),timer:0});controls();
@@ -108,7 +113,7 @@ $('#file').onchange=async()=>{
     mine.postMessage({type:'open',bytes},[bytes]);
   }catch{if(serial===generation){stop();status.textContent='Could not read the local compatibility image.';}}
 };
-for(const button of document.querySelectorAll('[data-mask]')){
+for(const button of buttons){
   const mask=Number(button.dataset.mask);
   button.onclick=e=>{if(e.detail!==0||field.disabled)return;const id=Symbol();press(id,mask);release(id,140);};
   button.onpointerdown=e=>{

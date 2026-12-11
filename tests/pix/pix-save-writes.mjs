@@ -10,14 +10,14 @@ function sameBytes(a,b){
 }
 function sameState(row,seen){
   if(!row||!seen)return !row&&!seen;
-  if(row.model!=='pix'||seen.model!=='pix'||row.id!==seen.id||row.romHash!==seen.romHash)return false;
+  if(row.model!==seen.model||row.id!==seen.id||row.romHash!==seen.romHash)return false;
   if(rev(row)||rev(seen))return textOk(rev(row))&&rev(row)===rev(seen)&&row.pixClockThrough===seen.pixClockThrough;
   return row.updated===seen.updated&&sameBytes(row.state,seen.state);
 }
 const revision=()=>crypto.randomUUID();
 // Resolve only after durable transaction completion; aborts never report success.
-function modify(db,{id,romHash,signal},op){
-  if(!textOk(id)||!textOk(romHash))return Promise.reject(new TypeError('Invalid Pix save identity'));
+function modify(db,{id,romHash,signal,model='pix'},op){
+  if(!['pix','pixparty'].includes(model)||!textOk(id)||!textOk(romHash))return Promise.reject(new TypeError('Invalid Pix save identity'));
   if(signal?.aborted)return Promise.reject(signal.reason);
   return new Promise((ok,bad)=>{
     const tx=db.transaction(['saves','meta','roms'],'readwrite');
@@ -28,7 +28,7 @@ function modify(db,{id,romHash,signal},op){
     tx.oncomplete=()=>{cleanup();ok(result);};
     tx.onabort=()=>{cleanup();bad(error??signal?.reason??tx.error??new DOMException('Pix save aborted','AbortError'));};
     const saves=tx.objectStore('saves'), meta=tx.objectStore('meta');
-    const originalId='pix-original:'+id;
+    const originalId=model+'-original:'+id;
     const rom=tx.objectStore('roms').get(id), current=saves.get(id);
     const legacy=id!==romHash?saves.get(romHash):null;
     const original=meta.get(originalId);
@@ -36,22 +36,22 @@ function modify(db,{id,romHash,signal},op){
     let pending=reads.length;
     for(const r of reads)r.onsuccess=()=>{
       if(--pending)return;
-      if(rom.result?.model!=='pix'||rom.result?.hash!==romHash)return;
-      if(current.result&&(current.result.model!=='pix'||current.result.romHash!==romHash))return;
-      const fallback=legacy?.result?.model==='pix'&&legacy.result.romHash===romHash?legacy.result:null;
+      if(rom.result?.model!==model||rom.result?.hash!==romHash)return;
+      if(current.result&&(current.result.model!==model||current.result.romHash!==romHash))return;
+      const fallback=legacy?.result?.model===model&&legacy.result.romHash===romHash?legacy.result:null;
       try{result=op({saves,meta,originalId,original:original.result,current:current.result,fallback,source:current.result??fallback});}
       catch(e){error=e;abort();}
     };
   });
 }
-export function commitPixSession(db,{id,romHash,seen,state,capturedAt=null,romName,metadata,preserveOriginal=false,signal}){
+export function commitPixSession(db,{id,romHash,seen,state,capturedAt=null,romName,metadata,preserveOriginal=false,signal,model='pix'}){
   if(!(state instanceof Uint8Array)||!state.byteLength||(capturedAt!==null&&!timeOk(capturedAt)))
     return Promise.reject(new TypeError('Invalid Pix snapshot'));
-  return modify(db,{id,romHash,signal},({saves,meta,originalId,original,current,source})=>{
+  return modify(db,{id,romHash,signal,model},({saves,meta,originalId,original,current,source})=>{
     if(!sameState(source,seen))return null;
     if(capturedAt!==null&&timeOk(current?.pixClockThrough)&&capturedAt<current.pixClockThrough)return null;
     if(preserveOriginal&&!original&&source?.state)meta.put({id:originalId,state:source.state});
-    const row={id,romHash,model:'pix',romName,state:state.buffer.slice(state.byteOffset,state.byteOffset+state.byteLength),
+    const row={id,romHash,model,romName,state:state.buffer.slice(state.byteOffset,state.byteOffset+state.byteLength),
       updated:Date.now(),pixStorageRevision:revision(),meta:source?.meta??metadata??{}};
     // Import/fallback may overwrite explicitly but never seeds a wall-clock interval.
     if(capturedAt!==null)row.pixClockThrough=capturedAt;
@@ -60,10 +60,10 @@ export function commitPixSession(db,{id,romHash,seen,state,capturedAt=null,romNa
   });
 }
 // Metadata writes do not copy stale snapshot bytes or advance the clock.
-export function updatePixSaveMetadata(db,{id,romHash,metadata,signal}){
-  return modify(db,{id,romHash,signal},({saves,current,source})=>{
+export function updatePixSaveMetadata(db,{id,romHash,metadata,signal,model='pix'}){
+  return modify(db,{id,romHash,signal,model},({saves,current,source})=>{
     if(!source)return null;
-    const row=current?{...current,meta:metadata}:{id,romHash,model:'pix',romName:source.romName,state:source.state,
+    const row=current?{...current,meta:metadata}:{id,romHash,model,romName:source.romName,state:source.state,
       updated:Date.now(),meta:metadata,pixStorageRevision:revision()};
     saves.put(row);
     return {revision:row.pixStorageRevision};
