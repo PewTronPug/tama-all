@@ -18,7 +18,7 @@ export class LabAudio {
     Object.assign(this,{Audio,now,clock});this.generation=0;this.on=false;this.silent=true;this.volume=1;
   }
   async enable(){
-    if(this.on)return true;
+    if(this.on&&this.ctx?.state==='running')return true;
     if(!this.Audio)return false;
     if(this.ctx&&this.ctx.state==='closed'){this.ctx=null;this.tone=null;}
     const serial=++this.generation;

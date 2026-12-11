@@ -7,34 +7,87 @@ html[hidden]{display:none!important}
 .tama-kids-player .workspace-grid>.panel,.tama-kids-player .work-grid>.setup-panel,.tama-kids-player #workspace>.workspace-head,.tama-kids-player #workspace .tools,.tama-kids-player .player-top,
 .tama-kids-player .player-bottom,.tama-kids-player #playerKeyboardHint,.tama-kids-player #pixCameraPanel,
 .tama-kids-player #playerOptions,.tama-kids-player #meetsStudio,.tama-kids-player #backupPanel,.tama-kids-player #pixSaveChoices{display:none!important}
-.tama-kids-player #workspace{width:100%;min-height:100dvh;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);margin:0}
-.tama-kids-player #workspace .workspace-grid,.tama-kids-player #workspace .work-grid{display:block!important;width:100%;padding:0;margin:0}
-.tama-kids-player #workspace .player-card{width:min(100%,520px);min-height:100dvh;max-width:none;box-sizing:border-box;margin:auto;padding:6px 0 12px;background:transparent;border:0;box-shadow:none;display:flex;flex-direction:column;justify-content:flex-start}
+/* Reserve space for every visible control before fitting the LCD. The canvas
+   cannot contribute its intrinsic height to the flexible row. */
+.tama-kids-player #workspace,.tama-kids-player main:has(.play){
+  --kids-gap:clamp(4px,1.25dvh,10px);
+  --kids-button:clamp(54px,9dvh,76px);
+  width:100%;max-width:none;box-sizing:border-box;margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+    max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  height:100vh;height:100dvh;min-height:280px;
+}
+.tama-kids-player #workspace>:not(.workspace-grid):not(.work-grid){display:none!important}
+.tama-kids-player #workspace .workspace-grid,.tama-kids-player #workspace .work-grid{
+  display:block!important;width:100%;height:100%;min-height:0;padding:0;margin:0;
+}
+.tama-kids-player #workspace .player-card{
+  width:100%;max-width:none;height:100%;min-height:0;box-sizing:border-box;margin:0;padding:0;
+  background:transparent;border:0;box-shadow:none;position:relative;inset:auto;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+}
 .tama-kids-player .player-card>:not(.kids-play-bar):not(#shell):not(.controls):not(#pixShutter):not(#paradiseWheel){display:none!important}
-.kids-play-bar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr) minmax(44px,1fr);gap:5px;align-items:center;margin:0 0 8px;color:#a1ffd9}
+.kids-play-bar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr) minmax(44px,1fr);gap:5px;align-items:center;margin:0 0 var(--kids-gap,8px);color:#a1ffd9}
 .kids-play-bar strong{text-align:center;text-shadow:0 0 8px #92ffd879;font-size:clamp(1rem,4vw,1.4rem);line-height:1.15;overflow-wrap:anywhere}
 .kids-play-bar button{background:#1f3049;border:1px solid #a1ffd9;border-radius:14px;min-height:48px;touch-action:manipulation;color:#e4fff6;font-weight:800;padding:5px}
 .kids-play-note{color:#fff3db;grid-column:1/-1;text-align:center;margin:0;min-height:0}.kids-play-note:empty{display:none}
-.tama-kids-player #shell{width:min(99%,52dvh);min-height:0;max-width:none;margin:0 auto;border-color:#3c4b6d;background:#1c2541;padding:8px;flex-shrink:0}
-.tama-kids-player .controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,460px);gap:10px;margin:8px auto;padding:4px}
-.tama-kids-player .controls [data-key]{min-width:0;width:100%;height:clamp(62px,12dvh,84px);font-size:clamp(1.35rem,6vw,2rem);font-weight:850}
-.tama-kids-player #paradiseWheel:not([hidden]){display:flex;margin:0 auto 8px;gap:10px}
-.tama-kids-player #paradiseWheel button{min-width:62px;min-height:54px}
-.tama-kids-player #pixShutter:not([hidden]){min-height:56px;margin:4px auto}
-.tama-kids-player .kids-play-bar + [hidden]{display:none!important}
-@media (orientation:landscape) and (max-height:600px){
- .tama-kids-player #workspace .player-card{width:min(100%,700px);min-height:100dvh}
- .tama-kids-player #shell{width:min(99%,44dvh)}
- .tama-kids-player .controls [data-key]{height:54px}
- .tama-kids-player #paradiseWheel button{min-height:46px;height:46px}
+.tama-kids-player #workspace .kids-play-bar{grid-row:1;grid-column:1}
+.tama-kids-player #workspace #paradiseWheel:not([hidden]){
+  grid-row:2;grid-column:1;display:flex;justify-content:center;margin:0 0 var(--kids-gap);gap:clamp(4px,2vw,10px);min-width:0;
 }
+.tama-kids-player #workspace #paradiseWheel button{min-width:0;width:clamp(48px,22vw,80px);min-height:48px;height:clamp(48px,7dvh,58px)}
+.tama-kids-player #workspace #shell,.tama-kids-player main .play .screen-frame{
+  position:relative;box-sizing:border-box;width:100%;height:100%;min-height:0;min-width:0;
+  max-width:none;max-height:none;aspect-ratio:auto;margin:0;padding:0;
+  overflow:hidden;background:#151a31;border:2px solid #a88fe0;border-radius:16px;
+}
+.tama-kids-player #workspace #shell{grid-row:3;grid-column:1}
+.tama-kids-player #workspace #shell::before{display:none}
+.tama-kids-player #workspace #screen,.tama-kids-player main .play .screen-frame canvas{
+  position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
+  min-width:0;min-height:0;object-fit:contain;object-position:center;aspect-ratio:auto;
+  background:transparent;border-radius:0;
+}
+.tama-kids-player #workspace .controls{
+  grid-row:4;grid-column:1;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(100%,520px);gap:clamp(4px,2vw,10px);margin:var(--kids-gap) auto 0;padding:0;min-width:0;
+}
+.tama-kids-player #workspace .controls [data-key],.tama-kids-player main .play [data-mask]{
+  min-width:0;width:100%;min-height:0;height:var(--kids-button);
+  font-size:clamp(1.35rem,6vw,2rem);font-weight:850;
+}
+.tama-kids-player #workspace #pixShutter:not([hidden]){
+  grid-row:5;grid-column:1;min-height:48px;margin:var(--kids-gap) auto 0;
+}
+.tama-kids-player .kids-play-bar + [hidden]{display:none!important}
 
 .tama-kids-player main>.lab-header,.tama-kids-player main>.lab-mode,.tama-kids-player main>.launch,.tama-kids-player main>.lab-tools,.tama-kids-player main>#status{display:none!important}
-.tama-kids-player main:has(.play){width:min(100%,520px);padding:6px 10px;min-height:100dvh}
-.tama-kids-player .play .screen-frame{width:min(100%,54dvh);margin:auto}
-.tama-kids-player .play [data-mask]{min-height:68px;font-size:1.6rem}
+.tama-kids-player main:has(.play){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;align-items:stretch}
+.tama-kids-player main>.kids-play-bar{grid-area:1/1}
+.tama-kids-player main .play{
+  grid-area:2/1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+  min-height:0;min-width:0;width:100%;height:100%;margin:0;gap:var(--kids-gap);align-self:stretch;
+}
+.tama-kids-player main .play fieldset{width:min(100%,520px);min-width:0}
 
+@media (orientation:landscape) and (max-height:660px){
+ .tama-kids-player #workspace,.tama-kids-player main:has(.play){--kids-button:clamp(48px,14dvh,64px);min-height:232px}
+ .tama-kids-player #workspace .player-card{
+   grid-template-columns:minmax(0,1fr) clamp(160px,33vw,280px);
+   grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(0,1fr);column-gap:var(--kids-gap);
+ }
+ .tama-kids-player #workspace .kids-play-bar{grid-column:1/-1}
+ .tama-kids-player #workspace #shell{grid-area:2/1/7/2}
+ .tama-kids-player #workspace #paradiseWheel:not([hidden]){grid-area:3/2;justify-content:stretch}
+ .tama-kids-player #workspace #paradiseWheel button{flex:1;width:0}
+ .tama-kids-player #workspace .controls{grid-area:4/2;margin-top:0}
+ .tama-kids-player #workspace #pixShutter:not([hidden]){grid-area:5/2}
+ .tama-kids-player main .play{grid-template-columns:minmax(0,1fr) clamp(160px,33vw,280px);grid-template-rows:minmax(0,1fr);align-items:center}
+}
 .tama-kids-player body{background:radial-gradient(ellipse at 50% -18%,#40285d,transparent 60%),#111323!important}
 .tama-kids-player #shell{border-color:#a88fe0;box-shadow:0 0 16px #bb83ff39;border-radius:20px}
 .tama-kids-player .kids-play-bar button{background:linear-gradient(#392963,#242349);border-color:#c7adff;box-shadow:0 2px 0 #12162e}
 .tama-kids-player .kids-play-bar strong{color:#bfffe7}
+
+.tama-kids-player #kidsSoundStart{grid-column:1/-1;justify-self:center;min-height:44px;padding-inline:16px}
+.tama-kids-player #kidsSoundStart[hidden]{display:none!important}

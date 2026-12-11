@@ -1568,12 +1568,14 @@ const routedDevice = new URL(location.href).searchParams.get('device');
 const routedModel = new URL(location.href).searchParams.get('model') === 'pix' ? 'pix' : null;
 if (!KIDS_PLAY&&routedDevice) void openDeviceId(routedDevice);
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
-async function resumeAudio() {
+let syncKidsSound;
+async function resumeAudio({kidsGesture=false}={}) {
+  if (KIDS_PLAY && (audioMuted || !kidsGesture)) return false;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
     audioContext ??= new AudioContextClass();
-    audioContext.onstatechange = updateAudioStatus;
+    audioContext.onstatechange = () => { updateAudioStatus(); syncKidsSound?.(); };
     if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; }
     if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
     if (!audioAnalyserConnected) { audioGain.connect(audioAnalyser); audioAnalyser.connect(audioContext.destination); audioAnalyserConnected = true; }
@@ -1589,7 +1591,7 @@ async function resumeAudio() {
       unlock.start(0);
     }
     await resumed;
-    updateAudioStatus(); return audioContext.state === 'running';
+    updateAudioStatus(); syncKidsSound?.(); return audioContext.state === 'running';
   }
   catch (e) { console.warn('Web Audio unavailable', e); return false; }
 }
@@ -1674,6 +1676,11 @@ function setParadiseVoice(id, hz, level, generation) {
 function audioParadise(samples, generation) {
   const values = Array.from(samples || []), keep = new Set();
   lastParadiseCoreVoiceCount = 0;
+  // Don't age out guest voices behind the browser's Kids Mode sound lock.
+  if (KIDS_PLAY && (audioMuted || audioContext?.state !== 'running')) {
+    if (paradiseAudioVoices.size || paradiseVoiceState.size) stopParadiseVoices();
+    return;
+  }
   for (let i = 0, voice = 0; i + 1 < values.length; i += 2, voice++) {
     const id = `paradise-${voice}`, hz = values[i], level = values[i + 1];
     if (hz > 0 && level > 0) { keep.add(id); lastParadiseCoreVoiceCount++; setParadiseVoice(id, hz, level, generation); }
@@ -1802,9 +1809,10 @@ if(KIDS_PLAY){
   audioMuted=!KIDS_PLAY.sound;audioVolume=.20;emulationSpeed=1;
   const play=KIDS_PLAY,home=new URL('kids/',window.TamaKidsRoute.base);
   const shell=mountKidPlayer(play,{host:$('.player-card'),statusTarget:$('#status'),canvas:$('#screen'),
-    home,getActive:()=>Boolean(core),ready:()=>!launchPending,save:async()=>{
+    home,enableSound:()=>resumeAudio({kidsGesture:true}),soundReady:()=>audioContext?.state==='running',getActive:()=>Boolean(core),ready:()=>!launchPending,save:async()=>{
       releaseAllButtons();return saveState(true);
     }});
+  syncKidsSound=shell.syncSound;
   show('workspace');shell.show('Opening your Tama…');
   void (async()=>{
     const rom=await permittedKidRom(play.profile,play.id,play.model);

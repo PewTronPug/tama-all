@@ -1,5 +1,5 @@
 import {LabAudio} from './lab-audio.mjs?v=audio-reopen-v1';
-import {permittedKidRom} from '../../kids/kid-store.mjs';
+import {permittedKidRom,rememberAdultLabFile} from '../../kids/kid-store.mjs';
 import {mountKidPlayer} from '../../kids/player.mjs';
 const KID=window.TamaKidsRoute?.play;
 if(window.TamaKidsRoute?.redirect)throw Error('Kids Mode route redirected.');
@@ -18,24 +18,27 @@ volume.addEventListener('input',()=>{
   audio.setVolume(volume.valueAsNumber/100);
   volumeLabel.textContent=`${volume.value}%`;
 });
-let enablingSound=false;
+let enablingSound=false,kidSoundSync;
 function muteAudio(reason='Game sound muted.'){
   audio.mute();worker?.postMessage({type:'audioControl',enabled:false});
-  sound.setAttribute('aria-pressed','false');sound.textContent='Enable game sound';soundStatus.textContent=reason;
+  sound.setAttribute('aria-pressed','false');sound.textContent='Enable game sound';soundStatus.textContent=reason;kidSoundSync?.();
 }
-sound.onclick=async()=>{
-  if(!worker||sound.disabled||enablingSound)return;
-  if(audio.on){muteAudio();return;}
+async function enableLabSound(){
+  if(!worker||sound.disabled||(!KID&&enablingSound))return false;
   const mine=worker;
   enablingSound=true;
-  const active=await audio.enable();
+  const attempt=audio.enable();
+  if(kidSoundSync)audio.ctx?.addEventListener('statechange',kidSoundSync);
+  const active=await attempt;
   if(worker!==mine)return;
   enablingSound=false;
-  if(document.hidden){muteAudio();return;}
-  if(!active){muteAudio('Could not enable sound. Tap to try again.');return;}
+  if(document.hidden){muteAudio();return false;}
+  if(!active){if(!KID)muteAudio('Could not enable sound. Tap to try again.');return false;}
   sound.setAttribute('aria-pressed','true');sound.textContent='Mute game sound';
   soundStatus.textContent='Game sound enabled.';mine.postMessage({type:'audioControl',enabled:true});
-};
+  return true;
+}
+sound.onclick=()=>{if(audio.on){muteAudio();return;}return enableLabSound();};
 
 const held=new Map(), MIN_TAP=70;
 const buttons=[...document.querySelectorAll('[data-mask]')];
@@ -156,6 +159,7 @@ async function openFile(file){
     workerStarted=true;
     $('#stop').disabled=false;
     const mine=worker;
+    let remembered=false;
     const fail=()=>{if(worker===mine){stop();status.textContent='Could not start this My Lab image.';}};
     mine.onerror=fail;
     mine.onmessage=({data})=>{
@@ -170,7 +174,14 @@ async function openFile(file){
       if(data.type==='ready'){field.disabled=false;sound.disabled=false;volume.disabled=false;status.textContent='Booting the native My Lab…';return;}
       if(data.type==='displayActive'){
         if(embeddedLab)window.parent.postMessage({type:'tama-lab-rom-loaded'},location.origin);
-        $('#file').disabled=true;saveLeave.disabled=false;status.textContent='Native My Lab running.';return;
+        $('#file').disabled=true;saveLeave.disabled=false;status.textContent='Native My Lab running.';
+        if(!KID&&!remembered&&file instanceof File){
+          remembered=true;
+          void rememberAdultLabFile(file,()=>worker===mine&&generation===serial).catch(()=>{
+            if(worker===mine)$('#save-status').textContent='My Lab is running, but the browser could not keep this ROM for Kids Mode.';
+          });
+        }
+        return;
       }
       if(data.type==='frame'){
         ctx.putImageData(new ImageData(new Uint8ClampedArray(data.rgba),160,128),0,0);
@@ -226,12 +237,10 @@ window.addEventListener('pageshow',event=>{
 
 if(KID){
  const home=new URL('kids/',window.TamaKidsRoute.base);
- if(KID.sound){
-  audio.setVolume(.20);
-  field.addEventListener('pointerdown',()=>{if(!audio.on&&!sound.disabled)void sound.onclick();},{passive:true});
- }
- const shell=mountKidPlayer(KID,{host:$('main'),statusTarget:status,canvas,home,getActive:()=>Boolean(worker),
+ if(KID.sound)audio.setVolume(.20);
+ const shell=mountKidPlayer(KID,{host:$('main'),statusTarget:status,canvas,home,enableSound:enableLabSound,soundReady:()=>audio.on&&audio.ctx?.state==='running',getActive:()=>Boolean(worker),
    ready:()=>!saveLeave.disabled,save:async()=>{allUp();return worker&&await prepareExit(worker);}});
+ kidSoundSync=shell.syncSound;
  shell.show('Opening My Lab…');
  void permittedKidRom(KID.profile,KID.id,KID.model).then(row=>{
   if(!row)throw Error('Ask a parent to add My Lab.');

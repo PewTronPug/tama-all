@@ -34,6 +34,11 @@ async function show(){
  }
  const [rows,previous]=await Promise.all([listAdultRoms(),config?.profile?readKidShelf(config.profile,{withPreviews:false}):[]]);
  const chosen=new Set(previous.map(c=>c.id));
+ // Preserve a previously approved My Lab even if the parent hasn't opened it in this build.
+ const oldLab=previous.find(c=>c.model==='mylab');
+ const localLab=rows.find(c=>c.model==='mylab');
+ if(!localLab&&oldLab)rows.push({id:oldLab.id,model:'mylab',name:'Previously added'});
+ if(localLab&&!oldLab)chosen.add(localLab.id);
  $('rtc').checked=config?.rtc===true;
  $('kidSound').checked=config?.sound===true;
  $('gameChoices').replaceChildren(...rows.map(row=>{
@@ -93,19 +98,9 @@ $('setupForm').onsubmit=async e=>{
   await navigator.storage?.persist?.().catch(()=>false);
   const pin=$('setPin').value;if(pin!==$('confirmPin').value)throw Error('The PINs don’t match.');
   const ids=new FormData(form).getAll('games');
-  const lab=$('labFile').files[0],extra=[];
-  const prior=getLock();
-  if(lab){
-   if(lab.size!==16777216)throw Error('Choose a 16 MiB My Lab firmware file.');
-   const rom=await lab.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',rom)),b=>b.toString(16).padStart(2,'0')).join('');
-   extra.push({id:'mylab:'+hash,hash,model:'mylab',name:lab.name,rom,bytes:rom.byteLength,added:Date.now()});
-  }else if(prior?.profile){
-   const old=(await readKidShelf(prior.profile,{withPreviews:false})).find(c=>c.model==='mylab');
-   if(old){const {permittedKidRom}=await import('./kid-store.mjs');const saved=await permittedKidRom(prior.profile,old.id,old.model);if(saved)extra.push(saved);}
-  }
-  if(!ids.length&&!extra.length)throw Error('Pick at least one game first.');
+  if(!ids.length)throw Error('Pick at least one game first.');
   const result=await createLock(pin,{rtc:$('rtc').checked,sound:$('kidSound').checked},localStorage);
-  await setKidShelf(result.config.profile,ids,{extra});
+  await setKidShelf(result.config.profile,ids);
   queued={rtc:$('rtc').checked,sound:$('kidSound').checked};$('recoveryCode').textContent=result.recovery;$('recoverySetup').hidden=false;
   $('setupForm').hidden=true;$('setPin').value=$('confirmPin').value='';$('setupStatus').textContent='';$('startKids').focus();
  }catch(e){showError('setupStatus',e);}
@@ -116,8 +111,8 @@ async function waitForLockedOfflineShell(){
  const stop=Date.now()+8000, worker=new URL('../sw.js',location.href);
  await navigator.serviceWorker.register(worker.href);
  while(Date.now()<stop){
-  if(await caches.has('tama-all-shell-public-r25')){
-   const c=await caches.open('tama-all-shell-public-r25');
+  if(await caches.has('tama-all-shell-public-r27')){
+   const c=await caches.open('tama-all-shell-public-r27');
    const paths=['../index.html','route-guard.js','./','shelf.mjs','../tests/pix/','../my-lab/native/'];
    const whole=await Promise.all(paths.map(p=>c.match(new URL(p,location.href),{ignoreSearch:true})));
    if(whole.every(Boolean))return;

@@ -1,6 +1,6 @@
 # Tama All Kids Mode
 
-Kids Mode runs locally. From Regular Mode, select **Kids Mode** and choose local firmware you already imported on this tablet. My Lab can be included from its parent-only file picker. Before turning on the lock, save the one-time recovery code somewhere separate from the tablet. The parent PIN is 6–10 digits. Repeated incorrect PINs trigger a cooldown; the separately held 24-character recovery code opens Regular Mode without clearing saves.
+Kids Mode runs locally. From Regular Mode, select **Kids Mode** and choose local firmware you already imported on this tablet. Open My Lab once in Regular Mode to make it appear alongside the other titles in Kids Mode setup. Before turning on the lock, save the one-time recovery code somewhere separate from the tablet. The parent PIN is 6–10 digits. Repeated incorrect PINs trigger a cooldown; the separately held 24-character recovery code opens Regular Mode without clearing saves.
 
 Use the install option when Android offers it for system-level fullscreen display. In a normal browser tab the player fills the viewport, and a fullscreen control is available when supported. This lock protects access inside Tama All, not the Android Home screen, browser settings or other apps. Use Android’s parental controls if you also want to prevent app switching or clearing the app’s local data.
 

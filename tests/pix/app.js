@@ -1219,12 +1219,14 @@ const modelQuery=new URL(location.href).searchParams.get('model');
 const routedModel=isPix(modelQuery)?modelQuery:null;
 if (!KIDS_PLAY&&routedDevice) void openDeviceId(routedDevice);
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
-async function resumeAudio() {
+let syncKidsSound;
+async function resumeAudio({kidsGesture=false}={}) {
+  if (KIDS_PLAY && (audioMuted || !kidsGesture)) return false;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) throw Error('Web Audio is unavailable in this browser');
     audioContext ??= new AudioContextClass();
-    audioContext.onstatechange = updateAudioStatus;
+    audioContext.onstatechange = () => { updateAudioStatus(); syncKidsSound?.(); };
     if (!audioGain) { audioGain = audioContext.createGain(); audioGain.gain.value = audioMuted ? 0 : audioVolume; }
     if (!audioAnalyser) { audioAnalyser = audioContext.createAnalyser(); audioAnalyser.fftSize = 256; }
     if (!audioAnalyserConnected) { audioGain.connect(audioAnalyser); audioAnalyser.connect(audioContext.destination); audioAnalyserConnected = true; }
@@ -1240,7 +1242,7 @@ async function resumeAudio() {
       unlock.start(0);
     }
     await resumed;
-    updateAudioStatus(); return audioContext.state === 'running';
+    updateAudioStatus(); syncKidsSound?.(); return audioContext.state === 'running';
   }
   catch (e) { console.warn('Web Audio unavailable', e); return false; }
 }
@@ -1469,9 +1471,10 @@ if(KIDS_PLAY){
   audioMuted=!KIDS_PLAY.sound;audioVolume=.20;emulationSpeed=1;
   const play=KIDS_PLAY,home=new URL('kids/',window.TamaKidsRoute.base);
   const shell=mountKidPlayer(play,{host:$('.player-card'),statusTarget:$('#status'),canvas:$('#screen'),
-    home,getActive:()=>Boolean(core),ready:()=>!launchPending,save:async()=>{
+    home,enableSound:()=>resumeAudio({kidsGesture:true}),soundReady:()=>audioContext?.state==='running',getActive:()=>Boolean(core),ready:()=>!launchPending,save:async()=>{
       releaseAllButtons();return saveState(true);
     }});
+  syncKidsSound=shell.syncSound;
   show('workspace');shell.show('Opening your Tama…');
   void (async()=>{
     const rom=await permittedKidRom(play.profile,play.id,play.model);

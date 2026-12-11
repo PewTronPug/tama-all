@@ -1,11 +1,21 @@
 import {modelInfo,saveKidPreview} from './kid-store.mjs';
-export function mountKidPlayer(play,{statusTarget,host,canvas,getActive,save,home,ready=()=>true}){
+export function mountKidPlayer(play,{statusTarget,host,canvas,getActive,save,home,ready=()=>true,enableSound,soundReady=()=>false}){
  const bar=document.createElement('div');bar.className='kids-play-bar';
  const back=document.createElement('button');back.type='button';back.id='kidsHome';back.textContent='⌂  Home';
  const name=document.createElement('strong');name.textContent=modelInfo(play.model)?.[0]||'Tama';
  const full=document.createElement('button');full.type='button';full.id='kidsFullscreen';full.textContent='⛶';full.setAttribute('aria-label','Enter full screen');
  const note=document.createElement('p');note.className='kids-play-note';note.id='kidsPlayStatus';note.setAttribute('role','status');
- bar.append(back,name,full,note);host.prepend(bar);
+ const sound=document.createElement('button');sound.type='button';sound.id='kidsSoundStart';sound.textContent='Turn on sound';sound.hidden=true;
+ bar.append(back,name,full,sound,note);host.prepend(bar);
+ const syncSound=()=>{sound.hidden=!play.sound||!enableSound||soundReady();};
+ sound.onclick=()=>{
+  // Start the audio context in the button's trusted click, before any await.
+  if(!play.sound||!enableSound)return;
+  void Promise.resolve(enableSound()).then(syncSound,syncSound);
+ };
+ syncSound();document.addEventListener('visibilitychange',()=>queueMicrotask(syncSound));
+ window.addEventListener('pageshow',syncSound);
+
  const returnToShelf=()=>{sessionStorage.removeItem('tama-all:kids-play:v1');location.replace(home);};
  const show=(message)=>{note.textContent=message;};
  function syncFull(){full.hidden=!!document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches||!document.documentElement.requestFullscreen;}
@@ -30,5 +40,5 @@ export function mountKidPlayer(play,{statusTarget,host,canvas,getActive,save,hom
    else if(t.includes('RUNNING'))show('');
   });observed.observe(statusTarget,{childList:true,characterData:true,subtree:true});
  }
- return {show,back,returnToShelf};
+ return {show,back,returnToShelf,syncSound};
 }

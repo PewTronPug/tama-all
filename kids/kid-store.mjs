@@ -19,31 +19,56 @@ const models={
 };
 export const modelInfo=model=>Object.hasOwn(models,model)?models[model]:null;
 function publicCard(id,model,rank){const info=modelInfo(model);return info?{id,model,rank,label:info[0],icon:info[1]}:null;}
+const LAB_META='mylab:local-file-info', LAB_BYTES='mylab:local-file-bytes';
+const isLabRow=x=>x?.model==='mylab'&&/^[0-9a-f]{64}$/.test(x.hash??'')&&x.id==='mylab:'+x.hash;
+export async function rememberAdultLabFile(file,isCurrent=()=>true){
+ if(file?.size!==16777216||!isCurrent())return false;
+ const rom=await file.arrayBuffer();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',rom)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(!isCurrent())return false;
+ const db=await openPocket();
+ try{
+  if(!isCurrent())return false;
+  const t=db.transaction('meta','readwrite'),finish=done(t),store=t.objectStore('meta');
+  const info={id:'mylab:'+hash,model:'mylab',hash,name:file.name||'Loaded locally',bytes:rom.byteLength,added:Date.now()};
+  store.put({id:LAB_META,info});store.put({id:LAB_BYTES,entry:{...info,rom}});
+  await finish;return true;
+ }finally{db.close();}
+}
+export async function hasAdultLabRom(){
+ const db=await openPocket();
+ try{return isLabRow((await result(db.transaction('meta').objectStore('meta').get(LAB_META)))?.info);}
+ finally{db.close();}
+}
 export async function listAdultRoms(){
  const db=await openPocket();try{
-  const out=[],t=db.transaction('roms'),r=t.objectStore('roms').openCursor();
+  const out=[],t=db.transaction(['roms','meta']),r=t.objectStore('roms').openCursor();
+  const lab=result(t.objectStore('meta').get(LAB_META));
   await new Promise((ok,bad)=>{r.onerror=()=>bad(r.error);r.onsuccess=()=>{
     const cursor=r.result;if(!cursor){ok();return;}
     const x=cursor.value;if(modelInfo(x.model)&&x.model!=='mylab'&&x.id===x.model+':'+x.hash)out.push({id:x.id,model:x.model,name:x.name});
     cursor.continue();
-  };});return out;
+  };});const info=(await lab)?.info;if(isLabRow(info))out.push({id:info.id,model:info.model,name:info.name});return out;
  }finally{db.close();}
 }
-export async function setKidShelf(profile,ids,{extra=[]}={}){
+export async function setKidShelf(profile,ids){
  const adult=await openPocket(),kid=await openPocket(kidDbName(profile));
  try{
-  const distinct=[...new Set(ids)].slice(0,30),t=adult.transaction(['roms','keys']);
+  const distinct=[...new Set(ids)].slice(0,30),t=adult.transaction(['roms','keys','meta']);
+  const existing=kid.transaction('roms').objectStore('roms');
   const inputs=await Promise.all(distinct.map(async(id,rank)=>{
+    if(id.startsWith('mylab:')){
+     const [latest,previous]=await Promise.all([result(t.objectStore('meta').get(LAB_BYTES)),result(existing.get(id))]);
+     const rom=latest?.entry?.id===id?latest.entry:previous;
+     if(!isLabRow(rom)||rom.id!==id||rom.rom?.byteLength!==16777216)throw Error('My Lab is no longer in the local library.');
+     return {rom,linked:null,card:publicCard(id,'mylab',rank)};
+    }
     const key=id.split(':').at(-1);
     const [rom,linked]=await Promise.all([result(t.objectStore('roms').get(id)),result(t.objectStore('keys').get(key))]);
     if(!rom||!modelInfo(rom.model)||rom.id!==rom.model+':'+rom.hash)throw Error('A selected game is no longer in the adult library.');
     // Copy local firmware only, never copy the adult profile’s active saves.
     return {rom,linked:linked?.romHash===rom.hash?linked:null,card:publicCard(id,rom.model,rank)};
   }));
-  for(const rom of extra){
-    if(rom?.model!=='mylab'||rom.id!=='mylab:'+rom.hash||rom.rom?.byteLength!==16777216)throw Error('Invalid My Lab file.');
-    inputs.push({rom,linked:null,card:publicCard(rom.id,'mylab',inputs.length)});
-  }
   const w=kid.transaction(['roms','keys','meta'],'readwrite'),finish=done(w);
   for(const {rom,linked} of inputs){w.objectStore('roms').put(rom);if(linked)w.objectStore('keys').put(linked);}
   w.objectStore('meta').put({id:'kids:shelf',cards:inputs.map(i=>i.card)});
