@@ -6,10 +6,11 @@ export function validateSave(bytes){
     [77,76,65,80,80,48,48,49].every((b,i)=>bytes[i]===b) &&
     bytes[40]>=1 && bytes.length===41+bytes[40]*4097;
 }
-export async function openLabStorage(romId, idb=globalThis.indexedDB){
+export async function openLabStorage(romId, idb=globalThis.indexedDB,profile){
+  if(profile!==undefined&&!/^[a-f0-9]{24}$/.test(profile))throw Error('Invalid Kids Mode profile');
   if(!idb||!(/^[a-f0-9]{64}$/).test(romId))throw Error('Local My Lab storage unavailable');
   const db=await new Promise((resolve,reject)=>{
-    const req=idb.open(DATABASE,1);
+    const req=idb.open(profile?DATABASE+':kids:'+profile:DATABASE,1);
     req.onupgradeneeded=()=>req.result.createObjectStore(STORE);
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);

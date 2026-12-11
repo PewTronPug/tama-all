@@ -1,4 +1,8 @@
 import {LabAudio} from './lab-audio.mjs?v=audio-reopen-v1';
+import {permittedKidRom} from '../../kids/kid-store.mjs';
+import {mountKidPlayer} from '../../kids/player.mjs';
+const KID=window.TamaKidsRoute?.play;
+if(window.TamaKidsRoute?.redirect)throw Error('Kids Mode route redirected.');
 const embeddedLab=window.parent!==window && new URL(location.href).searchParams.get('embedded')==='1';
 if (embeddedLab)
   document.documentElement.classList.add('embedded-lab');
@@ -136,17 +140,17 @@ if(embeddedLab)window.addEventListener('message', event=>{
   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='tama-lab-request-exit')return;
   void leaveLab(true);
 });
-$('#file').onchange=async()=>{
+async function openFile(file){
   saveFeedback.textContent='';
   const closed=stop(), serial=generation;
   $('#save-status').textContent='Progress stays in this browser. Use the same image to resume.';
-  const file=$('#file').files?.[0];$('#file').value='';
-  if(!file||file.size!==16777216){status.textContent='Choose a 16 MiB My Lab 1.0.00 image.';return;}
+  $('#file').value='';
+  if(!file||(file.size??file.byteLength)!==16777216){status.textContent='Choose a 16 MiB My Lab 1.0.00 image.';return;}
   $('#stop').disabled=false;status.textContent='Reading the dump locally…';
   try{
     await closed;
     if(serial!==generation)return;
-    const bytes=await file.arrayBuffer();
+    const bytes=file instanceof ArrayBuffer?file.slice(0):await file.arrayBuffer();
     if(serial!==generation){new Uint8Array(bytes).fill(0);return;}
     worker=new Worker(new URL('./preview-worker.mjs?v=preserve-live-save-v2',import.meta.url),{type:'module'});
     workerStarted=true;
@@ -173,10 +177,11 @@ $('#file').onchange=async()=>{
         mine.postMessage({type:'frameShown'});
       }
     };
-    mine.postMessage({type:'open',bytes},[bytes]);
+    mine.postMessage({type:'open',bytes,profile:KID?.profile},[bytes]);
     if(document.hidden)mine.postMessage({type:'lifecycle',suspended:true});
   }catch{if(serial===generation){stop();status.textContent='Could not read the local My Lab image.';}}
-};
+}
+$('#file').onchange=()=>openFile($('#file').files?.[0]);
 for(const button of buttons){
   const mask=Number(button.dataset.mask);
   button.onclick=e=>{if(e.detail!==0||field.disabled)return;const id=Symbol();press(id,mask);release(id,MIN_TAP);};
@@ -218,3 +223,18 @@ window.addEventListener('pagehide',event=>{
 window.addEventListener('pageshow',event=>{
   if(event.persisted&&!document.hidden)returnToForeground();
 });
+
+if(KID){
+ const home=new URL('kids/',window.TamaKidsRoute.base);
+ if(KID.sound){
+  audio.setVolume(.20);
+  field.addEventListener('pointerdown',()=>{if(!audio.on&&!sound.disabled)void sound.onclick();},{passive:true});
+ }
+ const shell=mountKidPlayer(KID,{host:$('main'),statusTarget:status,canvas,home,getActive:()=>Boolean(worker),
+   ready:()=>!saveLeave.disabled,save:async()=>{allUp();return worker&&await prepareExit(worker);}});
+ shell.show('Opening My Lab…');
+ void permittedKidRom(KID.profile,KID.id,KID.model).then(row=>{
+  if(!row)throw Error('Ask a parent to add My Lab.');
+  return openFile(row.rom);
+ }).catch(error=>shell.show(error.message));
+}

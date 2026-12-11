@@ -26,14 +26,23 @@ import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
 import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
 import { preparePush, enablePush, schedulePush, cancelPush } from './push-client.mjs';
-void preparePush();
+import {ADULT_DB,kidDbName,permittedKidRom,saveKidPreview} from './kids/kid-store.mjs';
+import {mountKidPlayer} from './kids/player.mjs';
+import {getLock} from './kids/parent-lock.mjs';
+const KIDS_PLAY=window.TamaKidsRoute?.play;
+if(!window.TamaKidsRoute?.redirect&&!KIDS_PLAY&&getLock()?.active){
+  document.documentElement.hidden=true;location.replace(new URL('./kids/',location.href));
+  throw Error('Kids Mode route redirected.');
+}
+if(window.TamaKidsRoute?.redirect)throw Error('Kids Mode route redirected.');
+if(!KIDS_PLAY)void preparePush();
 const $ = (selector) => document.querySelector(selector);
 let meetsStudioReady = false;
 let meetsTabs;
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache unavailable:', error)));
 }
-const DB_NAME = 'pocketpet-browser-v1';
+const DB_NAME = KIDS_PLAY?kidDbName(KIDS_PLAY.profile):ADULT_DB;
 const isPix = (device) => device === 'pix' || device === 'pixparty';
 const MODELS = {
   paradise: { id: 0, title: 'Tamagotchi Paradise', badge: 'SNC73410 · 16 MB', desc: 'Virtual paradise device · rotary wheel + buttons' },
@@ -337,6 +346,7 @@ async function keepStarBaby(payload,stillOpen) {
   return row.name;
 }
 async function refreshRoms() {
+  if(KIDS_PLAY)return;
   const rows = (await all('roms')).filter((row) => row.model === model);
   $('#romList').innerHTML = rows.length ? rows.map((row) => `<div class="rom-row"><span>${esc(row.name)}<small>${(row.bytes / 1048576).toFixed(2)} MB · ${row.hash.slice(0, 12)}</small></span><span><button data-select="${esc(row.id)}">SELECT</button> <button data-delete="${esc(row.id)}" aria-label="Remove ROM">×</button></span></div>`).join('') : '';
   $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => {try{await selectRom(await get('roms', button.dataset.select));}catch(error){toast(error.message);}});
@@ -481,7 +491,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
-    const pauseOfflineRtc=isOfflineRtcPaused(launchModel,launchRom.id);
+    const pauseOfflineRtc=KIDS_PLAY?!KIDS_PLAY.rtc:isOfflineRtcPaused(launchModel,launchRom.id);
     for(const field of ['paradiseReplayMs','fouruReplayMs','classicReplayMs','meetsReplayMs','meetsReplayFromMs','colorReplayMs','offlineRtcPausedAt'])
       delete $('#status').dataset[field];
     delete $('#status').dataset.t7ReplayMs;
@@ -514,7 +524,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     }
     if ($('#workspace').hidden || activeRom?.id !== launchRom.id || model !== launchModel) throw Error('ROM selection changed during launch. Select the intended dump and launch again.');
     setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
-    const bootFresh = fresh || new URL(location.href).searchParams.has('fresh');
+    const bootFresh = !KIDS_PLAY&&(fresh || new URL(location.href).searchParams.has('fresh'));
     let t7Head;
     if(t7NormalModel(launchModel)){
       t7Head=await getSave(launchRom);
@@ -528,7 +538,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
         const owner=new AbortController();
         const exit=()=>owner.abort();
         const hide=()=>{if(document.hidden)exit();};
-        const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
+        const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&(KIDS_PLAY?KIDS_PLAY.rtc:!isOfflineRtcPaused(launchModel,launchRom.id));
         const pauseButton=$('#pauseClockReplay');
         pauseButton.hidden=false;pauseButton.onclick=exit;
         window.addEventListener('pagehide',exit,{once:true});document.addEventListener('visibilitychange',hide);
@@ -640,7 +650,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       const exit=()=>{interrupted.abort();pauseCtl.abort(new DOMException('Catch-up interrupted. Relaunch to continue.','AbortError'));};
       const hide=()=>{if(document.hidden)exit();};
       const owns=()=>!interrupted.signal.aborted&&!document.hidden&&!$('#workspace').hidden&&
-        activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
+        activeRom?.id===launchRom.id&&model===launchModel&&(KIDS_PLAY?KIDS_PLAY.rtc:!isOfflineRtcPaused(launchModel,launchRom.id));
       const pauseButton=$('#normalColorPauseCatchup');
       const target=Date.now(),base=mainColorReplayBase(saved);
       window.addEventListener('pagehide',exit,{once:true});document.addEventListener('visibilitychange',hide);
@@ -664,7 +674,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       const controller = new AbortController();
       const hide = () => { if (document.hidden) controller.abort(); };
       const exit = () => controller.abort(new DOMException('Catch-up paused. Launch again to continue.','AbortError'));
-      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel && !isOfflineRtcPaused(launchModel,launchRom.id);
+      const owns = () => !document.hidden && !$('#workspace').hidden && activeRom?.id === launchRom.id && model === launchModel && (KIDS_PLAY?KIDS_PLAY.rtc:!isOfflineRtcPaused(launchModel,launchRom.id));
       if (!owns()) throw Error('Bring this tab to the foreground and launch 4U again.');
       window.addEventListener('pagehide',exit,{once:true});
       document.addEventListener('visibilitychange',hide);
@@ -701,7 +711,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
           if(!resumeBase)throw Error('Your checkpoint changed. Reopen Paradise to load the latest save.');
           paradiseIdentity={id:launchRom.id,rev:resumeBase.storageRevision,at:resumeBase.capturedAt};
         }
-        journal=await openParadiseJournal(launchRom.id);
+        journal=await openParadiseJournal(launchRom.id,KIDS_PLAY?.profile);
         setLoading('Catching up Paradise','Keep Safari open. Pause if you need to leave.',0);
         candidate.free();candidate=null;
         const staged=await replayParadiseShadow({open:async()=>{const c=await buildSession();c.set_rom_name(launchRom.name);return c;},
@@ -729,7 +739,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       const controller=new AbortController();
       const exit=()=>controller.abort(new DOMException('Catch-up paused. Launch again to continue.','AbortError'));
       const hide=()=>{ if(document.hidden)exit(); };
-      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&!isOfflineRtcPaused(launchModel,launchRom.id);
+      const owns=()=>!document.hidden&&!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&(KIDS_PLAY?KIDS_PLAY.rtc:!isOfflineRtcPaused(launchModel,launchRom.id));
       const target=Date.now();
       $('#classicSkip').hidden=!(target>saved.capturedAt);
       window.addEventListener('pagehide',exit,{once:true});
@@ -1140,9 +1150,11 @@ $('#fullscreen').onclick = async () => {
 };
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.body.classList.remove('immersive'); });
 
+let lastKidPreviewAt=-Infinity;
 async function saveState(notify = true) {
   if (!core || !activeRom || (protectCheckpoint && !notify)) return;
   const rom = activeRom, which = model, session = core;
+  let kidRevision;
   const meta = { points: Number($('#points').value) || 0, character: $('#character').value };
   if (durableModel(which)) {
     const token = (t7NormalModel(which)?t7NormalSessions:normalColorModel(which)?normalColorSessions:which === 'fouru' ? fouruSessions : which === 'paradise' ? paradiseSessions : which === 'on' ? meetsSessions : classicSessions).get(session);
@@ -1161,15 +1173,16 @@ async function saveState(notify = true) {
         if (!current()) return false;
         throw Error('Checkpoint changed in another tab. Relaunch the device to load the latest save.');
       }
-      token.seen = next;token.legacy=false;
+      token.seen = next;token.legacy=false;kidRevision=next.storageRevision;
       return true;
     });
     token.tail = write.catch(() => {});
     if (!await write) return;
   } else {
     const state = await session.save();
+    const updated=Date.now();kidRevision=updated;
     await put('saves', { id: rom.id, romHash: rom.hash, model: which, romName: rom.name,
-      state: state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength), updated: Date.now(), meta });
+      state: state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength), updated, meta });
   }
   void refreshShelf();
   if (notify && recoveryPreview && core === session && model === which) {
@@ -1177,6 +1190,13 @@ async function saveState(notify = true) {
     updateStatus(running ? 'EMULATOR RUNNING' : 'PAUSED', running);
   }
   if (notify) toast('Checkpoint saved locally');
+  if(KIDS_PLAY&&kidRevision!==undefined){
+    if(!notify&&(document.hidden||performance.now()-lastKidPreviewAt>30_000)&&core===session&&activeRom?.id===rom.id){
+      lastKidPreviewAt=performance.now();
+      void saveKidPreview(KIDS_PLAY.profile,rom.id,$('#screen'),{expectedRevision:kidRevision}).catch(()=>{});
+    }
+    return {revision:kidRevision};
+  }
   return true;
 }
 $('#meetsPointsForm').addEventListener('submit', async event => {
@@ -1413,8 +1433,10 @@ $('#clearLibrary').onclick = async () => {
   for (const store of ['roms', 'keys', 'saves', 'meta']) for (const row of await all(store)) await del(store, row.id);
   activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
 };
-async function updateCount() { $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }
+async function updateCount() {
+  if(KIDS_PLAY)return; $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }
 async function refreshShelf() {
+  if(KIDS_PLAY)return;
   const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
   const byModel = new Map();
   for (const rom of roms) if (rom?.model) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
@@ -1492,6 +1514,7 @@ function renderCareAlerts() {
   }
 }
 function readVerifiedCareSignals() {
+  if(KIDS_PLAY)return;
   if (!core || !activeRom || typeof core.care_signals !== 'function') return;
   const reasons = [...new Set(core.care_signals().split(',').filter(reason => formatCareAlert(activeRom.id, activeRom.name, reason)))];
   const old = careSignals.get(activeRom.id) || [];
@@ -1540,10 +1563,10 @@ async function requestCareAlertPermission() {
   } catch (error) { toast(error.message || String(error)); }
 }
 $('#enableCareAlerts').onclick = requestCareAlertPermission;
-navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
+navigator.serviceWorker?.addEventListener('message', event => { if (!KIDS_PLAY&&event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
 const routedDevice = new URL(location.href).searchParams.get('device');
 const routedModel = new URL(location.href).searchParams.get('model') === 'pix' ? 'pix' : null;
-if (routedDevice) void openDeviceId(routedDevice);
+if (!KIDS_PLAY&&routedDevice) void openDeviceId(routedDevice);
 let audioGain = null, audioMuted = false, audioVolume = .35, audioAnalyser = null, audioAnalyserConnected = false, audioMeter = new Uint8Array(256), lastParadiseCoreVoiceCount = 0, audioActiveFrames = 0, audioPeakMaximum = 0;
 async function resumeAudio() {
   try {
@@ -1775,6 +1798,21 @@ tutorial.addEventListener('cancel',event=>{event.preventDefault();closeTutorial(
 window.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
 window.visualViewport?.addEventListener('resize',()=>placeTutorial(document.querySelector('.tour-target')));
 updateCount(); drawIdle();
+if(KIDS_PLAY){
+  audioMuted=!KIDS_PLAY.sound;audioVolume=.20;emulationSpeed=1;
+  const play=KIDS_PLAY,home=new URL('kids/',window.TamaKidsRoute.base);
+  const shell=mountKidPlayer(play,{host:$('.player-card'),statusTarget:$('#status'),canvas:$('#screen'),
+    home,getActive:()=>Boolean(core),ready:()=>!launchPending,save:async()=>{
+      releaseAllButtons();return saveState(true);
+    }});
+  show('workspace');shell.show('Opening your Tama…');
+  void (async()=>{
+    const rom=await permittedKidRom(play.profile,play.id,play.model);
+    if(!rom)throw Error('Ask a parent to add this Tama.');
+    await openWorkspace(play.model);await selectRom(rom);await launchDevice();
+  })().catch(error=>shell.show(error.message));
+}else{
+
 if (location.hash==='#my-lab') openLab();
 if (routedModel && !routedDevice) void openWorkspace(routedModel);
 try {
@@ -1783,3 +1821,4 @@ try {
     void renderTutorial();
   }
 } catch { if (!labFrame && !routedDevice && !routedModel) void renderTutorial(); }
+}

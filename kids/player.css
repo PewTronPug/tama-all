@@ -1,0 +1,40 @@
+html[hidden]{display:none!important}
+.tama-kids-player{background:#111323!important;scrollbar-width:none}
+.tama-kids-player body{background:#111323!important;min-height:100dvh;margin:0;overscroll-behavior:none}
+.tama-kids-player #app{width:100%;max-width:none;margin:0;padding:0}
+.tama-kids-player #app>header,.tama-kids-player #home,.tama-kids-player #library,.tama-kids-player #labWorkspace,
+.tama-kids-player #app>footer,.tama-kids-player #workspace>footer,.tama-kids-player #workspace>button,
+.tama-kids-player .workspace-grid>.panel,.tama-kids-player .work-grid>.setup-panel,.tama-kids-player #workspace>.workspace-head,.tama-kids-player #workspace .tools,.tama-kids-player .player-top,
+.tama-kids-player .player-bottom,.tama-kids-player #playerKeyboardHint,.tama-kids-player #pixCameraPanel,
+.tama-kids-player #playerOptions,.tama-kids-player #meetsStudio,.tama-kids-player #backupPanel,.tama-kids-player #pixSaveChoices{display:none!important}
+.tama-kids-player #workspace{width:100%;min-height:100dvh;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);margin:0}
+.tama-kids-player #workspace .workspace-grid,.tama-kids-player #workspace .work-grid{display:block!important;width:100%;padding:0;margin:0}
+.tama-kids-player #workspace .player-card{width:min(100%,520px);min-height:100dvh;max-width:none;box-sizing:border-box;margin:auto;padding:6px 0 12px;background:transparent;border:0;box-shadow:none;display:flex;flex-direction:column;justify-content:flex-start}
+.tama-kids-player .player-card>:not(.kids-play-bar):not(#shell):not(.controls):not(#pixShutter):not(#paradiseWheel){display:none!important}
+.kids-play-bar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr) minmax(44px,1fr);gap:5px;align-items:center;margin:0 0 8px;color:#a1ffd9}
+.kids-play-bar strong{text-align:center;text-shadow:0 0 8px #92ffd879;font-size:clamp(1rem,4vw,1.4rem);line-height:1.15;overflow-wrap:anywhere}
+.kids-play-bar button{background:#1f3049;border:1px solid #a1ffd9;border-radius:14px;min-height:48px;touch-action:manipulation;color:#e4fff6;font-weight:800;padding:5px}
+.kids-play-note{color:#fff3db;grid-column:1/-1;text-align:center;margin:0;min-height:0}.kids-play-note:empty{display:none}
+.tama-kids-player #shell{width:min(99%,52dvh);min-height:0;max-width:none;margin:0 auto;border-color:#3c4b6d;background:#1c2541;padding:8px;flex-shrink:0}
+.tama-kids-player .controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,460px);gap:10px;margin:8px auto;padding:4px}
+.tama-kids-player .controls [data-key]{min-width:0;width:100%;height:clamp(62px,12dvh,84px);font-size:clamp(1.35rem,6vw,2rem);font-weight:850}
+.tama-kids-player #paradiseWheel:not([hidden]){display:flex;margin:0 auto 8px;gap:10px}
+.tama-kids-player #paradiseWheel button{min-width:62px;min-height:54px}
+.tama-kids-player #pixShutter:not([hidden]){min-height:56px;margin:4px auto}
+.tama-kids-player .kids-play-bar + [hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:600px){
+ .tama-kids-player #workspace .player-card{width:min(100%,700px);min-height:100dvh}
+ .tama-kids-player #shell{width:min(99%,44dvh)}
+ .tama-kids-player .controls [data-key]{height:54px}
+ .tama-kids-player #paradiseWheel button{min-height:46px;height:46px}
+}
+
+.tama-kids-player main>.lab-header,.tama-kids-player main>.lab-mode,.tama-kids-player main>.launch,.tama-kids-player main>.lab-tools,.tama-kids-player main>#status{display:none!important}
+.tama-kids-player main:has(.play){width:min(100%,520px);padding:6px 10px;min-height:100dvh}
+.tama-kids-player .play .screen-frame{width:min(100%,54dvh);margin:auto}
+.tama-kids-player .play [data-mask]{min-height:68px;font-size:1.6rem}
+
+.tama-kids-player body{background:radial-gradient(ellipse at 50% -18%,#40285d,transparent 60%),#111323!important}
+.tama-kids-player #shell{border-color:#a88fe0;box-shadow:0 0 16px #bb83ff39;border-radius:20px}
+.tama-kids-player .kids-play-bar button{background:linear-gradient(#392963,#242349);border-color:#c7adff;box-shadow:0 2px 0 #12162e}
+.tama-kids-player .kids-play-bar strong{color:#bfffe7}

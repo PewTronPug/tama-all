@@ -1,8 +1,9 @@
 // Shadow state only; never uses or changes the normal saves store.
-export async function openParadiseJournal(slot){
+export async function openParadiseJournal(slot,profile){
   if(typeof slot!=='string'||!/^paradise:[0-9a-f]{64}$/.test(slot))throw new TypeError('Invalid Paradise save slot.');
+  if(profile!==undefined&&!/^[a-f0-9]{24}$/.test(profile))throw new TypeError('Invalid Kids Mode profile.');
   const db=await new Promise((res,rej)=>{
-    const r=indexedDB.open('tama-all-paradise-catchup-v1',1);
+    const r=indexedDB.open(profile?'tama-all-kids-paradise-v1:'+profile:'tama-all-paradise-catchup-v1',1);
     r.onupgradeneeded=()=>r.result.createObjectStore('partial');
     r.onblocked=()=>rej(Error('Close other Paradise tabs and reopen this game.'));
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);

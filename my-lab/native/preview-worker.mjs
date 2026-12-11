@@ -78,7 +78,7 @@ globalThis.onmessage=async({data:m})=>{
    core.load_mylab_native(raw,k);
    k=0;
    try{
-    const freshStorage=await openLabStorage(before);
+    const freshStorage=await openLabStorage(before,globalThis.indexedDB,m.profile);
     if(cancel.signal.aborted){freshStorage.close();cancel.signal.throwIfAborted();}
     storage=freshStorage;
     const record=await storage.read();
