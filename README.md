@@ -29,7 +29,7 @@ Tama All doesn't include or download firmware. Your imported files and saves sta
 
 - **Care notifications across devices.** The goal is to send care alerts to supported phones, tablets, and computers, even when Tama All is closed where the platform allows it. The public GitHub Pages build currently shows in-app notices only. Closed-app notifications depend on browser support, permissions, and the right app setup.
 - **Real-time clock recovery for every supported model.** The goal is for your pet to catch up when you reopen the app, without aging twice or losing progress. Each model is tested separately.
-- **More Tamagotchi devices.** Tama All keeps growing as more devices are dumped by their owners and their hardware behavior is understood. A device on the shelf may still be a work in progress; Smart, for example, isn't playable yet.
+- **More Tamagotchi devices.** Tama All keeps growing as more devices are dumped by their owners and their hardware behavior is understood. **Smart** is a playable preview with touchscreen controls, square fullscreen, and browser-local native autosaves. Its physical animation timing and offline progression are not verified. Read the [Smart controls and source notes](smart-local/README.md).
 
 ## Help shape the next update
 
