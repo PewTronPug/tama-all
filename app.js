@@ -1,3 +1,5 @@
+import {localSmartPlayer} from './smart-local/player.mjs';
+import {wireSmartScreen} from './smart-local/touch-zones.mjs';
 import {replayT7Normal} from './t7-normal-stage.mjs';
 import {t7NormalModel,isT7Full,createNormalT7Core} from './t7-normal-core.mjs';
 import {replayParadiseShadow} from './paradise-offline-replay.mjs';
@@ -57,7 +59,7 @@ const MODELS = {
   p2: { id: 10, title: 'Tamagotchi P2', badge: 'SM510 · 12 KB', desc: 'Gen 2 and compatible vintage releases' },
   tamago: { id: 11, title: 'TamaTown Tama-Go', badge: 'T7 · 640 KB', desc: 'Tama-Go monochrome firmware and EEPROM' },
   friends: { id: 12, title: 'Tamagotchi Friends', badge: 'T7 · 768 KB', desc: 'Friends monochrome firmware and EEPROM' },
-  smart: { id: 13, title: 'Tamagotchi Smart', badge: 'CORE REQUIRED', desc: 'Local ROM storage is ready. Smart hardware emulation is not implemented.', available: false },
+  smart: { id: 13, title: 'Tamagotchi Smart', badge: 'PLAYABLE PREVIEW', desc: 'Play using your own Smart firmware. Touch the four corners of the LCD; use Home to finish name entry. Progress saves in this browser. Hardware timing and time away are not verified.', available: !KIDS_PLAY },
   pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Boot, setup, and the pet room use your own dump. The camera uses a color pattern by default. You can opt in to your phone camera. Boot and button sounds use the emulated speaker. Some graphics and later features are incomplete.' },
   pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Some Pix Party features may not work.' },
 };
@@ -101,6 +103,9 @@ const classicSessions = new WeakMap();
 const meetsSessions = new WeakMap();
 const t7NormalSessions = new WeakMap();
 const durableModel = model => model === 'fouru' || model === 'paradise' || model === 'on' || classicClockModel(model) || normalColorModel(model) || t7NormalModel(model);
+let smartSession=null,smartPlaying=false;
+const smartPointers=new Map(),smartHome=new Set();
+let smartSpeed=1;
 let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
 let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
 let buttonMask = 0, touchButtonMask = 0, wasm = null, wasmPromise = null, audioContext = null, lastAudio = 0, frameImage = null;
@@ -200,12 +205,15 @@ function updateStatus(text, isRunning = false) {
   $('#status').innerHTML = `<i></i> ${esc(text)}`; $('#status').classList.toggle('running', isRunning);
   const play=$('#play'), pause=$('#pause');
   const active=document.activeElement;
-  play.hidden=!core||isRunning; pause.hidden=!core||!isRunning;
-  $('#workspace').classList.toggle('session-ready',Boolean(core));
+  play.hidden=!(core||smartSession)||isRunning; pause.hidden=!(core||smartSession)||!isRunning;
+  $('#workspace').classList.toggle('session-ready',Boolean(core||smartSession));
+  $('#workspace').classList.toggle('smart-session',Boolean(smartSession));
+  $('#smartSpeed').hidden=$('#smartHome').hidden=!smartSession;
   if(active===play&&play.hidden&&!pause.hidden)pause.focus({preventScroll:true});
   if(active===pause&&pause.hidden&&!play.hidden)play.focus({preventScroll:true});
 }
 function stop({ save = true } = {}) {
+  if(smartSession){setSmartFullscreen(false);smartSession.close();smartSession=null;smartPlaying=false;}
   running = false; cancelAnimationFrame(raf); clearInterval(autoSave);
   releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
   stopParadiseVoices();
@@ -279,6 +287,8 @@ async function openWorkspace(nextModel) {
   $('#launch').textContent = spec.available === false ? 'Emulator core unavailable' : 'Launch device';
   for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
+  if(model==='smart')for(const id of ['reset','saveNow','exportSave','importSave','saveMeta','speed']) $(`#${id}`).disabled=true;
+  if(model==='smart')$('#clock').textContent='RTC · NOT VERIFIED';
   $('#keysPanel').hidden = model !== 'paradise';
   $('#exportColorOriginal').hidden=!normalColorModel(model);
   $('#deviceActions').hidden = !['paradise','pix','on'].includes(model) && !classicClockModel(model);
@@ -364,6 +374,7 @@ async function selectRom(row) {
   // A core belongs to the ROM it booted. Persist and stop it before changing
   // the selected record, otherwise the UI can save the old machine under a
   // newly selected ROM's identity.
+  if(smartSession&&activeRom?.id!==row?.id)stop();
   if(core&&activeRom?.id!==row?.id&&(model==='on'||t7NormalModel(model))){
     const previous=core;releaseAllButtons();
     await saveState(false);
@@ -382,9 +393,14 @@ $('#romFile').onchange = async (event) => {
   const file = event.target.files[0]; if (!file) return;
   try {
     setLoading('Importing firmware', `${file.name} · reading locally`, null);
+    const importing=model;
+    if(importing==='smart'&&file.size!==16*1024*1024)throw Error('Smart needs a local 16 MiB firmware image');
     const bytes = await file.arrayBuffer();
-    await loadWasm();
-    const hash = hex(wasm.rom_sha256(new Uint8Array(bytes)));
+    let hash;
+    if(importing==='smart')hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+    else {await loadWasm();hash=hex(wasm.rom_sha256(new Uint8Array(bytes)));}
+    if(importing!==model)throw Error('Device selection changed; choose the file again');
+    if(importing==='smart'&&smartSession)stop();
     const row = { id: `${model}:${hash}`, model, name: file.name, bytes: file.size, hash, rom: bytes, added: Date.now() };
     await put('roms', row); if(model==='on')await selectRom(row);else activeRom=row; await refreshRoms(); await refreshKey(); await updateCount(); toast('ROM stored in this browser profile');
   } catch (error) { toast(`ROM import failed: ${error.message}`); }
@@ -491,6 +507,27 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if (!activeRom || activeRom.model !== model) throw Error('Choose a ROM for this console');
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
+    if(launchModel==='smart'){
+      stop({save:false});
+      const owns=()=>model==='smart'&&!$('#workspace').hidden&&activeRom?.id===launchRom.id;
+      const loading=localSmartPlayer({canvas:$('#screen'),context:audioContext,destination:audioGain,
+        onFrame:cycles=>{$('#status').dataset.cycles=cycles;},
+        onDisplayWait:waiting=>{ $('#smartDisplayWait').hidden=!waiting; },
+        onSaveStatus:ok=>{if(owns()&&smartPlaying){
+          if(!ok)updateStatus('SMART SAVE NOT AVAILABLE',true);
+          else if($('#status').textContent==='SMART SAVE NOT AVAILABLE')updateStatus('SMART RUNNING',true);
+        }},
+        onError:error=>{stop({save:false});updateStatus('SMART STOPPED');toast(error.message);}
+      });
+      try{
+        setLoading('Starting Smart','Opening the local image',null);
+        await loading.open(launchRom.rom.slice(0),launchRom.hash);
+        if(!owns())throw Error('Smart selection changed');
+        smartSession=loading;smartPlaying=true;smartSpeed=1;
+        $("#smartSpeed").textContent="1×";loading.resume();
+        updateStatus('SMART RUNNING',true);hideLoading();return;
+      }catch(error){loading.close();throw error;}
+    }
     const pauseOfflineRtc=KIDS_PLAY?!KIDS_PLAY.rtc:isOfflineRtcPaused(launchModel,launchRom.id);
     for(const field of ['paradiseReplayMs','fouruReplayMs','classicReplayMs','meetsReplayMs','meetsReplayFromMs','colorReplayMs','offlineRtcPausedAt'])
       delete $('#status').dataset[field];
@@ -975,6 +1012,11 @@ function clearTouchFeedback(){
 
 const wheelRepeat = new Map();
 function dispatchButtons() {
+  if(smartSession){
+    let mask=buttonMask|(smartHome.size?16:0);
+    for(const value of smartPointers.values())mask|=value;
+    smartSession.input(mask);return;
+  }
   if (!core) return;
   if (core.isPixWorker) core.input(buttonMask,0,touchButtonMask);
   else if (pixTouchLatch) { pixTouchLatch.set(buttonMask,touchButtonMask); core.input(pixTouchLatch.mask,0); }
@@ -999,7 +1041,20 @@ function syncButtons() {
 }
 function holdButton(which, source) { heldButtons[which].add(source); syncButtons(); }
 function releaseButton(which, source) { heldButtons[which].delete(source); syncButtons(); }
+wireSmartScreen($('#screen'),{pointer:smartPointers,input:dispatchButtons,enabled:()=>Boolean(smartSession&&smartPlaying&&!document.hidden)});
+$('#smartHome').addEventListener('pointerdown',e=>{
+  if(!smartSession||!smartPlaying||e.button!==0)return;
+  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);smartHome.add(e.pointerId);dispatchButtons();
+});
+for(const kind of ['pointerup','pointercancel','lostpointercapture'])$('#smartHome').addEventListener(kind,e=>{if(smartHome.delete(e.pointerId))dispatchButtons();});
+$('#smartSpeed').onclick=()=>{
+  if(!smartSession)return;
+  releaseAllButtons();smartSpeed=smartSpeed===1?2:1;smartSession.setSpeed(smartSpeed);
+  $('#smartSpeed').textContent=smartSpeed+'×';
+};
 function releaseAllButtons() {
+  const smartHeld=smartPointers.size||smartHome.size;
+  smartPointers.clear();smartHome.clear();
   clearTouchFeedback();
   for (const timer of wheelRepeat.values()) clearInterval(timer);
   wheelRepeat.clear();
@@ -1007,6 +1062,7 @@ function releaseAllButtons() {
   pointerReleases.clear();pointerStarts.clear();pointerButtons.clear();
   Object.values(heldButtons).forEach((sources) => sources.clear());
   syncButtons();
+  if(smartHeld&&smartSession)dispatchButtons();
 }
 gameButtons.forEach((element) => {
   const key = element.dataset.key;
@@ -1019,6 +1075,7 @@ gameButtons.forEach((element) => {
       element.classList.add('held');
       return;
     }
+    if(model==='smart'&&!smartPlaying)return;
     if (key === 'wheel') { if (core) core.input(buttonMask, x < element.getBoundingClientRect().left + element.offsetWidth / 2 ? -1 : 1); return; }
     if(pointerReleases.has(id))release(id);
     pointerStarts.set(id,performance.now());pointerButtons.set(id,key);holdButton(key,id);
@@ -1114,15 +1171,15 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault(); pressPixShutter(); return;
   }
   const key = { a: 'a', s: 'b', d: 'c', ArrowUp: 'up', ArrowDown: 'down', Enter: 'select' }[event.key];
-  if (!key || !core || !running || (model !== 'paradise' && ['up','down','select'].includes(key)) || (event.repeat && key !== 'up' && key !== 'down')) return;
+  if (!key || !(core||smartSession) || !(running||smartPlaying) || (model !== 'paradise' && ['up','down','select'].includes(key)) || (event.repeat && key !== 'up' && key !== 'down')) return;
   event.preventDefault(); void resumeAudio();
   if (key === 'up' || key === 'down') { if (model === 'paradise' && core) core.input(buttonMask, key === 'up' ? 1 : -1); }
   else holdButton(key, `keyboard:${key}`);
 });
 window.addEventListener('keyup', (event) => { if (event.code === 'Space') pixCamera?.shutter(false); const key = { a: 'a', s: 'b', d: 'c', Enter: 'select' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
-window.addEventListener('blur', () => { releaseAllButtons(); pixCamera?.shutter(false); });
-$('#play').onclick = () => { void resumeAudio(); if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
-$('#pause').onclick = () => { phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
+window.addEventListener('blur', () => { releaseAllButtons(); smartSession?.clearInput(); pixCamera?.shutter(false); });
+$('#play').onclick = () => { void resumeAudio(); if(smartSession){smartPlaying=true;smartSession.resume();updateStatus('SMART RUNNING',true);return;} if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
+$('#pause').onclick = () => { if(smartSession){releaseAllButtons();smartPlaying=false;smartSession.pause();updateStatus('SMART PAUSED');return;} phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = async () => {
   if (isPix(model)) {
     if (!activeRom) return toast('Select or add a Pix ROM first');
@@ -1139,7 +1196,24 @@ $('#reset').onclick = async () => {
   } else stop();
   if (activeRom) return launchDevice();
 };
+function setSmartFullscreen(active) {
+  const button=$('#fullscreen');
+  document.body.classList.toggle('immersive',active);
+  button.setAttribute('aria-pressed',String(active));
+  button.setAttribute('aria-label',active?'Exit fullscreen':'Fullscreen');
+  button.title=active?'Exit fullscreen':'Fullscreen';
+}
 $('#fullscreen').onclick = async () => {
+  if(smartSession){
+    releaseAllButtons();void resumeAudio();
+    const active=!document.body.classList.contains('immersive');
+    setSmartFullscreen(active);
+    if(!active&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
+    else if(active&&!/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+      try{await $('#workspace').requestFullscreen?.();}catch{}
+    }
+    return;
+  }
   void resumeAudio();
   if (document.fullscreenElement) { document.body.classList.remove('immersive'); await document.exitFullscreen(); return; }
   if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); return; }
@@ -1148,7 +1222,16 @@ $('#fullscreen').onclick = async () => {
     try { if ($('#workspace').requestFullscreen) await $('#workspace').requestFullscreen(); } catch {}
   }
 };
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.body.classList.remove('immersive'); });
+document.addEventListener('keydown', (event) => {
+  if(event.key!=='Escape')return;
+  if(smartSession&&document.body.classList.contains('immersive')){ releaseAllButtons();setSmartFullscreen(false); }
+  else document.body.classList.remove('immersive');
+});
+let smartNativeFullscreen=false;
+document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement&&smartSession){smartNativeFullscreen=true;return;}
+  if(smartNativeFullscreen&&!document.fullscreenElement){smartNativeFullscreen=false;releaseAllButtons();setSmartFullscreen(false);}
+});
 
 let lastKidPreviewAt=-Infinity;
 async function saveState(notify = true) {
@@ -1830,3 +1913,12 @@ try {
   }
 } catch { if (!labFrame && !routedDevice && !routedModel) void renderTutorial(); }
 }
+
+window.addEventListener('pagehide',event=>{
+  if(!smartSession)return;
+  releaseAllButtons();
+  if(event.persisted){smartSession.pause();return;}
+  smartSession.close();smartSession=null;
+});
+window.addEventListener('pageshow',event=>{if(event.persisted&&smartSession&&smartPlaying&&!document.hidden)smartSession.resume();});
+document.addEventListener('visibilitychange',()=>{if(!smartSession)return;if(document.hidden)smartSession.pause();else if(smartPlaying)smartSession.resume();});

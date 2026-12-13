@@ -1,0 +1,65 @@
+#workspace.smart-session #screen,
+#smartHome { touch-action: none; -webkit-touch-callout: none; user-select: none; }
+#workspace.smart-session #shell { position: relative; }
+#smartDisplayWait {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%);
+  max-width: 84%; padding: .5em .8em; text-align: center; border-radius: .45em;
+  color: #effbcf; background: #19271f; box-shadow: 0 0 0 1px #829878;
+  font: 600 .85rem/1.25 system-ui,sans-serif; pointer-events: none;
+}
+#smartDisplayWait[hidden] { display: none; }
+
+/* Smart has a square LCD. Center the greatest square that fits the safe
+   viewport, reserving only the small Home/play/speed/exit strip. The canvas
+   itself is the touch target, so letterboxing never shifts a touch zone. */
+body.immersive #workspace.smart-session .player-card {
+  --smart-top: env(safe-area-inset-top, 0px);
+  --smart-bottom: env(safe-area-inset-bottom, 0px);
+  --smart-left: env(safe-area-inset-left, 0px);
+  --smart-right: env(safe-area-inset-right, 0px);
+  --smart-tools: 44px;
+  --smart-height: calc(100dvh - var(--smart-top) - var(--smart-bottom));
+  display: grid;
+  grid-template: var(--smart-tools) minmax(0,1fr) / minmax(0,1fr);
+  grid-template-areas: "smart-tools" "smart-lcd";
+  gap: 0; align-content: stretch; align-items: center;
+  width: 100%; height: 100vh; height: 100dvh;
+  padding: var(--smart-top) var(--smart-right) var(--smart-bottom) var(--smart-left);
+  border: 0; margin: 0; overflow: hidden; background: #101611;
+  overscroll-behavior: none;
+}
+body.immersive #workspace.smart-session .player-top {
+  grid-area: smart-tools; grid-row: smart-tools; justify-content: center; align-self: stretch;
+}
+body.immersive #workspace.smart-session .player-actions { align-items: center; justify-content: center; }
+body.immersive #workspace.smart-session .player-actions button { height: 40px; min-width: 42px; }
+body.immersive #workspace.smart-session #status,
+body.immersive #workspace.smart-session .player-bottom,
+body.immersive #workspace.smart-session .controls,
+body.immersive #workspace.smart-session .audio-controls,
+body.immersive #workspace.smart-session .player-settings,
+body.immersive #workspace.smart-session .key-hint { display: none; }
+body.immersive #workspace.smart-session #shell {
+  grid-area: smart-lcd;
+  --side: min(calc(100vw - var(--smart-left) - var(--smart-right)), calc(var(--smart-height) - var(--smart-tools)));
+  width: var(--side); height: var(--side);
+  max-width: none; max-height: none; margin: 0 auto; padding: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: none;
+  display: block; justify-self: center;
+}
+body.immersive #workspace.smart-session #shell::before { content: none; }
+body.immersive #workspace.smart-session #screen {
+  width: 100%; height: 100%; border-radius: 0; aspect-ratio: 1;
+  object-fit: contain;
+}
+@media (orientation:landscape) {
+  body.immersive #workspace.smart-session .player-card {
+    --smart-tools: 58px;
+    grid-template: minmax(0,1fr) / minmax(0,1fr) var(--smart-tools);
+    grid-template-areas: "smart-lcd smart-tools";
+  }
+  body.immersive #workspace.smart-session .player-actions { flex-direction: column; }
+  body.immersive #workspace.smart-session #shell {
+    --side: min(calc(100vw - var(--smart-left) - var(--smart-right) - var(--smart-tools)), var(--smart-height));
+  }
+}
