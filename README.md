@@ -1,5 +1,5 @@
-<p align="center"><img src="icon.svg" alt="" width="96"></p>
 <h1 align="center">Tama All</h1>
+<p align="center"><img src="tama-all-banner.png" alt="Tama All with three glowing virtual pet handhelds" width="960"></p>
 <p align="center"><a href="https://pewtronpug.github.io/tama-all/"><img src="play-tama-all.svg" alt="Play Tama All" width="228" height="52"></a></p>
 <p align="center"><strong>Your favorite Tamagotchi devices, one browser.</strong></p>
 <p align="center">Hatch, feed, play, and check in on your virtual pets from a phone, tablet, or computer. No app to install.</p>
