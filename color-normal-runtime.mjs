@@ -1,6 +1,25 @@
 export const COLOR_MODELS=Object.freeze({id:11,idl:12,ps:13,fouruplus:14,pluscolor:15});
 export const normalColorModel=model=>Object.hasOwn(COLOR_MODELS,model);
 const size=id=>id===15?0x400000:0x800000;
+const PLUS_BANK_BYTES=0x400000, PLUS_MIRROR_MIN=0x7f0000;
+// Accept a raw Plus Color bank or a near-full 8 MiB acquisition of the same
+// 4 MiB bank twice. A short mirrored tail may omit only erased bytes.
+export function normalizePlusColorRom(rom){
+  if(!(rom instanceof Uint8Array))throw Error('Could not read the Plus Color firmware as a local binary file.');
+  if(rom.length===PLUS_BANK_BYTES)return rom; // Preserve existing raw input behavior.
+  if(rom.length<PLUS_MIRROR_MIN||rom.length>PLUS_BANK_BYTES*2)
+    throw Error(`Plus Color needs a raw 4 MiB BIN or a verified mirror. This file has ${rom.length.toLocaleString('en-US')} bytes.`);
+  const prefix=rom.length-PLUS_BANK_BYTES;
+  for(let i=0;i<prefix;i++)if(rom[PLUS_BANK_BYTES+i]!==rom[i])
+    throw Error('The larger Plus Color file is not an exact mirror of one 4 MiB bank.');
+  for(let i=prefix;i<PLUS_BANK_BYTES;i++)if(rom[i]!==0xff)
+    throw Error('The mirror omits non-erased data. Use the complete raw Plus Color BIN.');
+  const bank=rom.subarray(0,PLUS_BANK_BYTES);
+  const reset=new DataView(bank.buffer,bank.byteOffset,bank.byteLength).getUint32(0,true);
+  if((reset&1)!==0||reset<0x00c00000||reset>=0x01000000)
+    throw Error('This file does not have a valid Plus Color boot layout. Select the raw Plus Color dump or a complete English-patched Plus Color BIN.');
+  return bank;
+}
 const chars=new TextDecoder('utf-8',{fatal:true});
 const sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
 export const isNormalColorCheckpoint=b=>b?.byteLength>=4&&String.fromCharCode(...new Uint8Array(b.buffer??b,b.byteOffset??0,4))==='CCP1';
@@ -20,8 +39,11 @@ function unpackLegacy(input,romSize,digest){
 let compiled;
 export async function createNormalColorCore(model,rom,{module}={}){
   const id=COLOR_MODELS[model],n=size(id);
+  const identityRom=rom;
+  if(model==='pluscolor')rom=normalizePlusColorRom(rom);
   if(!normalColorModel(model)||!(rom instanceof Uint8Array)||rom.length!==n)throw Error('Wrong firmware size for this color model');
-  const digest=await sha(rom);
+  // Keep exact selected firmware identity for existing browser save records.
+  const digest=await sha(identityRom);
   module??=await (compiled??=fetch(new URL('./normal-color/color-core.wasm',import.meta.url))
     .then(r=>{if(!r.ok)throw Error('Color clock core could not load');return r.arrayBuffer();})
     .then(b=>WebAssembly.compile(b)).catch(e=>{compiled=null;throw e;}));
