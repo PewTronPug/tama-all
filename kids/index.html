@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111323"><meta name="mobile-web-app-capable" content="yes">
-<title>Tama All · Kids Mode</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css"></head>
-<body><main id="kidsMain"><header class="brand"><span aria-hidden="true">✦</span> TAMA ALL</header>
+<meta name="theme-color" content="#ddebf7"><meta name="mobile-web-app-capable" content="yes">
+<title>Tama All · Kids Mode</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="../pearl-logo.css?v=star-core-hd14"><script src="../pearl-theme.js?v=3" defer></script></head>
+<body class="pearl-kids"><script>try{const tint=localStorage.getItem("tama-all-pearl-accent");if(["ocean","iris","lagoon","lime"].includes(tint))document.body.dataset.pearlTint=tint}catch{}</script><main id="kidsMain"><header class="brand"><picture class="pearl-star-core" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="../star-core/front-hd.webp"><img src="../star-core/spin-hd.webp" width="216" height="216" alt="" decoding="async"></picture><b>Tama All</b><small>Kids Mode</small></header>
 <section id="setup" hidden aria-labelledby="setupTitle">
   <a class="quiet" href="../">Return to Regular Mode</a>
   <h1 id="setupTitle">Set up Kids Mode</h1><button id="installKids" type="button" class="quiet" hidden>Install the full-screen app</button><p>Your firmware and saves stay in this browser. Pick the games children can open. Their saves start separately from yours.</p>
@@ -16,12 +16,12 @@
   <section id="recoverySetup" hidden><h2>Save your recovery code</h2><p>Keep this offline where only you can reach it. You’ll need it if you forget the PIN.</p><output id="recoveryCode"></output><button class="primary" id="startKids">I saved my code. Start Kids Mode</button></section>
 </section>
 <section id="shelf" class="play-shelf" hidden aria-labelledby="shelfTitle">
-  <div class="shelf-kicker" aria-hidden="true">✦ &nbsp; TAMA CLUB &nbsp; ✦</div>
+  <div class="shelf-kicker">YOUR GAMES</div>
   <h1 id="shelfTitle">Pick your Tama!</h1>
-  <p class="shelf-hint">Swipe to find your Tama</p>
+  <p class="shelf-hint">Swipe or tap the arrows to find your Tama</p>
   <div id="carousel" class="carousel" aria-roledescription="carousel">
     <button type="button" id="prev" class="arrow" aria-label="Previous Tama">‹</button>
-    <article id="card" class="card" aria-live="polite"><div class="preview"><span class="preview-deco" aria-hidden="true">✦</span><img id="gamePreview" alt=""></div><h2 id="gameTitle"></h2><p id="counter"></p></article>
+    <article id="card" class="card" aria-live="polite"><div class="preview"><img id="gamePreview" alt=""></div><h2 id="gameTitle"></h2><p id="counter"></p></article>
     <button type="button" id="next" class="arrow" aria-label="Next Tama">›</button>
   </div>
   <button type="button" id="play" class="primary play" disabled>▶ Play</button>
@@ -36,4 +36,4 @@
   <button type="button" id="recover">Use recovery code</button></details>
   <details id="installHelp"><summary>Install for full-screen play</summary><p>In Android Chrome, use Install app or Add to Home screen, then open Tama Kids from its icon.</p><button id="installFromParents" type="button" class="quiet" hidden>Install Tama Kids</button></details>
   <button type="button" class="quiet" id="closeParents">Back to games</button>
-</form></dialog></main><script type="module" src="./shelf.mjs"></script></body></html>
+</form></dialog></main><script type="module" src="./shelf.mjs?v=9"></script></body></html>

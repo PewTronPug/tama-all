@@ -1,7 +1,9 @@
+import {createFramePreview} from '../../pearl-last-frame.mjs?v=crisp15';
 import {LabAudio} from './lab-audio.mjs?v=audio-reopen-v1';
 import {permittedKidRom,rememberAdultLabFile} from '../../kids/kid-store.mjs';
 import {mountKidPlayer} from '../../kids/player.mjs';
 const KID=window.TamaKidsRoute?.play;
+const pearlFramePreview=createFramePreview(!KID&&!window.TamaKidsRoute?.locked);
 if(window.TamaKidsRoute?.redirect)throw Error('Kids Mode route redirected.');
 const embeddedLab=window.parent!==window && new URL(location.href).searchParams.get('embedded')==='1';
 if (embeddedLab)
@@ -63,6 +65,7 @@ const release=(id,minimum=0)=>{
 const allUp=()=>{for(const entry of held.values())clearTimeout(entry.timer);held.clear();controls();};
 
 const stop=()=>{
+  pearlFramePreview.leave();
   ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
  const running=worker;worker=null;
  let settled=closeBarrier;
@@ -115,6 +118,7 @@ async function leaveLab(fromShell=false,closeOnly=false){
   saveFeedback.textContent='Saving your latest progress before leaving…';
   const durable=await prepareExit(running);
   if(durable&&worker===running){
+    pearlFramePreview.leave();
     // Only tear down after the worker has durably saved its frozen frame.
     ++generation;enablingSound=false;muteAudio();audio.close();
     worker=null;running.terminate();closeBarrier=Promise.resolve(true);
@@ -185,6 +189,7 @@ async function openFile(file){
       }
       if(data.type==='frame'){
         ctx.putImageData(new ImageData(new Uint8ClampedArray(data.rgba),160,128),0,0);
+        if(saveLeave.disabled===false)pearlFramePreview.mark('mylab',canvas);
         mine.postMessage({type:'frameShown'});
       }
     };

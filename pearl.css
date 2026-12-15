@@ -1,0 +1,577 @@
+html{scroll-behavior:smooth;color-scheme:light}
+body.pearl-desk{--pearl:#ecf0f3;--shadow:#d1d9e6;--ink:#142d42;--quiet:#456075;--accent:#135ed2;--aqua:#64e5d1;--soft:18px 18px 30px #d1d9e6,-18px -18px 30px #fff;--lift:8px 8px 18px #ccd8e4,-7px -7px 17px #fff;background:radial-gradient(ellipse at 88% 9%,#dbf9f2 0,transparent 36%),radial-gradient(ellipse at 0% 16%,#fbffff 0,transparent 28%),var(--pearl);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.pearl-desk[data-pearl-tint=iris]{--accent:#6744c8}
+.pearl-desk[data-pearl-tint=lagoon]{--accent:#006d71}
+.pearl-desk[data-pearl-tint=lime]{--accent:#426e0d}
+.pearl-desk main{max-width:1320px;margin:auto;padding:0 clamp(18px,4vw,66px) 55px}
+.pearl-desk header{display:flex;justify-content:space-between;gap:17px;align-items:center;padding:22px 0;background:transparent;border:0;color:var(--ink)}
+.pearl-desk .brand,.pearl-desk .brand:visited{font-weight:850;letter-spacing:.055em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.pearl-desk .brand>span{display:inline-grid;place-items:center;border-radius:50%;width:40px;height:40px;margin-right:5px;background:linear-gradient(145deg,#fff,#dae6ef);color:var(--accent);border:1px solid #fff;box-shadow:var(--lift)}
+.pearl-desk .brand small{font-size:9px;color:var(--quiet);letter-spacing:.13em}
+.pearl-desk header .quiet{background:var(--pearl);color:var(--ink);border:1px solid #fff;border-radius:999px;box-shadow:var(--lift);font-weight:650;font-size:13px;padding:9px 14px}
+.pearl-desk #home{padding:6px 0 0;max-width:none}
+.pearl-kicker{margin:0 0 9px;font-size:11px;font-weight:800;letter-spacing:.19em;color:#35546d}
+.pearl-kicker b{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 5px 1px 0;background:#65d899;box-shadow:0 0 10px #2ad7ae85}
+.pearl-console{margin:41px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:22px;scroll-margin-top:20px}
+.pearl-console h2{color:var(--ink);margin:0;font-size:clamp(28px,4vw,48px);line-height:1;font-weight:810;letter-spacing:-.055em}
+.pearl-info{margin:10px 0 0;color:var(--quiet);font-size:14px}
+.pearl-controls,.pearl-tints{display:flex;gap:12px;align-items:center}
+.pearl-controls{flex-wrap:wrap;justify-content:flex-end}
+.pearl-search{height:47px;min-width:205px;display:flex;align-items:center;gap:9px;border-radius:999px;padding:0 14px;background:#e8eef3;color:#456176;box-shadow:inset 5px 5px 12px #ced8e2,inset -6px -6px 12px #fff}
+.pearl-search svg{width:19px;height:19px;flex:none}
+.pearl-search input{width:100%;color:var(--ink);background:transparent;border:0;box-shadow:none;padding:0;font:inherit;font-size:14px;outline:0}
+.pearl-search:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.pearl-tints{padding:5px;border-radius:999px;background:#ecf2f5;box-shadow:inset 3px 3px 8px #cdd9e3,inset -3px -3px 8px #fff;gap:4px}
+.pearl-tints button{padding:0;width:37px;height:37px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;box-shadow:none}
+.pearl-tints button:after{content:"";width:19px;height:19px;border-radius:50%;background:var(--chip);box-shadow:inset 0 4px 5px #fff9,0 3px 8px #142d4240}
+.pearl-tints button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-3px}
+[data-tint=ocean]{--chip:linear-gradient(140deg,#47d6e8,#1262ec)} [data-tint=iris]{--chip:linear-gradient(140deg,#9b66ff,#e2319c)} [data-tint=lagoon]{--chip:linear-gradient(140deg,#7affd9,#008b92)} [data-tint=lime]{--chip:linear-gradient(140deg,#d9ff61,#579918)}
+.pearl-desk #home .device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,43%),1fr));gap:15px}
+.pearl-desk #home .device{position:relative;overflow:hidden;min-height:135px;padding:10px 7px;border:1px solid #fff;border-radius:23px;background:linear-gradient(150deg,#fbfdff,#e2edf1);color:#456075;box-shadow:8px 10px 16px #d1d9e6,-8px -8px 14px #ffffffac;text-decoration:none;transition:transform .23s,box-shadow .23s;letter-spacing:.04em}
+.pearl-desk #home .device:after{display:none}
+.pearl-desk #home .device:hover{transform:translateY(-4px);box-shadow:9px 12px 18px #c3d2e1,-7px -8px 14px #fff}
+.pearl-desk #home .device strong{font-size:16px;letter-spacing:-.02em;color:var(--ink)}
+.pearl-desk #home .device-art{background:radial-gradient(circle,#fff 0,#bceae452 56%,transparent 72%);border:0;box-shadow:none}
+.pearl-desk #home .device-art img{filter:drop-shadow(0 7px 11px #187d9180)}
+.pearl-desk #home .device.pearl-filtered{display:none}
+.pearl-desk .muted,.pearl-desk #pearl-no-results{color:var(--quiet)}
+.pearl-desk #workspace:not([hidden]),.pearl-desk #library:not([hidden]),.pearl-desk #labWorkspace:not([hidden]){background:#e7eff4;color:var(--ink);padding:clamp(13px,3vw,31px);border-radius:25px;box-shadow:var(--soft);border:1px solid #fff}
+.pearl-desk #workspace .workspace-head,.pearl-desk #workspace .workspace-head h2,.pearl-desk #library h2{color:var(--ink)}
+.pearl-desk #workspace #modelDescription{color:#385669}
+.pearl-desk :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:680px){.pearl-desk main{padding-inline:15px}.pearl-desk header{padding:14px 0;gap:9px;display:flex;flex-wrap:wrap}.pearl-desk .brand small{display:none}.pearl-desk header .quiet{padding:7px 9px;font-size:11px}.pearl-desk .brand>span{width:33px;height:33px}.pearl-hero{grid-template-columns:1fr;min-height:0;padding:8px;border-radius:26px}.pearl-copy{padding:23px 15px 20px}.pearl-lede{margin:13px 0 15px}.pearl-lede br{display:none}.pearl-scene{min-height:206px;border-radius:19px}.pearl-orb{width:140px}.pearl-console{margin:29px 0 14px;display:grid;gap:14px}.pearl-controls{justify-content:flex-start;gap:8px}.pearl-search{height:42px;min-width:125px;width:54%}.pearl-tints button{width:31px;height:31px}.pearl-tints{gap:2px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pearl-orb{animation:none}.pearl-desk #home .device{transition:none}}
+.pearl-desk #home .device .collection-status,.pearl-desk .header-actions #libraryCount{color:#486777}
+.pearl-desk .header-actions a.quiet{text-decoration:none}
+
+/* Device shelf, four complete pearl palettes. Shared variables recolor the
+   chrome around an emulator; never target the LCD canvas, shell or touch overlay. */
+body.pearl-desk,body.pearl-desk[data-pearl-tint=ocean]{
+  --pearl:#ddebf7;--paper:#f3f9ff;--raised:#e3effb;--channel:#c8ddef;--shadow:#b4cadf;
+  --shine:#f9fdff;--ink:#142e49;--quiet:#3d5772;--accent:#155bbd;--edge:#b7cde2;
+}
+body.pearl-desk[data-pearl-tint=iris]{
+  --pearl:#e8dff6;--paper:#fbf5ff;--raised:#efe5fa;--channel:#dacbed;--shadow:#c9b8dc;
+  --shine:#fffbff;--ink:#321d4d;--quiet:#5b446e;--accent:#6636a4;--edge:#d0bde4;
+}
+body.pearl-desk[data-pearl-tint=lagoon]{
+  --pearl:#d7eee9;--paper:#f1fffb;--raised:#e0f6ee;--channel:#bce0d8;--shadow:#a9d0c6;
+  --shine:#f7fffc;--ink:#113936;--quiet:#355c55;--accent:#066c61;--edge:#acd1c7;
+}
+body.pearl-desk[data-pearl-tint=lime]{
+  --pearl:#e8efcc;--paper:#f9fce9;--raised:#eff5d8;--channel:#d4dfb2;--shadow:#c1cda0;
+  --shine:#fffff4;--ink:#293819;--quiet:#4f5d36;--accent:#4e7017;--edge:#c6d1a8;
+}
+body.pearl-desk{
+  --soft:17px 17px 30px var(--shadow),-16px -16px 30px var(--shine);
+  --lift:6px 7px 13px var(--shadow),-5px -6px 13px var(--shine);
+  --line:var(--edge);--muted:var(--quiet);--text:var(--ink);--lime:var(--accent);
+  background:radial-gradient(ellipse at 88% 0,var(--channel),transparent 59%),var(--pearl);
+  background-attachment:fixed;
+}
+.pearl-desk header{
+  padding:14px 20px;margin:14px 0 0;border:1px solid var(--shine);border-radius:25px;
+  background:linear-gradient(110deg,var(--paper),var(--raised));box-shadow:var(--lift)
+}
+.pearl-desk .brand>span{background:linear-gradient(155deg,var(--paper),var(--channel));border-color:var(--shine)}
+.pearl-desk header .quiet,.pearl-desk .header-help .help-popover{background:var(--raised);border-color:var(--shine);color:var(--ink)}
+.pearl-desk header .quiet #libraryCount,.pearl-desk .pearl-kicker,.pearl-desk .pearl-info{color:var(--quiet)}
+.pearl-desk #home{padding-top:0}
+.pearl-console{
+  margin:32px 0 17px;padding:19px 22px;border:1px solid var(--shine);border-radius:26px;
+  background:linear-gradient(125deg,var(--paper),var(--raised));box-shadow:var(--lift)
+}
+.pearl-console #pearl-shelf{
+  color:var(--ink);margin:0;font-size:clamp(31px,5.4vw,62px);line-height:1.01;
+  font-weight:820;letter-spacing:-.058em
+}
+.pearl-desk .pearl-search,.pearl-desk .pearl-tints{
+  background:var(--raised);color:var(--quiet);
+  box-shadow:inset 4px 4px 10px var(--shadow),inset -4px -4px 10px var(--shine)
+}
+.pearl-desk .pearl-search input{color:var(--ink)}
+.pearl-desk .pearl-search input::placeholder{color:var(--quiet);opacity:1}
+.pearl-desk #home .device-grid{margin-top:18px}
+.pearl-desk #home .device{
+  background:linear-gradient(145deg,var(--paper),var(--raised) 54%,var(--channel));
+  border-color:var(--shine);color:var(--quiet);box-shadow:var(--lift);
+}
+.pearl-desk #home .device:hover{box-shadow:8px 13px 18px var(--shadow),-6px -7px 15px var(--shine)}
+.pearl-desk #home .device .collection-status,.pearl-desk #home .device strong{color:var(--ink)}
+.pearl-desk #home .device-art{background:radial-gradient(circle,var(--paper),var(--channel) 51%,transparent 73%)}
+.pearl-desk #workspace:not([hidden]),.pearl-desk #library:not([hidden]),.pearl-desk #labWorkspace:not([hidden]){
+  margin-top:18px;background:var(--raised);border-color:var(--shine);color:var(--ink)
+}
+.pearl-desk #workspace .panel,.pearl-desk #workspace .rtc-info,.pearl-desk #workspace .rom-item,.pearl-desk #workspace .rom-row,.pearl-desk #library .rom-item,.pearl-desk #library .rom-row,.pearl-desk #labWorkspace .lab-workspace-bar{
+  background:var(--paper);border-color:var(--edge);color:var(--ink);box-shadow:var(--lift)
+}
+.pearl-desk #workspace .workspace-head,.pearl-desk #workspace .workspace-head h2,.pearl-desk #workspace h3,.pearl-desk #library h2{color:var(--ink)}
+.pearl-desk #workspace :is(#modelDescription,.eyebrow,.active-rom,.key-hint,.audio-state,.editor-note,.key-status,.rtc-info p,.muted),.pearl-desk #library .muted{color:var(--quiet)}
+.pearl-desk :is(#workspace,#library,#labWorkspace) :is(.quiet,.back,.small,.badge,.rtc-info summary,.tool-disclosure summary){
+  background:var(--raised);color:var(--ink);border-color:var(--edge)
+}
+.pearl-desk #workspace .setup-panel button:not(.primary),.pearl-desk #library .library-list button:not(.danger){
+  background:var(--raised);color:var(--ink);border-color:var(--edge)
+}
+.pearl-desk :is(#workspace,#library) :is(input[type=text],input:not([type]),textarea,select){
+  background:var(--raised);color:var(--ink);border-color:var(--edge)
+}
+.pearl-desk #workspace .primary{background:var(--accent);color:white;border-color:var(--accent)}
+.pearl-desk #workspace .primary:disabled{opacity:1;background:var(--channel);color:var(--quiet);border-color:var(--edge)}
+.pearl-desk #workspace .badge{font-weight:700}
+@media(max-width:680px){
+  .pearl-desk header{padding:8px 10px;margin-top:9px;border-radius:18px}
+  .pearl-console{margin:21px 0 14px;padding:16px 13px;border-radius:21px}
+  .pearl-controls{width:100%}
+}
+
+/* Pearl Lab v3. Preserve guest screen colors and touch coordinates. */
+body.pearl-desk{--soft:0 10px 24px color-mix(in srgb,var(--shadow) 67%,transparent),0 1px 0 var(--shine) inset;--lift:0 5px 13px color-mix(in srgb,var(--shadow) 66%,transparent),0 1px 0 var(--shine) inset}
+body.pearl-desk:not(.pearl-lab):not(.pearl-studio) #app>header{position:relative;inset:auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:9px clamp(8px,2vw,20px);min-height:0;margin:10px 0 0;border-radius:19px;transform:none}
+.pearl-desk #app>header .brand{display:inline-flex;align-items:center;gap:3px;min-height:44px;line-height:1.12}
+.pearl-desk .brand>span.pearl-tama-logo,.pearl-desk .brand>span.pearl-brand-wordmark{width:auto;height:auto;margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+.pearl-desk .brand>span.pearl-tama-logo{width:52px;height:52px}
+.pearl-desk .brand>span.pearl-brand-wordmark{display:grid;justify-items:start;gap:3px;color:var(--ink)}
+.pearl-desk .pearl-brand-wordmark strong{font-size:clamp(.82rem,3.5vw,1.06rem);letter-spacing:.085em}
+.pearl-desk .pearl-brand-wordmark small{display:block;font-family:inherit;font-size:.62rem;color:var(--quiet)}
+.pearl-desk #app>header .header-actions{position:static;inset:auto;margin:0;display:flex;flex-wrap:wrap;gap:6px;transform:none;justify-content:flex-start}
+.pearl-desk #app>header .header-actions .quiet{min-height:44px;padding:8px 11px;font:700 .78rem system-ui,sans-serif;box-shadow:none;border-color:var(--edge)}
+.pearl-desk #app>header .header-actions .quiet:hover{background:var(--channel)}
+.pearl-desk .header-help{position:relative}
+.pearl-desk .header-help .help-popover{box-shadow:var(--soft);border-color:var(--edge);z-index:5}
+.pearl-desk .pearl-console{margin-top:clamp(13px,3vw,25px);border-color:var(--edge)}
+.pearl-desk .pearl-search:focus-within{outline-offset:2px}
+.pearl-desk .pearl-tints button{inline-size:44px;block-size:44px}
+.pearl-desk .pearl-tints{gap:0}
+.pearl-desk #home .device-art img{filter:drop-shadow(0 3px 4px #15407233) saturate(1.24) contrast(1.04)}
+.pearl-desk #home .device .collection-status{font-family:inherit;letter-spacing:.01em;font-weight:650}
+.pearl-desk #home .privacy{border-color:var(--edge);color:var(--quiet);font:500 .88rem/1.55 system-ui,sans-serif;letter-spacing:0}
+.pearl-desk .shelf-feedback{padding:clamp(14px,2.6vw,24px);gap:13px;color:var(--ink);border:1px solid var(--edge);border-radius:19px;background:linear-gradient(135deg,var(--paper),var(--raised));box-shadow:var(--lift)}
+.pearl-desk .shelf-feedback h2{color:var(--ink);font:800 clamp(1.08rem,2.5vw,1.3rem)/1.2 system-ui,sans-serif}
+.pearl-desk .shelf-feedback p{color:var(--quiet);font-size:.88rem;line-height:1.5}
+.pearl-desk .shelf-feedback-links a{color:var(--ink);background:var(--paper);border-color:var(--edge);font-weight:700}
+.pearl-desk .shelf-feedback-links a:hover,.pearl-desk .shelf-feedback-links a:focus-visible{color:var(--accent);background:var(--raised);border-color:var(--accent)}
+.pearl-desk :is(.player-card,.player-top,.player-fit-banner,.tool-disclosure,.widescreen-note,.rtc-action-row,.save-row,.camera-note,.settings-panel,.help-popover,.care-alert-strip,.library-list,.save-card,.library-state-row,.control-panel){color:var(--ink);border-color:var(--edge);background:var(--paper)}
+.pearl-desk :is(.player-card,.player-fit-banner,.tool-disclosure,.settings-panel,.help-popover,.care-alert-strip){box-shadow:var(--lift)}
+.pearl-desk :is(.player-card,.player-top,#workspace,#library,#labWorkspace) :is(.eyebrow,.workspace-description,.meta,.hint,.key-hint,.control-hint,.muted,.status-note,small){color:var(--quiet)}
+.pearl-desk :is(.player-card,.player-top,#workspace,#library,#labWorkspace) :is(.status,#status,.badge,#modelBadge,#rtcClockLabel,.clock-readout,.rtc-chip){color:var(--ink);border-color:var(--edge)}
+.pearl-desk :is(#loadingCard,.tutorial-card,#toast,.rom-row,.library-row,.mystery-card,dialog){background:var(--paper);color:var(--ink);border-color:var(--edge)}
+.pearl-desk dialog::backdrop{background:#122f4b75}
+.pearl-desk :is(#loadingCard,.tutorial-card) :is(p,.eyebrow,#loadingPercent){color:var(--quiet)}
+.pearl-desk :is(#loadingCard,.tutorial-card) :is(.small,.quiet){background:var(--raised);color:var(--ink);border-color:var(--edge)}
+.pearl-desk :is(#loadingCard,.tutorial-card) .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pearl-desk progress{accent-color:var(--accent)}
+.pearl-desk :is(#workspace,#library,#labWorkspace) footer{color:var(--quiet);border-color:var(--edge)}
+.pearl-desk :is(#workspace,#library) .danger{background:#fff1f4;color:#8c2547;border-color:#dd99ad}
+.pearl-desk.pearl-lab :is(.lab-header,.launch,.lab-tools,.storage,.lab-mode,.device-link-note,#save-leave-feedback,#confirm-remove-panel),
+.pearl-desk.pearl-studio :is(.star-title,#starTrialForm,.star-parent-guide,.star-parent-guide fieldset,.star-actions,.star-pad){background:var(--paper);border-color:var(--edge);color:var(--ink)}
+.pearl-desk:is(.pearl-lab,.pearl-studio) :is(h1,h2,h3,label,legend,summary,#status,#starParentStatus,#save-status,#sound-status){color:var(--ink)}
+.pearl-desk:is(.pearl-lab,.pearl-studio) :is(.eyebrow,.star-eyebrow,.lab-mode,.device-link-note){color:var(--quiet)}
+.pearl-desk:is(.pearl-lab,.pearl-studio) :is(a:not(.lab-logo),button,input,select){accent-color:var(--accent);color:var(--ink)}
+.pearl-desk:is(.pearl-lab,.pearl-studio) :is(button,input,select,.star-actions a){background:var(--raised);border-color:var(--edge)}
+.pearl-desk:is(.pearl-lab,.pearl-studio) button:not(:disabled):hover,.pearl-desk:is(.pearl-lab,.pearl-studio) a:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:460px){
+  .pearl-desk .pearl-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .pearl-desk .pearl-search{width:100%;min-width:0;padding-inline:9px;font-size:13px}
+}
+@media(max-width:355px){
+  .pearl-desk .pearl-controls{grid-template-columns:minmax(0,1fr)}
+  .pearl-desk .pearl-tints{justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){.pearl-desk :is(.pearl-tama-rotor,.device,.player-card,.shelf-feedback){transition:none;animation:none}}
+
+/* Outline the artwork silhouette, not the card or native LCD. */
+.pearl-desk #home .device-art img{
+ filter:saturate(1.15) drop-shadow(1px 0 0 #20365382) drop-shadow(-1px 0 0 #20365370)
+   drop-shadow(0 -1px 0 #20365360) drop-shadow(0 4px 4px #1c365463);
+}
+.pearl-desk #home .device-art{
+ background:radial-gradient(ellipse at 47% 42%,var(--paper),var(--channel) 48%,transparent 72%);
+}
+.pearl-desk #workspace #shell:not(:fullscreen):not(.is-fullscreen),
+.pearl-desk:is(.pearl-lab) .screen-frame:not(:fullscreen):not(.is-fullscreen){
+ outline:1px solid color-mix(in srgb,var(--ink) 53%,var(--edge));outline-offset:1px;
+ box-shadow:inset 0 1px 0 #fff9,inset 0 0 0 2px #ffffff39,0 9px 20px #13284646;
+}
+
+/* Reserve real space for a wrapped header: the original fixed 62px mobile
+   header otherwise lets the second row overlap the device shelf. */
+body.pearl-desk #app>header{height:auto;overflow:visible}
+@media(max-width:650px){
+ body.pearl-desk #app>header{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;row-gap:6px;padding:8px 9px 10px}
+ body.pearl-desk #app>header .brand{justify-self:start}
+ body.pearl-desk #app>header .header-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%;min-width:0}
+ body.pearl-desk #app>header .header-actions>.quiet,body.pearl-desk #app>header .header-actions>details>.quiet{
+  display:flex;justify-content:center;align-items:center;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding-inline:4px;font-size:clamp(.69rem,3vw,.82rem);white-space:nowrap
+ }
+ body.pearl-desk #app>header .header-help .help-popover{right:0;left:auto;max-width:min(260px,80vw)}
+}
+
+/* Form one pearl player: keep input handlers, ratios and the actual LCD intact. */
+body.pearl-desk #workspace .player-card{
+ --control-ink:var(--ink);--control-bezel:var(--edge);
+ background:linear-gradient(150deg,var(--paper) 10%,var(--raised));border-color:var(--edge);
+}
+body.pearl-desk #workspace .player-top{background:none;border:0;box-shadow:none;color:var(--ink)}
+body.pearl-desk #workspace #status{font:750 .76rem system-ui,sans-serif;letter-spacing:.045em;color:var(--ink)}
+body.pearl-desk #workspace .player-actions button,
+body.pearl-desk #workspace :is(.paradise-wheel,.controls) [data-key],
+body.pearl-desk #workspace #pixShutter{
+ min-width:44px;min-height:48px;color:var(--control-ink);font-weight:800;
+ background:linear-gradient(155deg,var(--paper),var(--raised));border:1px solid var(--control-bezel);
+ box-shadow:inset 0 1px 0 var(--shine),0 3px 6px color-mix(in srgb,var(--shadow) 55%,transparent);
+}
+body.pearl-desk #workspace :is(.paradise-wheel,.controls) :is([data-key=up],[data-key=c]){--control-ink:#185475;--control-bezel:#85aec9}
+body.pearl-desk #workspace :is(.paradise-wheel,.controls) :is([data-key=down],[data-key=a]){--control-ink:#165d4c;--control-bezel:#7fb6a4}
+body.pearl-desk #workspace :is(.paradise-wheel,.controls) :is([data-key=select],[data-key=b]){--control-ink:#603491;--control-bezel:#ad96cb}
+body.pearl-desk #workspace .paradise-wheel small{color:inherit;font:680 .7rem system-ui,sans-serif;letter-spacing:.07em}
+body.pearl-desk #workspace :is(.player-actions button,.paradise-wheel [data-key],.controls [data-key],#pixShutter):is(:active,.held,[data-held=true],[data-touching]):not(:disabled){
+ color:var(--ink);background:var(--channel);border-color:var(--accent);box-shadow:inset 0 2px 5px var(--shadow)
+}
+body.pearl-desk #workspace :is(.player-actions button,.paradise-wheel [data-key],.controls [data-key],#pixShutter):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body.pearl-desk #workspace #shell:is(.shell):not(:fullscreen){
+ border-color:color-mix(in srgb,var(--accent) 36%,var(--edge));outline-color:var(--edge);
+ background:linear-gradient(150deg,var(--paper),var(--channel));
+ box-shadow:inset 0 1px 0 var(--shine),inset 0 0 0 2px #ffffff59,0 8px 17px var(--shadow);
+}
+body.pearl-desk #workspace .player-bottom,body.pearl-desk #workspace #clock{
+ color:var(--quiet);font:700 .71rem system-ui,sans-serif;letter-spacing:.09em
+}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel,.tool-disclosure){
+ background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:15px
+}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel,.tool-disclosure)>summary{
+ min-height:46px;color:var(--ink);background:var(--raised);border-color:var(--edge);
+ font:800 .93rem system-ui,sans-serif;letter-spacing:normal;border-radius:inherit
+}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel,.tool-disclosure)>summary::after{color:var(--accent)}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel,.tool-disclosure)>summary>span{color:var(--quiet)}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel,.tool-disclosure) :is(.disclosure-body,.audio-controls,.speed-controls,.player-extra){color:var(--ink);background:var(--paper);border-color:var(--edge)}
+body.pearl-desk #workspace :is(.player-settings,.pix-camera-panel) :is(label,output,.audio-state,.key-hint){color:var(--quiet)}
+body.pearl-desk #workspace :is(input[type=range],input[type=checkbox],progress){accent-color:var(--accent)}
+body.pearl-desk #workspace :is(.meets-studio,.meets-studio-transfer,.meets-studio-editor,.meets-studio-points,.meets-mode-tabs,.meets-trial-bar,.star-guide){
+ background:var(--paper);color:var(--ink);border-color:var(--edge)
+}
+body.pearl-desk #workspace :is(.meets-studio,.star-guide) :is(p,label,summary,.meets-mode-note,.meets-studio-note){color:var(--quiet)}
+body.pearl-desk #workspace .meets-mode-tabs [role=tab]{
+ background:var(--raised);color:var(--ink);border:1px solid var(--edge)
+}
+body.pearl-desk #workspace .meets-mode-tabs [aria-selected=true]{
+ background:var(--accent);border-color:var(--accent);color:white
+}
+html.tama-kids-player body.pearl-desk #workspace .player-card{background:none;box-shadow:none;border:0}
+html.tama-kids-player body.pearl-desk #workspace #shell:is(.shell):not(:fullscreen){background:var(--pk-surface)}
+
+/* Short compositor-only entrances and interaction feedback. Guest canvas stays still. */
+@keyframes pearl-v5-arrive{from{opacity:.85;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pearl-v5-detail{from{opacity:.84;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .pearl-desk #home:not([hidden]) .pearl-console{animation:pearl-v5-arrive 230ms cubic-bezier(.2,.7,.25,1) both}
+ .pearl-desk #home:not([hidden]) .device-grid{animation:pearl-v5-arrive 250ms 38ms cubic-bezier(.2,.7,.25,1) both}
+ .pearl-desk #workspace:not([hidden]) .workspace-head,.pearl-desk #library:not([hidden])>h2,.pearl-desk #labWorkspace:not([hidden]) .lab-workspace-bar{animation:pearl-v5-arrive 190ms cubic-bezier(.2,.7,.25,1) both}
+ .pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)[open]>.disclosure-body{animation:pearl-v5-detail 145ms cubic-bezier(.2,.7,.3,1) both}
+ .pearl-desk #home .device,.pearl-desk #app>header .quiet,.pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)>summary{transition:transform 140ms cubic-bezier(.2,.7,.3,1),box-shadow 140ms ease,background-color 130ms ease,border-color 130ms ease}
+}
+@media(hover:hover) and (pointer:fine){
+ .pearl-desk #home .device:hover{transform:translateY(-3px)}
+ .pearl-desk #app>header .quiet:hover,.pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)>summary:hover{box-shadow:inset 0 0 0 1px var(--edge)}
+}
+@media(hover:none),(pointer:coarse){.pearl-desk #home .device:hover{transform:none}}
+.pearl-desk #home .device:active{transform:translateY(1px) scale(.987);box-shadow:inset 0 0 0 2px var(--edge)}
+.pearl-desk #app>header .quiet:active,.pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)>summary:active{box-shadow:inset 0 0 0 2px var(--edge)}
+.pearl-desk :is(.device,.quiet,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)>summary:focus-visible{outline-offset:-4px}
+@media(prefers-reduced-motion:reduce){
+ .pearl-desk #home .device,.pearl-desk #app>header .quiet,.pearl-desk :is(.player-settings,.tool-disclosure,#pixCameraPanel)>summary{transition:none!important}
+ .pearl-desk #home .device:is(:hover,:active){transform:none!important}
+}
+
+/* Collectible miniatures on a calm, white-lit shelf; preserve each shell's real colors. */
+.pearl-desk #home .device-grid{gap:clamp(11px,1.4vw,17px)}
+.pearl-desk #home .device{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ gap:4px;padding:10px 8px 13px;min-height:151px;letter-spacing:0;
+ border-color:color-mix(in srgb,var(--edge) 65%,#fff);
+ background:linear-gradient(155deg,color-mix(in srgb,var(--paper) 68%,#fafcfe),color-mix(in srgb,var(--raised) 58%,#ecf0f3));
+ box-shadow:4px 6px 12px color-mix(in srgb,var(--shadow) 64%,transparent),-4px -3px 11px var(--shine);
+}
+.pearl-desk #home .device.pearl-filtered{display:none}
+.pearl-desk #home .device-art{
+ display:grid;place-items:center;inline-size:100%;block-size:86px;
+ margin:0 0 4px;overflow:visible;background:none;border:0;box-shadow:none
+}
+.pearl-desk #home .device-art img{inline-size:86px;block-size:86px;object-fit:contain;filter:none}
+.pearl-desk #home .pearl-device-title{display:block;line-height:1.18}
+.pearl-desk #home .device .collection-status{font-size:.68rem;color:var(--quiet);letter-spacing:0;font-weight:660}
+.pearl-desk #home .device i{font-size:.57rem;color:var(--accent);font-weight:700;letter-spacing:.055em}
+@media(max-width:650px){.pearl-desk #home .device-art,.pearl-desk #home .device-art img{block-size:83px}.pearl-desk #home .device-art img{inline-size:83px}}
+/* Pearl Lab adult player. Load after pearl.css. Does not style canvas or Kids. */
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card{
+ --console:#ecf0f3;--white:#fbfdff;--cast:#d1d9e6;--groove:#dfe6ef;
+ --label:#243b56;--muted-label:#455c72;--console-edge:#ccd6e3;
+ --key-shadow:4px 5px 10px var(--cast),-4px -4px 10px #fff,inset 0 1px 0 #fff;
+ --key-inset:inset 4px 4px 9px #c4cfde,inset -4px -4px 8px #fff;
+ color:var(--label);background:var(--console);
+ border-color:#f8fafc;border-radius:26px;
+ box-shadow:9px 11px 24px #b2c2d648,-8px -8px 20px #fff9;
+}
+html:not(.tama-kids-player) body.pearl-desk.immersive #workspace .player-card{
+ border:0;border-radius:0;box-shadow:none;background:var(--console);
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.player-top,.player-bottom){
+ color:var(--label);background:none;box-shadow:none;border:0;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(#status,#clock){
+ color:var(--muted-label);font:750 .72rem/1.25 system-ui,sans-serif;letter-spacing:.08em;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #shell.shell:not(:fullscreen){
+ border-color:#edf1f7;outline:none;background:#e2e8f0;
+ box-shadow:inset 7px 8px 17px #b6c1d3,inset -7px -7px 16px #faffff;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #shell.shell::before{display:none}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel,.controls):not([hidden]){
+ justify-content:center;gap:clamp(8px,2.8vw,16px);background:transparent;border:none;box-shadow:none;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.player-top button,.paradise-wheel [data-key],.controls [data-key],#pixShutter,#playerOptions button){
+ --insert:#374db5;
+ color:var(--label);background:linear-gradient(155deg,#fff,var(--white) 36%,#e4eaf0);border:1px solid #fff;
+ box-shadow:var(--key-shadow);text-shadow:none;position:relative;
+ outline-offset:3px;transition:background-color .12s,box-shadow .12s;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.player-top button,#playerOptions button,#pixShutter){
+ border-radius:13px;font:740 .74rem/1.05 system-ui,sans-serif;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card .player-top #fullscreen{
+ border-radius:50%;font-size:1.28rem;line-height:1;color:#3349a2;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card .paradise-wheel [data-key]{
+ border-radius:14px;font:800 1.16rem/1.05 system-ui,sans-serif;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card .paradise-wheel [data-key] small{
+ color:var(--muted-label);font:760 .60rem/1.1 system-ui,sans-serif;letter-spacing:.04em;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card .controls [data-key]{
+ border-radius:999px;font:850 1rem/1 system-ui,sans-serif;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel [data-key=up],.controls [data-key=c]){--insert:#0783a1}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel [data-key=down],.controls [data-key=a]){--insert:#158461}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card .controls [data-key=b]{--insert:#aa388b}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel,.controls) [data-key]::after{
+ content:"";position:absolute;top:5px;right:8px;width:5px;height:5px;border-radius:50%;
+ background:var(--insert);box-shadow:0 0 0 1px #fff;pointer-events:none;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.player-top button,.paradise-wheel [data-key],.controls [data-key],#pixShutter,#playerOptions button):is(:active,.held,[data-held=true],[data-touching]):not(:disabled){
+ color:var(--label);background:var(--groove);border-color:var(--console-edge);box-shadow:var(--key-inset);transform:none;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(button,summary,input):focus-visible{outline:2px solid #3349a2;outline-offset:3px}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions{
+ color:var(--label);background:var(--console);border:1px solid #f8fafc;border-radius:15px;
+ box-shadow:var(--key-shadow);
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions>summary{
+ color:var(--label);background:var(--console);border:0;font:780 .91rem/1.2 system-ui,sans-serif;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions>summary::after{color:#3349a2}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions :is(.disclosure-body,.audio-controls,.speed-controls,.player-extra){
+ color:var(--label);background:none;border-color:var(--console-edge);box-shadow:none;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions :is(label,output,.key-hint){color:var(--muted-label)}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions input[type=range]{
+ appearance:none;-webkit-appearance:none;height:32px;min-height:32px;max-width:100%;background:transparent;accent-color:#3349a2;cursor:pointer;vertical-align:middle;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions input[type=range]::-webkit-slider-runnable-track{
+ height:9px;border-radius:99px;background:var(--groove);box-shadow:var(--key-inset);
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions input[type=range]::-moz-range-track{
+ height:9px;border-radius:99px;background:var(--groove);box-shadow:var(--key-inset);
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions input[type=range]::-webkit-slider-thumb{
+ appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-6.5px;border-radius:50%;border:3px solid #fff;
+ background:#4055b7;box-shadow:2px 3px 7px #8497b0;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions input[type=range]::-moz-range-thumb{
+ width:16px;height:16px;border-radius:50%;border:3px solid #fff;background:#4055b7;box-shadow:2px 3px 7px #8497b0;
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions #volume::-webkit-slider-thumb{background:#147a8e}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #playerOptions #volume::-moz-range-thumb{background:#147a8e}
+@media(prefers-reduced-motion:reduce){html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(button,summary,input){transition:none!important;animation:none!important}}
+/* The selected palette reflects softly off the console, never on the game. */
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card{
+ --console:color-mix(in srgb,#ecf0f3 77%,var(--raised));--groove:color-mix(in srgb,#dfe6ef 76%,var(--channel));
+ --cast:color-mix(in srgb,#d1d9e6 82%,var(--shadow));--white:color-mix(in srgb,#fbfdff 86%,var(--paper));
+}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card #shell.shell:not(:fullscreen){
+ background:var(--groove);
+}
+.pearl-desk #home .device{
+ display:grid;grid-template-rows:86px auto minmax(13px,auto);grid-auto-rows:minmax(0,auto);
+ justify-items:center;align-content:start;align-items:center;row-gap:3px
+}
+.pearl-desk #home .device-art{grid-row:1;margin:0}
+.pearl-desk #home .pearl-device-title{grid-row:2}
+.pearl-desk #home .device .collection-status{grid-row:3;margin:0}
+.pearl-desk #home .device i{grid-row:4;margin:0}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel [data-key=up],.controls [data-key=c]){--insert:#178da5}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel [data-key=down],.controls [data-key=a]){--insert:#31886d}
+html:not(.tama-kids-player) body.pearl-desk #workspace .player-card :is(.paradise-wheel [data-key=select],.controls [data-key=b]){--insert:#a64cb6}
+.pearl-desk #workspace .rtc-info summary{min-height:44px;align-content:center;padding-inline:10px;border-radius:10px}
+
+/* Candy-color line art in a raised pearl medallion, not miniature product renders. */
+.pearl-desk #home .device{grid-template-rows:77px auto minmax(13px,auto);min-height:145px;padding-top:11px}
+.pearl-desk #home .device-art{
+ width:72px;height:72px;border-radius:21px;
+ background:linear-gradient(145deg,#fff 0%,color-mix(in srgb,var(--paper) 56%,#ecf0f3) 70%);
+ border:1px solid #fff;
+ box-shadow:4px 5px 10px color-mix(in srgb,var(--shadow) 75%,#d1d9e6),-4px -4px 10px #fff,inset 0 1px 0 #fff;
+}
+.pearl-desk #home .device-art img{width:55px;height:55px;filter:none}
+.pearl-desk #home .device:hover .device-art{border-color:color-mix(in srgb,var(--edge) 42%,#fff)}
+.pearl-desk #home .device-art{
+ background:linear-gradient(145deg,#fff 0%,color-mix(in srgb,var(--paper) 65%,#edf1f6) 48%,var(--raised) 100%);
+}
+.pearl-desk #home .device-art img,.pearl-kids .preview img[src$=".svg"]{animation:none!important}
+
+/* Local catalog: original live device nodes, three compact shelves, device details. */
+body.pearl-desk #home .device-grid.pearl-catalog{
+ display:flex;flex-direction:column;gap:15px;margin:13px 0 26px;width:100%;min-width:0;
+}
+.pearl-catalog-shelf{
+ min-width:0;padding:14px 15px 16px;border:1px solid var(--shine);border-radius:22px;
+ background:linear-gradient(155deg,var(--paper),var(--raised));box-shadow:var(--lift);
+}
+.pearl-catalog-shelf[hidden]{display:none!important}
+.pearl-category-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+.pearl-category-heading h2{margin:0;color:var(--ink);font-size:clamp(1.1rem,2.4vw,1.55rem);font-weight:850;letter-spacing:-.04em}
+.pearl-category-count{min-width:24px;text-align:center;padding:2px 6px;font:760 .7rem system-ui,sans-serif;color:var(--quiet);background:var(--channel);border-radius:999px}
+.pearl-category-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0}
+body.pearl-desk #home .pearl-category-row .device{
+ display:grid;grid-template-columns:minmax(0,56px) minmax(0,1fr);align-content:center;align-items:center;justify-content:stretch;
+ column-gap:8px;row-gap:0;grid-template-rows:auto auto;min-height:76px;min-width:0;margin:0;padding:8px;
+ border-radius:15px;box-shadow:4px 4px 9px color-mix(in srgb,var(--shadow) 70%,transparent),-3px -3px 9px color-mix(in srgb,var(--shine) 72%,transparent);
+}
+body.pearl-desk #home .pearl-category-row .device.pearl-filtered{display:none}
+body.pearl-desk #home .pearl-category-row .device-art{
+ display:grid;place-items:center;grid-row:1/3;width:100%;max-width:56px;height:54px;min-height:0;padding:0;margin:0;
+}
+body.pearl-desk #home .pearl-category-row .device-art img{width:100%;height:100%;max-width:56px;max-height:54px;object-fit:contain}
+body.pearl-desk #home .pearl-category-row .device>span:not(.device-art):not(.collection-status):not(.care-badge){font-size:0;line-height:1.05;min-width:0}
+body.pearl-desk #home .pearl-category-row .device>span:not(.device-art)>strong{font-size:clamp(.85rem,2vw,1.04rem);line-height:1.15;display:block;overflow-wrap:anywhere}
+body.pearl-desk #home .pearl-category-row .device .collection-status{font-size:.62rem;line-height:1.2;letter-spacing:0;color:var(--quiet);overflow-wrap:anywhere}
+body.pearl-desk #home .pearl-category-row .device .care-badge{grid-column:2;justify-self:start;font-size:.59rem}
+body.pearl-desk #home .pearl-category-row .device:hover{transform:translateY(-2px)}
+body.pearl-desk .pearl-device-detail{
+ width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;
+ border:1px solid var(--shine);border-radius:25px;padding:16px;color:var(--ink);
+ background:var(--paper);box-shadow:0 14px 60px #18274355;overflow:auto;
+}
+.pearl-device-detail[open]{display:grid;grid-template-columns:minmax(120px,.9fr) minmax(0,1.1fr);align-items:center;gap:16px}
+.pearl-device-detail::backdrop{background:#132942a6}
+.pearl-detail-art{display:grid;place-items:center;min-width:0;aspect-ratio:1;background:radial-gradient(circle,var(--paper),var(--channel));border:1px solid var(--shine);border-radius:20px}
+.pearl-detail-art img{width:88%;height:88%;object-fit:contain}
+.pearl-detail-copy h2{font-size:clamp(1.65rem,5vw,2.55rem);line-height:1.04;letter-spacing:-.055em;color:var(--ink);margin:0}
+.pearl-detail-copy p:not(.pearl-kicker){color:var(--quiet);font-size:.87rem;line-height:1.35;margin:8px 0}
+#pearl-device-status{font-weight:750}
+body.pearl-desk .pearl-device-detail button{
+ min-height:44px;min-width:44px;border:1px solid var(--edge);border-radius:12px;padding:8px 10px;
+ background:var(--raised);color:var(--ink);font:750 .87rem system-ui,sans-serif;
+}
+body.pearl-desk .pearl-device-detail .pearl-detail-close{position:absolute;right:8px;top:8px;font-size:1.2rem;line-height:1}
+body.pearl-desk #pearl-detail-primary{width:100%;margin:7px 0 0;background:var(--accent);border-color:var(--accent);color:#fff}
+body.pearl-desk #pearl-detail-setup{width:100%;margin:6px 0 0}
+body.pearl-desk #pearl-detail-setup[hidden]{display:none}
+@media(max-width:720px){
+ .pearl-category-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+ .pearl-catalog-shelf{padding:11px 9px 12px}
+ body.pearl-desk #home .pearl-category-row .device{grid-template-columns:minmax(0,42px) minmax(0,1fr);gap:3px 6px;padding:6px}
+ body.pearl-desk #home .pearl-category-row .device-art,body.pearl-desk #home .pearl-category-row .device-art img{max-width:42px;height:42px}
+}
+@media(max-width:460px){
+ .pearl-device-detail[open]{grid-template-columns:1fr;gap:11px}
+ .pearl-detail-art{width:min(100%,150px);justify-self:center}
+ .pearl-detail-copy{text-align:center}
+}
+
+/* Approved clean glass shelf: original artwork centered above its own label. */
+body.pearl-desk #home .device-grid.pearl-catalog{gap:12px;margin:11px 0 25px}
+body.pearl-desk #home .pearl-catalog-shelf{
+ padding:12px 13px 13px;border-radius:23px;background:linear-gradient(135deg,var(--paper),var(--raised));
+ border-color:var(--shine);box-shadow:5px 7px 15px color-mix(in srgb,var(--shadow) 68%,transparent);
+}
+body.pearl-desk #home .pearl-category-heading{margin:0 1px 9px;gap:8px}
+body.pearl-desk #home .pearl-category-heading h2{font-size:clamp(1.08rem,3.7vw,1.53rem);line-height:1.05}
+body.pearl-desk #home .pearl-category-count{padding:2px 7px}
+body.pearl-desk #home .pearl-category-row{gap:10px}
+body.pearl-desk #home .pearl-category-row .device{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+ justify-items:center;align-items:center;align-content:start;gap:4px;text-align:center;
+ min-height:0;padding:7px 6px 8px;border-radius:17px;
+ background:linear-gradient(145deg,var(--paper) 0%,var(--raised) 82%);
+ border:1px solid var(--shine);box-shadow:3px 5px 10px color-mix(in srgb,var(--shadow) 65%,transparent);
+}
+body.pearl-desk #home .pearl-category-row .device-art,
+body.pearl-desk #home .pearl-category-row .device:hover .device-art{
+ grid-row:1;grid-column:1;display:grid;place-items:center;
+ block-size:auto;inline-size:100%;max-width:158px;min-height:0;
+ aspect-ratio:1/1;margin:0 auto;padding:0;border:0;background:none!important;box-shadow:none;overflow:visible;
+}
+body.pearl-desk #home .pearl-category-row .device-art img{
+ display:block;inline-size:100%;block-size:100%;max-width:158px;max-height:158px;
+ aspect-ratio:1;object-fit:contain;filter:none;
+}
+body.pearl-desk #home .pearl-category-row .device>span:not(.device-art):not(.collection-status):not(.care-badge){
+ grid-row:2;grid-column:1;min-width:0;max-width:100%;font-size:0;line-height:1;
+}
+body.pearl-desk #home .pearl-category-row .device>span:not(.device-art)>strong{
+ margin:0;font-size:clamp(.80rem,3.8vw,1.12rem);font-weight:780;letter-spacing:-.032em;line-height:1.08;text-wrap:balance;
+}
+body.pearl-desk #home .pearl-category-row .device .collection-status{
+ grid-row:3;grid-column:1;font-size:.64rem;min-width:0;max-width:100%;color:var(--quiet);margin:0;line-height:1.14;
+}
+body.pearl-desk #home .pearl-category-row .device .care-badge,
+body.pearl-desk #home .pearl-category-row .device i{
+ position:static;grid-column:1;grid-row:auto;justify-self:center;margin:0;min-width:0;max-width:100%;
+}
+body.pearl-desk #home .pearl-category-row .device.pearl-filtered{display:none!important}
+body.pearl-desk .pearl-device-detail .pearl-detail-art{
+ background:linear-gradient(145deg,var(--paper),var(--raised));border:1px solid var(--shine);
+}
+@media(max-width:650px){
+ body.pearl-desk #home .pearl-category-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ body.pearl-desk #home .pearl-catalog-shelf{padding:9px;border-radius:17px}
+ body.pearl-desk #home .pearl-category-heading{margin:0 1px 7px}
+ body.pearl-desk #home .pearl-category-row .device{padding:5px 4px 7px;border-radius:14px}
+ body.pearl-desk #home .pearl-category-row .device-art{max-width:144px}
+ body.pearl-desk #home .pearl-category-row .device-art img{max-width:144px;max-height:144px}
+}
+@media(prefers-reduced-motion:reduce){body.pearl-desk #home .pearl-category-row .device{transition:none;animation:none}}
+body.pearl-desk #home .pearl-category-row .device .device-art img,
+body.pearl-desk #home .pearl-category-row .device:hover .device-art img,
+body.pearl-desk #home .pearl-category-row .device:focus-visible .device-art img{
+ transform:none;scale:none;animation:none;transition:none;
+}
+/* Label supplies the single visible keyboard ring for this compound input. */
+body.pearl-desk #home .pearl-search input:focus-visible{outline:none}
+
+/* The shadow lives on the shelf, not inside the transparent screen. */
+body.pearl-desk #home .pearl-category-row .device-art,
+body.pearl-desk .pearl-device-detail .pearl-detail-art {
+ position:relative;isolation:isolate;
+}
+body.pearl-desk #home .pearl-category-row .device-art::after,
+body.pearl-desk .pearl-device-detail .pearl-detail-art::after {
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ inset:auto 14% 1.5%;height:14%;background:radial-gradient(ellipse at center,#354a795e 0%,#526b9c3b 36%,transparent 73%);
+}
+body.pearl-desk .pearl-device-detail .pearl-detail-art::after{inset-inline:17%;bottom:5%}
+/* Browser-local stills behind the existing cutout artwork; no viewport/canvas changes. */
+body.pearl-desk #home .device-art,body.pearl-desk .pearl-detail-frame-slot{position:relative;isolation:isolate}
+body.pearl-desk #home .device-art img,body.pearl-desk .pearl-detail-art .pearl-detail-frame-slot img{position:relative;z-index:1;display:block}
+body.pearl-desk .pearl-detail-art .pearl-detail-frame-slot{width:88%;aspect-ratio:1}
+body.pearl-desk .pearl-detail-art .pearl-detail-frame-slot img{width:100%;height:100%;object-fit:contain}
+body.pearl-desk .pearl-last-frame{
+ position:absolute;z-index:0;display:block;pointer-events:none;opacity:.62;
+ border-radius:12%;background-size:100% 100%;background-size:contain;background-repeat:no-repeat;background-position:center;
+ image-rendering:pixelated;
+}

@@ -91,3 +91,49 @@ html[hidden]{display:none!important}
 
 .tama-kids-player #kidsSoundStart{grid-column:1/-1;justify-self:center;min-height:44px;padding-inline:16px}
 .tama-kids-player #kidsSoundStart[hidden]{display:none!important}
+/* Pearl color tokens; the emulator's own shell, canvas and pixels remain unmodified. */
+body.pearl-kids,.tama-kids-player body{
+ --pk-page:#ddebf7;--pk-paper:#f3f9ff;--pk-surface:#e3effb;--pk-track:#c8ddef;--pk-shadow:#b4cadf;--pk-light:#fbfdff;--pk-ink:#142e49;--pk-muted:#3d5772;--pk-accent:#155bbd;--pk-edge:#88a8c4;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=iris]{
+ --pk-page:#e8dff6;--pk-paper:#fbf5ff;--pk-surface:#efe5fa;--pk-track:#dacbed;--pk-shadow:#c9b8dc;--pk-light:#fffbff;--pk-ink:#321d4d;--pk-muted:#5b446e;--pk-accent:#6636a4;--pk-edge:#aa8fc1;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=lagoon]{
+ --pk-page:#d7eee9;--pk-paper:#f1fffb;--pk-surface:#e0f6ee;--pk-track:#bce0d8;--pk-shadow:#a9d0c6;--pk-light:#f7fffc;--pk-ink:#113936;--pk-muted:#355c55;--pk-accent:#066c61;--pk-edge:#79a99d;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=lime]{
+ --pk-page:#e8efcc;--pk-paper:#f9fce9;--pk-surface:#eff5d8;--pk-track:#d4dfb2;--pk-shadow:#c1cda0;--pk-light:#fffff4;--pk-ink:#293819;--pk-muted:#4f5d36;--pk-accent:#4e7017;--pk-edge:#8d9d63;
+}
+:is(body.pearl-kids,.tama-kids-player body){
+ --pk-lift:5px 6px 16px var(--pk-shadow),-5px -5px 14px var(--pk-light);
+ --pk-inset:inset 4px 4px 10px var(--pk-shadow),inset -4px -4px 10px var(--pk-light);
+ color-scheme:light;
+}
+html.tama-kids-player{background:#ddebf7!important}
+.tama-kids-player body{background:radial-gradient(ellipse at 85% 0,var(--pk-track),transparent 66%),var(--pk-page)!important;color:var(--pk-ink)}
+.tama-kids-player #workspace{background:transparent;border:0;border-radius:0;box-shadow:none}
+.tama-kids-player .kids-play-bar{
+ color:var(--pk-ink);background:var(--pk-paper);border:1px solid var(--pk-light);
+ border-radius:15px;padding:5px;box-shadow:var(--pk-lift);align-items:center;
+}
+.tama-kids-player .kids-play-bar strong{color:var(--pk-ink);text-shadow:none}
+.tama-kids-player .kids-play-note{color:var(--pk-muted);font-weight:650}
+.tama-kids-player .kids-play-bar button,
+.tama-kids-player #workspace :is(.controls [data-key],#paradiseWheel button,#pixShutter),
+.tama-kids-player main .play [data-mask]{
+ background:var(--pk-surface);color:var(--pk-ink);border:1px solid var(--pk-edge);box-shadow:var(--pk-lift);
+}
+.tama-kids-player:is(html[lang]) #workspace .controls [data-key],.tama-kids-player main .play [data-mask]{min-height:48px}
+.tama-kids-player #workspace #shell,.tama-kids-player main .play .screen-frame{
+ border-color:var(--pk-edge);box-shadow:0 6px 16px var(--pk-shadow);
+}
+.tama-kids-player :is(.kids-play-bar,#workspace,.play) button:focus-visible{outline:3px solid var(--pk-accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tama-kids-player :is(.kids-play-bar,#workspace,.play) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* The regular Pearl workspace gives its panel an 18px top margin. The locked
+   player already reserves all safe areas inside the viewport-fitted grid. */
+html.tama-kids-player body #workspace:not([hidden]){margin:0 auto;background:transparent;border:0;border-radius:0;box-shadow:none}
+html.tama-kids-player body #workspace #shell:not(:fullscreen),
+html.tama-kids-player body main .play .screen-frame:not(:fullscreen){
+ outline:1px solid color-mix(in srgb,var(--pk-ink) 52%,var(--pk-edge));outline-offset:1px;
+ box-shadow:inset 0 1px 0 #fff9,0 7px 16px #13284642;
+}

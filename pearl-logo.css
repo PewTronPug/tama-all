@@ -1,0 +1,8 @@
+/* Prerendered footage of the approved 19-piece Star Core, with real alpha. */
+.brand .pearl-star-core{
+ display:block;flex:0 0 57px;width:57px;height:57px;pointer-events:none;
+}
+.brand .pearl-star-core img{
+ display:block;width:100%;height:100%;object-fit:contain;
+}
+.pearl-kids .brand .pearl-star-core{flex-basis:51px;width:51px;height:51px}

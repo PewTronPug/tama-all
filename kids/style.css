@@ -34,3 +34,71 @@ dialog{width:min(100% - 24px,460px);border:1px solid #6677a1;background:#182039;
 .play-shelf .play:active,.play-shelf .arrow:active{transform:translateY(2px) scale(.98)}
 @media(orientation:landscape) and (max-height:550px){.shelf-kicker{margin:0}.play-shelf .carousel{margin:5px auto}.play-shelf .shelf-hint{margin:0}}
 @media(prefers-reduced-motion:reduce){.play-shelf .play,.play-shelf .arrow{transition:none}.play-shelf .play:active,.play-shelf .arrow:active{transform:none}}
+/* Pearl color tokens; the emulator's own shell, canvas and pixels remain unmodified. */
+body.pearl-kids,.tama-kids-player body{
+ --pk-page:#ddebf7;--pk-paper:#f3f9ff;--pk-surface:#e3effb;--pk-track:#c8ddef;--pk-shadow:#b4cadf;--pk-light:#fbfdff;--pk-ink:#142e49;--pk-muted:#3d5772;--pk-accent:#155bbd;--pk-edge:#88a8c4;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=iris]{
+ --pk-page:#e8dff6;--pk-paper:#fbf5ff;--pk-surface:#efe5fa;--pk-track:#dacbed;--pk-shadow:#c9b8dc;--pk-light:#fffbff;--pk-ink:#321d4d;--pk-muted:#5b446e;--pk-accent:#6636a4;--pk-edge:#aa8fc1;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=lagoon]{
+ --pk-page:#d7eee9;--pk-paper:#f1fffb;--pk-surface:#e0f6ee;--pk-track:#bce0d8;--pk-shadow:#a9d0c6;--pk-light:#f7fffc;--pk-ink:#113936;--pk-muted:#355c55;--pk-accent:#066c61;--pk-edge:#79a99d;
+}
+:is(body.pearl-kids,.tama-kids-player body)[data-pearl-tint=lime]{
+ --pk-page:#e8efcc;--pk-paper:#f9fce9;--pk-surface:#eff5d8;--pk-track:#d4dfb2;--pk-shadow:#c1cda0;--pk-light:#fffff4;--pk-ink:#293819;--pk-muted:#4f5d36;--pk-accent:#4e7017;--pk-edge:#8d9d63;
+}
+:is(body.pearl-kids,.tama-kids-player body){
+ --pk-lift:5px 6px 16px var(--pk-shadow),-5px -5px 14px var(--pk-light);
+ --pk-inset:inset 4px 4px 10px var(--pk-shadow),inset -4px -4px 10px var(--pk-light);
+ color-scheme:light;
+}
+body.pearl-kids{
+  --ink:var(--pk-ink);--muted:var(--pk-muted);--mint:var(--pk-accent);--violet:var(--pk-ink);
+  background:radial-gradient(ellipse at 92% 0,var(--pk-track),transparent 64%),var(--pk-page);
+  color:var(--pk-ink);font-family:system-ui,-apple-system,sans-serif;
+}
+.pearl-kids #kidsMain{width:min(100%,576px);padding:max(11px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(17px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.pearl-kids .brand{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;letter-spacing:.02em;color:var(--pk-ink)}
+.pearl-kids .brand span{display:grid;place-items:center;margin:0;width:31px;height:31px;border-radius:50%;background:var(--pk-paper);color:var(--pk-accent);box-shadow:var(--pk-lift)}
+.pearl-kids .brand small{font-size:.72rem;letter-spacing:.04em;color:var(--pk-muted);border-left:1px solid var(--pk-edge);padding-left:8px}
+.pearl-kids :is(#setup,#parentDialog){background:var(--pk-paper);border:1px solid var(--pk-light);border-radius:22px;box-shadow:var(--pk-lift);padding:14px}
+.pearl-kids #setup{margin-top:7px}
+.pearl-kids :is(h1,h2,.play-shelf h1,.card h2){color:var(--pk-ink);text-shadow:none;font-weight:820;letter-spacing:-.035em}
+.pearl-kids p,.pearl-kids .shelf-hint,.pearl-kids .shelf-kicker,.pearl-kids .play-shelf #counter{color:var(--pk-muted)}
+.pearl-kids .play-shelf{padding-top:9px}
+.pearl-kids .shelf-kicker{letter-spacing:.15em}
+.pearl-kids .play-shelf .card{border:1px solid var(--pk-light);border-radius:23px;background:linear-gradient(145deg,var(--pk-paper),var(--pk-surface));box-shadow:var(--pk-lift)}
+.pearl-kids .play-shelf .preview{border:1px solid var(--pk-edge);background:radial-gradient(ellipse,var(--pk-paper),var(--pk-track));box-shadow:var(--pk-inset);max-height:39dvh}
+.pearl-kids :is(button,a.quiet),.pearl-kids .play-shelf .arrow{
+  border:1px solid var(--pk-edge);background:var(--pk-surface);color:var(--pk-ink);min-height:48px;box-shadow:var(--pk-lift);font-weight:720;
+}
+.pearl-kids .play-shelf .arrow{padding:0;min-width:48px;min-height:58px;border-radius:18px;font-size:2.25rem}
+.pearl-kids :is(.primary,.play-shelf .play){border:1px solid var(--pk-accent);background:var(--pk-accent);color:white;box-shadow:var(--pk-lift)}
+.pearl-kids .play-shelf .play{min-height:58px;border-radius:18px;font-size:1.35rem}
+.pearl-kids :is(button,.play-shelf .play):disabled{opacity:1;color:var(--pk-muted);background:var(--pk-track);border-color:var(--pk-edge);box-shadow:none}
+.pearl-kids :is(button,a,input,summary):focus-visible{outline:3px solid var(--pk-accent);outline-offset:3px}
+.pearl-kids :is(button,a.quiet):active{box-shadow:var(--pk-inset)}
+.pearl-kids .parent{margin-top:10px}
+.pearl-kids :is(fieldset,details){border:1px solid var(--pk-edge);background:var(--pk-surface)}
+.pearl-kids input:not([type=checkbox]){border:1px solid var(--pk-edge);color:var(--pk-ink);background:var(--pk-paper);box-shadow:var(--pk-inset);font-size:16px}
+.pearl-kids :is(summary,.choice,.check){min-height:48px}
+.pearl-kids summary{align-content:center;color:var(--pk-ink)}
+.pearl-kids #parentDialog{border-color:var(--pk-edge);color:var(--pk-ink);max-height:min(88dvh,680px)}
+.pearl-kids #parentDialog::backdrop{background:#152c49aa}
+.pearl-kids .notice:not(:empty),.pearl-kids #gameChoices:empty{padding:8px 11px;border-radius:12px;color:var(--pk-ink);background:var(--pk-track)}
+.pearl-kids output{color:var(--pk-ink);background:var(--pk-surface);border-radius:11px;padding:8px}
+@media(orientation:landscape) and (max-height:550px){.pearl-kids .play-shelf .preview{max-height:31dvh}.pearl-kids #kidsMain{padding-top:5px}.pearl-kids .brand{min-height:35px}}
+@media(prefers-reduced-motion:reduce){.pearl-kids *, .pearl-kids *::before,.pearl-kids *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Give stock shell art depth, never filter a last-saved gameplay screenshot. */
+.pearl-kids .preview img[src$=".svg"]{
+ filter:saturate(1.12) drop-shadow(1px 0 0 #20365380) drop-shadow(-1px 0 0 #20365370)
+  drop-shadow(0 -1px 0 #20365358) drop-shadow(0 5px 5px #1c365450);
+}
+.pearl-kids .preview img[src$=".svg"]{filter:none;object-fit:contain}
+.pearl-kids .preview img[src$=".svg"]{
+ width:min(58%,172px);height:auto;aspect-ratio:1;
+ padding:9px;background:linear-gradient(155deg,#fff,var(--pk-paper));
+ border:1px solid #fff;border-radius:25%;
+ box-shadow:5px 6px 13px var(--pk-shadow),-5px -5px 13px #fffc;
+}

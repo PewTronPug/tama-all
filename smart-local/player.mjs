@@ -12,7 +12,9 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
     if(disposed||pending)return Promise.reject(Error('Smart worker unavailable'));
     return new Promise((resolve,reject)=>{
       const key=id++;
-      const t=setTimeout(()=>{pending=null;reject(Error('Smart worker timed out'));},5000);
+      // Cold start can load the module graph and Wasm over a mobile connection.
+      // A running game still detects a stalled step at the original deadline.
+      const t=setTimeout(()=>{pending=null;reject(Error(m.op==='open'?'Smart took too long to start. Try Launch again.':'Smart worker timed out'));},m.op==='open'?20000:5000);
       pending={key,resolve,reject,t};
       worker.postMessage({id:key,...m},transfer);
     });

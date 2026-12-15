@@ -1,3 +1,4 @@
+import {createFramePreview,clearFrame,clearFrames} from '../../pearl-last-frame.mjs?v=crisp15';
 import { commitPixSession,updatePixSaveMetadata } from './pix-save-writes.mjs';
 import { stagePixClock } from './pix-clock-stage.mjs?v=pix-combined-rtc-1';
 import { planPixReplay } from './pix-absence.mjs?v=pix-combined-rtc-1';
@@ -17,6 +18,7 @@ import {ADULT_DB,kidDbName,permittedKidRom,saveKidPreview} from '../../kids/kid-
 import {mountKidPlayer} from '../../kids/player.mjs';
 import {getLock} from '../../kids/parent-lock.mjs';
 const KIDS_PLAY=window.TamaKidsRoute?.play;
+const pearlFramePreview=createFramePreview(!KIDS_PLAY&&!window.TamaKidsRoute?.locked);
 if(!window.TamaKidsRoute?.redirect&&!KIDS_PLAY&&getLock()?.active){
   document.documentElement.hidden=true;location.replace(new URL('../../kids/',location.href));
   throw Error('Kids Mode route redirected.');
@@ -177,6 +179,7 @@ function updateStatus(text, isRunning = false) {
   if(active===pause&&pause.hidden&&!play.hidden)play.focus({preventScroll:true});
 }
 function stop({ save = true } = {}) {
+  pearlFramePreview.leave();
   $('#reloadPixSave').hidden=true;
   pixHiddenGap=null; pixPendingReplay?.abort();
   running = false; turnOffPixFast(); cancelAnimationFrame(raf); clearInterval(autoSave);
@@ -257,6 +260,7 @@ async function refreshRoms() {
   $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => selectRom(await get('roms', button.dataset.select)));
   $('#romList').querySelectorAll('[data-delete]').forEach((button) => button.onclick = async () => {
     const row = await get('roms', button.dataset.delete); await del('roms', button.dataset.delete);
+    if(row?.model){pearlFramePreview.forget(row.model);clearFrame(row.model);}
     if (activeRom?.id === row?.id) { activeRom = null; renderActive(); await refreshKey(); }
     await refreshRoms(); await updateCount();
   });
@@ -629,7 +633,7 @@ const canvasContext = $('#screen').getContext('2d', { alpha: false });
 function paintLcd(rgba) {
   const w=core.width(),h=core.height();
   if(!frameImage||frameImage.width!==w||frameImage.height!==h)frameImage=new ImageData(w,h);
-  if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);}
+  if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);if(activeRom?.model===model)pearlFramePreview.mark(model,canvasContext.canvas);}
   const status=$('#status'),pc=`0x${core.program_counter().toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
   if(status.dataset.pc!==pc)status.dataset.pc=pc;
   if(status.dataset.cycles!==cpu)status.dataset.cycles=cpu;
@@ -1119,7 +1123,7 @@ $('#clearLibrary').onclick = async () => {
   if (!confirm('Delete every ROM, paired key, save and metadata record from this browser?')) return;
   stop();
   for (const store of ['roms', 'keys', 'saves', 'meta']) for (const row of await all(store)) await del(store, row.id);
-  activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
+  clearFrames();   activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
 };
 async function updateCount() {
   if(KIDS_PLAY)return; $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }

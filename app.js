@@ -1,4 +1,5 @@
-import {localSmartPlayer} from './smart-local/player.mjs';
+import {createFramePreview,clearFrame,clearFrames} from './pearl-last-frame.mjs?v=crisp15';
+import {localSmartPlayer} from './smart-local/player.mjs?v=pearl-cold-start-11';
 import {wireSmartScreen} from './smart-local/touch-zones.mjs';
 import {replayT7Normal} from './t7-normal-stage.mjs';
 import {t7NormalModel,isT7Full,createNormalT7Core} from './t7-normal-core.mjs';
@@ -32,6 +33,7 @@ import {ADULT_DB,kidDbName,permittedKidRom,saveKidPreview} from './kids/kid-stor
 import {mountKidPlayer} from './kids/player.mjs';
 import {getLock} from './kids/parent-lock.mjs';
 const KIDS_PLAY=window.TamaKidsRoute?.play;
+const pearlFramePreview=createFramePreview(!KIDS_PLAY&&!window.TamaKidsRoute?.locked);
 if(!window.TamaKidsRoute?.redirect&&!KIDS_PLAY&&getLock()?.active){
   document.documentElement.hidden=true;location.replace(new URL('./kids/',location.href));
   throw Error('Kids Mode route redirected.');
@@ -213,6 +215,7 @@ function updateStatus(text, isRunning = false) {
   if(active===pause&&pause.hidden&&!play.hidden)play.focus({preventScroll:true});
 }
 function stop({ save = true } = {}) {
+  pearlFramePreview.leave();
   if(smartSession){setSmartFullscreen(false);smartSession.close();smartSession=null;smartPlaying=false;}
   running = false; cancelAnimationFrame(raf); clearInterval(autoSave);
   releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
@@ -307,6 +310,25 @@ async function openWorkspace(nextModel) {
   show('workspace'); await refreshRoms(); await refreshKey(); drawIdle();
 }
 document.querySelectorAll('.device[data-model]').forEach((button) => button.addEventListener('click', () => openWorkspace(button.dataset.model)));
+// Pearl's shelf hands the selection to the same launch path used by the
+// workspace. Resolve the actual local row, not display text or a UI timeout.
+window.addEventListener('tama:pearl-open', event => {
+  const { device, play } = event.detail ?? {};
+  if (KIDS_PLAY || !Object.hasOwn(MODELS, device)) return;
+  event.preventDefault();
+  if (play) void resumeAudio();
+  void (async () => {
+    await openWorkspace(device);
+    if (!play || model !== device || $('#workspace').hidden) return;
+    const rows = (await all('roms')).filter(row => row.model === device);
+    if (rows.length !== 1 || model !== device || $('#workspace').hidden) return;
+    await selectRom(rows[0]);
+    if (model === device && !$('#workspace').hidden && activeRom?.id === rows[0].id && !$('#launch').disabled) {
+      await launchDevice();
+    }
+  })().catch(error => { updateStatus('DEVICE COULD NOT OPEN'); toast(error.message || String(error)); });
+});
+
 $('#backHome').onclick = async () => {
   if (core && durableModel(model)) {
     const session = core;
@@ -362,6 +384,7 @@ async function refreshRoms() {
   $('#romList').querySelectorAll('[data-select]').forEach((button) => button.onclick = async () => {try{await selectRom(await get('roms', button.dataset.select));}catch(error){toast(error.message);}});
   $('#romList').querySelectorAll('[data-delete]').forEach((button) => button.onclick = async () => {
     const row = await get('roms', button.dataset.delete); await del('roms', button.dataset.delete);
+    if(row?.model){pearlFramePreview.forget(row.model);clearFrame(row.model);}
     if (activeRom?.id === row?.id) { activeRom = null; renderActive(); await refreshKey(); }
     await refreshRoms(); await updateCount();
   });
@@ -511,7 +534,7 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       stop({save:false});
       const owns=()=>model==='smart'&&!$('#workspace').hidden&&activeRom?.id===launchRom.id;
       const loading=localSmartPlayer({canvas:$('#screen'),context:audioContext,destination:audioGain,
-        onFrame:cycles=>{$('#status').dataset.cycles=cycles;},
+        onFrame:cycles=>{$('#status').dataset.cycles=cycles;if(activeRom?.model==='smart')pearlFramePreview.mark('smart',$('#screen'));},
         onDisplayWait:waiting=>{ $('#smartDisplayWait').hidden=!waiting; },
         onSaveStatus:ok=>{if(owns()&&smartPlaying){
           if(!ok)updateStatus('SMART SAVE NOT AVAILABLE',true);
@@ -929,7 +952,7 @@ const canvasContext = $('#screen').getContext('2d', { alpha: false });
 function paintLcd(rgba) {
   const w=core.width(),h=core.height();
   if(!frameImage||frameImage.width!==w||frameImage.height!==h)frameImage=new ImageData(w,h);
-  if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);}
+  if(rgba.length===frameImage.data.length){frameImage.data.set(rgba);canvasContext.putImageData(frameImage,0,0);if(activeRom?.model===model)pearlFramePreview.mark(model,canvasContext.canvas);}
   if(t7NormalModel(model))return;
   const status=$('#status'),pc=`0x${core.program_counter?.()?.toString(16).padStart(8,'0')}`,cpu=String(core.execution_cycles());
   if(status.dataset.pc!==pc)status.dataset.pc=pc;
@@ -1514,7 +1537,7 @@ $('#clearLibrary').onclick = async () => {
   if (!confirm('Delete every ROM, paired key, save and metadata record from this browser?')) return;
   stop();
   for (const store of ['roms', 'keys', 'saves', 'meta']) for (const row of await all(store)) await del(store, row.id);
-  activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
+  clearFrames(); activeRom = null; await refreshLibrary(); await updateCount(); toast('Local library cleared');
 };
 async function updateCount() {
   if(KIDS_PLAY)return; $('#libraryCount').textContent = (await all('roms')).length; await refreshShelf(); }

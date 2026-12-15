@@ -55,7 +55,7 @@ function draw(){
  $('carousel').hidden=!card;$('play').disabled=!card;
  $('shelfStatus').textContent=card?'':'A parent can add games.';
  if(!card)return;
- $('gamePreview').src=new URL('device-icons/'+card.icon+'.svg',root);
+ $('gamePreview').src=new URL('device-icons/'+card.icon+'.svg?v=9',root);
  $('gamePreview').alt='Picture of '+card.label;
  if(activeProfile)void readKidPreview(activeProfile,card.id).then(preview=>{
   if(!preview||serial!==drawSerial)return;
@@ -111,8 +111,8 @@ async function waitForLockedOfflineShell(){
  const stop=Date.now()+8000, worker=new URL('../sw.js',location.href);
  await navigator.serviceWorker.register(worker.href);
  while(Date.now()<stop){
-  if(await caches.has('tama-all-shell-public-r27')){
-   const c=await caches.open('tama-all-shell-public-r27');
+  if(await caches.has('tama-all-pearl-lab-r9')){
+   const c=await caches.open('tama-all-pearl-lab-r9');
    const paths=['../index.html','route-guard.js','./','shelf.mjs','../tests/pix/','../my-lab/native/'];
    const whole=await Promise.all(paths.map(p=>c.match(new URL(p,location.href),{ignoreSearch:true})));
    if(whole.every(Boolean))return;
