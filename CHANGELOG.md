@@ -1,5 +1,9 @@
 # What's new in Tama All
 
+## Device connection guide
+
+- Added a shelf reference for all 16 models, including what the original toys use to connect and what is supported in Tama All. This guide does not enable live linking.
+
 ## Pix fullscreen
 
 - Pix and Pix Party now have a dedicated fullscreen layout. It keeps the game square and the buttons inside the visible screen in portrait and landscape. The full player returns when you exit.

@@ -10,6 +10,10 @@
   <img src="device-icons/on.svg" alt="Tamagotchi Meets / On" width="64">
 </p>
 
+## Device connections
+
+[Compare how the original toys connect](https://pewtronpug.github.io/tama-all/device-connections.html). Physical connectivity and Tama All’s browser features are listed separately.
+
 ## Offline clock
 
 In the regular player, use **Pause RTC while closed** for the selected save. The setting stops offline catch-up, not the clock while you're playing. Your firmware, saves, and keys stay in your browser.
