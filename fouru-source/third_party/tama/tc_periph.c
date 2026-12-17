@@ -340,6 +340,11 @@ static void itc_scan(Emu *e)
 {
     static const uint8_t vec_b[6] = {30, 34, 38, 42, 46, 50};
     e->pending_irq = 0; e->pending_level = 0; e->wake_req = false;
+    /* The original scan can consider only these bits. Empty is exact after
+       clearing the output; otherwise use the unchanged priority scan. */
+    const uint32_t lo = (ioram_r32(e, 0x300270) & ioram_r32(e, 0x300280)) & 0xCCCC000Fu;
+    const uint32_t hi = (ioram_r32(e, 0x300274) & ioram_r32(e, 0x300284)) & 0x0E3800CCu;
+    if (!(lo | hi)) return;
     {
         uint8_t act = IOB(0x300270) & IOB(0x300280) & 0x0F;
         for (int p = 0; p < 4; p++) {
@@ -367,6 +372,26 @@ static void itc_scan(Emu *e)
             if (act & (uint8_t)(1u << b)) itc_consider(e, (uint32_t)(57 + b), 4);
     }
 }
+
+/* Called only on hard-halt, with no CPU or host callback in between.
+ * Match the no-op branches of RTC, NFC, all timers, and interrupt scan. */
+#if defined(RTC_MS) && !defined(TC_IRLINK) && !defined(TC_JIT)
+static bool periph_halt_quiet(Emu *e)
+{
+    if (!(IOB(0x301904) & 0x0cu) || e->pending_irq ||
+        e->pending_level || e->wake_req || e->stopped || e->btn_mask) return false;
+#ifndef NO_PN
+    if (e->dev.nfc_pn512 && (g_pn.tx || g_pn.q_n || g_pn.fifo_n || g_pn.wr || (IOB(IR_STAT) & 1u))) return false;
+#endif
+    const uint32_t lo = (ioram_r32(e, 0x300270) & ioram_r32(e, 0x300280)) & 0xCCCC000Fu;
+    const uint32_t hi = (ioram_r32(e, 0x300274) & ioram_r32(e, 0x300284)) & 0x0E3800CCu;
+    if (lo | hi) return false;
+    for (uint32_t i = 0; i < 6; ++i) {
+        if ((IOB(0x300786 + i * 8) & 1) && (IOB(0x3007E0 + i * 2) & 8)) return false;
+    }
+    return true;
+}
+#endif
 
 static uint8_t bcd_inc(uint8_t v, uint8_t wrap_after)
 {

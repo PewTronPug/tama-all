@@ -1,5 +1,5 @@
-export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false,modelId=14}) {
-  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-combined-rtc-1',import.meta.url),{type:'module'});
+export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false,rtcFastReplay=false,modelId=14}) {
+  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-rtc-replay-a350ca56',import.meta.url),{type:'module'});
   let serial=0, size, cycles=0n, pc=0, frame=new Uint8Array(), signals='', source='test', wakes=0;
   let staging=replayCandidate, replayAt=null, replayProgress, replayHeartbeat, replayPending=false;
   let stopping=false, terminated=false, commandActive=null, commandSpeed=null;
@@ -50,7 +50,7 @@ export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},star
   function free(){if(staging)return discard();if(stopping)return;send({kind:'state',active:false,speed:1});stopping=true;maybeTerminate();}
   let startupTimer;
   try{
-    size=await Promise.race([request('init',{rom,frameAck:true,replayCandidate,modelId}),new Promise((_,reject)=>{
+    size=await Promise.race([request('init',{rom,frameAck:true,replayCandidate,rtcFastReplay,modelId}),new Promise((_,reject)=>{
       startupTimer=setTimeout(()=>reject(new Error('Pix worker did not start in time')),startupTimeoutMs);
     })]);
   }catch(error){

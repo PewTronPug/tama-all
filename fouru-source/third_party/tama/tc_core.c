@@ -70,6 +70,13 @@ TC_INIT __attribute__((minsize)) void tc_rom_linear(Emu *e, const uint8_t *rom)
 
 bool tc_run(Emu *e, uint64_t ziel)
 {
+#if defined(RTC_MS) && !defined(TC_IRLINK) && !defined(TC_JIT)
+    if (e->cycles < ziel && e->halted && e->halt_hard && periph_halt_quiet(e)) {
+        /* The untouched path advances only cycles and last_tick until ziel. */
+        e->cycles = e->last_tick = ziel;
+        return false;
+    }
+#endif
     while (e->cycles < ziel) {
         if (e->stopped) return true;
         if (e->halted) {

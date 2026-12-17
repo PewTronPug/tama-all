@@ -1,7 +1,10 @@
 import { planPixReplay, replayPixAbsence } from './pix-absence.mjs?v=pix-rtc-normal-1';
 import { createPixSwipe } from './pix-swipe.mjs';
 import { PixFrameGate } from './pix-frame-gate.mjs';
-import init, { BrowserCore, pixCameraExports } from './pkg/pocketpet_wasm.js?v=pix-coffee-v72';
+import * as ordinaryRuntime from './pkg/pocketpet_wasm.js?v=pix-coffee-v72';
+const baseWasm='./pkg/pix_fast_bg.wasm?build=pix-album-v52';
+let runtime=ordinaryRuntime;
+const pixCameraExports=()=>runtime.pixCameraExports();
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
 import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
 import { createPixPacer } from './pix-pacer.mjs';
@@ -16,7 +19,7 @@ const applyButtons=(wheel=0)=>core.input(swipe.mask || buttons.mask,wheel);
 const notes=[];
 let lastSignals=0, signals='';
 function clean() {
-  const c=new BrowserCore();
+  const c=new runtime.BrowserCore();
   try{c.load(modelId,bytes,0,false);return c;}catch(error){c.free();throw error;}
 }
 function pushFrame(force=false){
@@ -92,7 +95,15 @@ self.onmessage=async ({data})=>{
     if(kind==='init'){
       if(data.modelId!==14&&data.modelId!==15)throw Error('Unsupported Pix device model');
       modelId=data.modelId;
-      await init({module_or_path:new URL(modelId===15?'./pkg/pocketpet_wasm_bg.wasm':'./pkg/pix_fast_bg.wasm?build=pix-album-v52', import.meta.url)});
+      if(modelId===14&&data.replayCandidate===true&&data.rtcFastReplay===true){
+        // The optional replay binary must never become the foreground engine.
+        try{
+          const replayRuntime=await import('./pkg/pocketpet_wasm.js?v=pix-rtc-replay-a350ca56');
+          await replayRuntime.default({module_or_path:new URL('./pkg/pix_fast_direct_a350ca56.wasm',import.meta.url)});
+          runtime=replayRuntime;
+        }catch{runtime=ordinaryRuntime;}
+      }
+      if(runtime===ordinaryRuntime)await runtime.default({module_or_path:new URL(modelId===15?'./pkg/pocketpet_wasm_bg.wasm':baseWasm,import.meta.url)});
       replayPhase=data.replayCandidate===true?'fresh':'ordinary';
       bytes=data.rom; useFrameAck=data.frameAck===true; core=clean();
       const raw=pixCameraExports();
@@ -130,6 +141,27 @@ self.onmessage=async ({data})=>{
       }finally{replayController=null;}
     }else if(kind==='adoptReplay'){
       if(replayPhase!=='ready')throw Error('Replay has no completed candidate');
+      if(runtime!==ordinaryRuntime){
+        // Reopen the exact completed checkpoint on the public foreground core;
+        // no different native scheduler receives button, camera, or live ticks.
+        const state=core.save();
+        let fresh;
+        try{
+          await ordinaryRuntime.default({module_or_path:new URL(baseWasm,import.meta.url)});
+          fresh=new ordinaryRuntime.BrowserCore();
+          fresh.load(modelId,bytes,0,false);
+          fresh.restore(state);
+          const check=fresh.save();
+          try{
+            if(check.length!==state.length||!check.every((b,i)=>b===state[i]))
+              throw Error('Pix replay checkpoint could not be adopted exactly; reopen to restore your last save.');
+          }finally{check.fill(0);}
+          const activeCamera=makeCamera(ordinaryRuntime.pixCameraExports());
+          camera.close();core.free();
+          runtime=ordinaryRuntime;core=fresh;fresh=null;camera=activeCamera;
+          pixCameraExports().pix_take_rtc_wake_edge?.();
+        }finally{fresh?.free();state.fill(0);}
+      }
       replayPhase='ordinary';
       pushFrame(true);
     }else if(kind==='frameShown'){

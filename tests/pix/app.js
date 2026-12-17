@@ -1,9 +1,10 @@
 import {createFramePreview,clearFrame,clearFrames} from '../../pearl-last-frame.mjs?v=crisp15';
+import {isOfflineRtcPaused,setOfflineRtcPaused} from '../../rtc-offline-settings.mjs?v=adult-rtc-switch-1';
 import { commitPixSession,updatePixSaveMetadata } from './pix-save-writes.mjs';
 import { stagePixClock } from './pix-clock-stage.mjs?v=pix-combined-rtc-1';
 import { planPixReplay } from './pix-absence.mjs?v=pix-combined-rtc-1';
 import { createPixSwipe, pixSwipeDirection } from './pix-swipe.mjs';
-import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-combined-rtc-1';
+import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-rtc-replay-a350ca56';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
 import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMeetsInstall, readMeetsPack } from './meets-content.mjs';
 import { getMeetsAccount } from './meets-points.mjs';
@@ -85,7 +86,7 @@ const toast = (message) => { const node = $('#toast'); node.textContent = messag
 let model = 'paradise', activeRom = null, core = null, running = false, raf = 0, last = 0, autoSave = 0;
 const pixSaveSessions=new WeakMap();
 let pixPendingReplay=null, pixHiddenGap=null, pixVisibilityEpoch=0;
-let launchPending = false, protectCheckpoint = false, recoveryPreview = false;
+let launchPending = false, protectCheckpoint = false, recoveryPreview = false, rtcChangePending = false;
 let pixPreviewMessage = '';
 let pixCamera = null, pixSpeaker = null, phoneCamera = null, pixRomBytes = null, pixTouchLatch = null;
 let pixMainPromise=null, pixMainModule=null;
@@ -194,7 +195,47 @@ function stop({ save = true } = {}) {
   core?.free(); core = null; frameImage = null; previousWorkerFrame = null; protectCheckpoint = false; recoveryPreview = false;
   for (const field of ['pc', 'cycles', 'rtcSeconds', 'deepSleep', 'pixRtcWakes', 'pixWorker', 'pixEngine']) delete $('#status').dataset[field];
   updateStatus('DEVICE READY');
+  renderPixRtcPause();
 }
+function pixClockAllowed(which,romId){
+  return KIDS_PLAY?KIDS_PLAY.rtc:!isOfflineRtcPaused(which,romId);
+}
+function renderPixRtcPause(){
+  const allowed=!KIDS_PLAY&&isPix(model);
+  const selected=allowed&&activeRom?.model===model;
+  const paused=selected&&!pixClockAllowed(model,activeRom.id);
+  $('#pixRtcPauseRow').hidden=!allowed;
+  $('#pixRtcPause').checked=Boolean(paused);
+  $('#pixRtcPause').disabled=!selected||launchPending||rtcChangePending||(!core&&paused)||Boolean(core&&protectCheckpoint);
+  $('#pixRtcPauseHint').textContent=!selected?'Select a game to use this setting.':protectCheckpoint
+    ?'Launch your saved game before changing this setting.':!core&&paused
+    ?'Launch this game paused before turning catch-up back on.'
+    :'Applies to this saved game in this browser. Playing and autosaves still work.';
+}
+$('#pixRtcPause').addEventListener('change',async event=>{
+  if(KIDS_PLAY||!isPix(model)||activeRom?.model!==model||launchPending||rtcChangePending||protectCheckpoint){renderPixRtcPause();return;}
+  const rom=activeRom,which=model,session=core,paused=event.target.checked;
+  if(!session&&!paused){renderPixRtcPause();return;}
+  rtcChangePending=true;renderPixRtcPause();$('#pixRtcPauseNotice').hidden=true;
+  try{
+    // Anchor the saved timestamp first so previously paused time is never replayed.
+    if(session){
+      const saved=await saveState(false,{anchorRtcNow:!paused});
+      if(!saved||core!==session||model!==which||activeRom?.id!==rom.id)throw Error('Open this saved game again before changing its RTC setting.');
+    }
+    if(!setOfflineRtcPaused(which,rom.id,paused))throw Error('The setting could not be saved in this browser.');
+  }catch(error){
+    $('#pixRtcPauseNotice').textContent=error.message||String(error);
+    $('#pixRtcPauseNotice').hidden=false;
+  }finally{rtcChangePending=false;renderPixRtcPause();}
+});
+window.addEventListener('storage',event=>{
+  if(KIDS_PLAY||!event.key?.startsWith('tama-all:pause-offline-rtc:'))return;
+  if(activeRom&&!pixClockAllowed(model,activeRom.id)){
+    pixHiddenGap=null;pixPendingReplay?.abort();
+  }
+  renderPixRtcPause();
+});
 async function openWorkspace(nextModel) {
   if (nextModel === 'paradise' && model !== 'paradise') stopLegacyToneForParadise();
   stop(); model = nextModel; if (activeRom?.model !== model) activeRom = null;
@@ -205,6 +246,8 @@ async function openWorkspace(nextModel) {
   $('#pixCameraPanel').hidden = model !== 'pix';
   $('#pixRtcInfo').hidden = !isPix(model);
   $('#pixRtcInfo').open = false;
+  $('#pixRtcPauseNotice').hidden = true;
+  renderPixRtcPause();
   $('#pixRtcInfoBody').textContent = isPix(model)
     ? 'On compatible saves, this device runs through the time you were away before you play. Long gaps can take a while. You can stop and resume from the latest checkpoint.'
     : 'Closing the page pauses the game clock. When you reopen, the last saved progress loads without adding the time you were away.';
@@ -275,6 +318,7 @@ function selectRom(row) {
   activeRom = row; renderActive(); void refreshPixOriginal(); $('#launch').disabled = MODELS[model].available === false; refreshKey();
 }
 function renderActive() {
+  renderPixRtcPause();
   $('#activeRom').textContent = activeRom ? `SELECTED · ${activeRom.name} · ${(activeRom.bytes / 1048576).toFixed(2)} MB${MODELS[model].available === false ? ' · ROM stored; emulator core unavailable' : ''}` : ($('#romList').childElementCount?'Select a ROM from the list.':'Add your game ROM to begin.');
 }
 $('#addRom').onclick = () => $('#romFile').click();
@@ -372,8 +416,8 @@ async function recoverParadiseKey(bytes, rom) {
   return parseInt(hexKey, 16);
 }
 async function launchDevice({ fresh = false, recover = false, foreground = null } = {}) {
-  if (launchPending) return;
-  launchPending = true;
+  if (launchPending||rtcChangePending) return;
+  launchPending = true;renderPixRtcPause();
   void resumeAudio();
   let candidate = null;
   try {
@@ -401,12 +445,12 @@ async function launchDevice({ fresh = false, recover = false, foreground = null 
     setLoading('Booting firmware', `${MODELS[launchModel].title} · initializing display, input and real-time clock`, 0.82);
     const bootFresh = !KIDS_PLAY&&(fresh || new URL(location.href).searchParams.has('fresh'));
     let pixPreview = recover ? 'recovered' : bootFresh && isPix(launchModel) ? 'fresh' : '';
-    const buildSession = async (replayCandidate=false) => {
+    const buildSession = async (replayCandidate=false,rtcFastReplay=false) => {
       if (isPix(launchModel) && typeof Worker === 'function') {
         let workerCore;
         try {
           workerCore = await createPixWorkerCore(bytes,{
-            replayCandidate,modelId:MODELS[launchModel].id,
+            replayCandidate,rtcFastReplay,modelId:MODELS[launchModel].id,
             fatal(error) {
               if (workerCore && core === workerCore) {
                 stop({save:false});updateStatus('CORE STOPPED');toast(error.message);
@@ -434,7 +478,7 @@ async function launchDevice({ fresh = false, recover = false, foreground = null 
     let saved=bootFresh&&!recover?null:isPix(launchModel)?head:await getSave(launchRom);
     const target=Date.now();
     const stillSelected=()=>!$('#workspace').hidden&&activeRom?.id===launchRom.id&&model===launchModel&&(!foreground||(core===foreground.session&&running&&pixHiddenGap===foreground));
-    const clockCheck=(!KIDS_PLAY||KIDS_PLAY.rtc)&&(!core||core===foreground?.session)&&!recover&&!bootFresh&&
+    const clockCheck=pixClockAllowed(launchModel,launchRom.id)&&(!core||core===foreground?.session)&&!recover&&!bootFresh&&
       isPix(launchModel)&&!document.hidden&&saved?.id===launchRom.id&&
       saved?.pixStorageRevision&&Number.isSafeInteger(saved.pixClockThrough);
     // A retry may trust only its exact durable commit, not a foreign save revision.
@@ -455,8 +499,8 @@ async function launchDevice({ fresh = false, recover = false, foreground = null 
         setLoading('Resuming Pix clock','Checking time since your last checkpoint',0);
         $('#cancelPixReplay').hidden=false;
         const staged=await stagePixClock({db:await db,row:saved,id:launchRom.id,romHash:launchRom.hash,model:launchModel,
-          through:target,createCandidate:()=>buildSession(true),signal:c.signal,
-          owns:()=>stillSelected()&&!document.hidden&&(!core||core===foreground?.session),
+          through:target,createCandidate:()=>buildSession(true,!KIDS_PLAY&&launchModel==='pix'&&clockPlan.guestUs<=600_000_000),signal:c.signal,
+          owns:()=>pixClockAllowed(launchModel,launchRom.id)&&stillSelected()&&!document.hidden&&(!core||core===foreground?.session),
           onProgress:(done,total)=>setLoading("Resuming Pix clock",Math.floor(done/1000)+" of "+Math.ceil(total/1000)+" seconds replayed",Math.min(0.99,done/total)),
           onCommitted:checkpoint=>{if(foreground&&pixHiddenGap===foreground&&core===foreground.session)foreground.committed=checkpoint;}});
         if(!staged)throw Error('Pix checkpoint changed. Launch again to use the newer save.');
@@ -574,7 +618,7 @@ async function launchDevice({ fresh = false, recover = false, foreground = null 
     if (!core) updateStatus('BOOT FAILED');
     if(!foreground||error?.name!=='AbortError')toast(error.message || String(error));
   } finally {
-    candidate?.free(); launchPending = false;
+    candidate?.free(); launchPending = false;renderPixRtcPause();
   }
 }
 $('#launch').onclick = () => launchDevice();
@@ -912,7 +956,7 @@ $('#fullscreen').onclick = async () => {
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.body.classList.remove('immersive'); });
 
 let lastKidPreviewAt=-Infinity;
-async function saveState(notify = true) {
+async function saveState(notify = true,{anchorRtcNow=false}={}) {
   if (!core || !activeRom || (protectCheckpoint && !notify)) return;
   const rom = activeRom, which = model, session = core;
   let kidRevision;
@@ -926,7 +970,7 @@ async function saveState(notify = true) {
       const capture=session.saveClockCheckpoint?await session.saveClockCheckpoint():{state:await session.save(),capturedAt:null};
       if(core!==session||activeRom?.id!==rom.id)return false;
       const next=await commitPixSession(await db,{id:rom.id,romHash:rom.hash,romName:rom.name,model:which,
-        seen:token.seen,state:capture.state,capturedAt:token.omitClockOnNextSave?null:capture.capturedAt,metadata:meta,preserveOriginal:keepOriginal});
+        seen:token.seen,state:capture.state,capturedAt:anchorRtcNow?Date.now():token.omitClockOnNextSave?null:capture.capturedAt,metadata:meta,preserveOriginal:keepOriginal});
       if(!next){if(notify&&core===session&&activeRom?.id===rom.id){
         protectCheckpoint=true;
         $('#pixSaveMessage').textContent='A newer save is available from another tab. Load latest save to switch to it.';
@@ -1373,13 +1417,13 @@ document.addEventListener('visibilitychange', () => {
   const visit=++pixVisibilityEpoch;
   if (document.hidden) {
     turnOffPixFast(); releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed);
-    if ((!KIDS_PLAY||KIDS_PLAY.rtc) && core && activeRom && isPix(model) && core.isPixWorker && running && !protectCheckpoint) {
+    if (pixClockAllowed(model,activeRom?.id) && core && activeRom && isPix(model) && core.isPixWorker && running && !protectCheckpoint) {
       if(pixHiddenGap?.session!==core)pixHiddenGap={session:core,capture:saveState(false)};
       pixHiddenGap.capture.catch(()=>{});
     } else if (core && activeRom) saveState(false).catch(() => {});
   } else {
     const gap=pixHiddenGap;
-    if(gap?.session===core&&running){
+    if(gap?.session===core&&running&&pixClockAllowed(model,activeRom?.id)){
       void (async()=>{
         try{await gap.capture;}catch{if(visit===pixVisibilityEpoch&&core===gap.session&&pixHiddenGap===gap&&!document.hidden){pixHiddenGap=null;last=performance.now();core.setActive(true,emulationSpeed);}return;}
         while(visit===pixVisibilityEpoch&&launchPending&&pixHiddenGap===gap&&core===gap.session&&running&&!document.hidden)await new Promise(r=>setTimeout(r,25));

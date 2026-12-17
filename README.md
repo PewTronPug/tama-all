@@ -10,6 +10,10 @@
   <img src="device-icons/on.svg" alt="Tamagotchi Meets / On" width="64">
 </p>
 
+## Offline clock
+
+In the regular player, use **Pause RTC while closed** for the selected save. The setting stops offline catch-up, not the clock while you're playing. Your firmware, saves, and keys stay in your browser.
+
 ## Start in three steps
 
 1. Open [Tama All](https://pewtronpug.github.io/tama-all/) and pick your device.

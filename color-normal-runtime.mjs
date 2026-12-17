@@ -36,7 +36,19 @@ function unpackLegacy(input,romSize,digest){
   }
   return flash; // final 8 bytes are the old runtime's total us, never an RTC anchor
 }
-let compiled;
+const compiledByFile=new Map();
+function localColorModule(model){
+  const relative=model==='fouruplus'?'./normal-color/fouruplus-core.wasm':'./normal-color/color-core.wasm';
+  let ready=compiledByFile.get(relative);
+  if(!ready){
+    ready=fetch(new URL(relative,import.meta.url))
+      .then(r=>{if(!r.ok)throw Error('Color clock core could not load');return r.arrayBuffer();})
+      .then(bytes=>WebAssembly.compile(bytes))
+      .catch(error=>{compiledByFile.delete(relative);throw error;});
+    compiledByFile.set(relative,ready);
+  }
+  return ready;
+}
 export async function createNormalColorCore(model,rom,{module}={}){
   const id=COLOR_MODELS[model],n=size(id);
   const identityRom=rom;
@@ -44,9 +56,7 @@ export async function createNormalColorCore(model,rom,{module}={}){
   if(!normalColorModel(model)||!(rom instanceof Uint8Array)||rom.length!==n)throw Error('Wrong firmware size for this color model');
   // Keep exact selected firmware identity for existing browser save records.
   const digest=await sha(identityRom);
-  module??=await (compiled??=fetch(new URL('./normal-color/color-core.wasm',import.meta.url))
-    .then(r=>{if(!r.ok)throw Error('Color clock core could not load');return r.arrayBuffer();})
-    .then(b=>WebAssembly.compile(b)).catch(e=>{compiled=null;throw e;}));
+  module??=await localColorModule(model);
   const {exports:w}=await WebAssembly.instantiate(module,{});
   w._initialize?.();
   const mem=()=>new Uint8Array(w.memory.buffer);

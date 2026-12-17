@@ -14,6 +14,11 @@ function same(a,b){
 }
 const t7JournalId=rom=>'t7-rtc-shadow-v1:'+rom.id;
 const meetsJournalId=rom=>'meets-rtc-shadow-v1:'+rom.id;
+// Same authority key as v1. Older readers fail closed on a compact marker;
+// older live writers see its new revision and lose CAS. The payload never has authority alone.
+const meetsPayloadId=rom=>'meets-rtc-shadow-payload-v2:'+rom.id;
+const meetsCompact=marker=>marker?.format===2&&Number.isSafeInteger(marker.bytes)&&marker.bytes>0;
+
 function transaction(db,rom,operation,signal,withMeetsJournal=false){
   if(signal?.aborted)return Promise.reject(signal.reason);
   return new Promise((resolve,reject)=>{
@@ -92,6 +97,7 @@ export function rebaseCheckpointClock(db,{rom,seen,capturedAt,isCurrent=()=>true
     if(Number.isSafeInteger(source.capturedAt)&&capturedAt<source.capturedAt)
       throw Error('The device clock is earlier than your save. Your checkpoint was kept.');
     journal?.delete(t7Model(rom.model)?t7JournalId(rom):meetsJournalId(rom));
+    if(rom.model==='on')journal?.delete(meetsPayloadId(rom));
     if(source.capturedAt===capturedAt&&source.storageRevision)return source;
     const next={...source,id:rom.id,capturedAt,storageRevision:crypto.randomUUID()};
     saves.put(next);
@@ -108,37 +114,56 @@ export async function openMeetsShadowReplay(db,{rom,seen,target,isCurrent=()=>tr
     !Number.isSafeInteger(seen.capturedAt)||seen.capturedAt<0||!Number.isSafeInteger(target))
     throw Error('Invalid Meets / On checkpoint.');
   if(target<seen.capturedAt)throw Error('The device clock is earlier than your save. Your checkpoint was kept.');
-  const id=meetsJournalId(rom);
+  const id=meetsJournalId(rom), payloadId=meetsPayloadId(rom);
   const legacyHash=async()=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',seen.state)),x=>x.toString(16).padStart(2,'0')).join('');
   const base=JSON.stringify([seen.id,seen.capturedAt,seen.storageRevision||('legacy:'+seen.updated+':'+await legacyHash())]);
   const scope=source=>isCurrent()&&same(source,seen)&&source.capturedAt===seen.capturedAt;
-  const latest=await transaction(db,rom,(_saves,source,_current,_id,_backup,_store,found)=>{
+  const latest=await transaction(db,rom,(_saves,source,_current,_id,_backup,store,found)=>{
     if(!scope(source))return null;
-    if(found?.base!==base)return {found,head:seen};
+    if(found?.format!==undefined&&!meetsCompact(found))throw Error('Unknown Meets / On shadow format; original save was kept.');
+    if(found?.base!==base){
+      // Any mismatched marker belongs to an earlier active revision. Retire it
+      // only after checking active identity in this same serializable transaction.
+      if(found)store.delete(id);
+      store.delete(payloadId);
+      return {found:null,head:seen};
+    }
     if(found.id!==id||found.model!=='on'||found.romHash!==rom.hash||typeof found.storageRevision!=='string'||
-       !(found.state instanceof ArrayBuffer)||found.state.byteLength===0||
+       (!meetsCompact(found)&&(!(found.state instanceof ArrayBuffer)||found.state.byteLength===0))||
        !Number.isSafeInteger(found.capturedAt)||found.capturedAt<=seen.capturedAt)
       throw Error('The Meets / On catch-up checkpoint is invalid. Use Pause RTC to reopen the original save.');
     if(found.capturedAt>target)
       throw Error('The device clock is earlier than your catch-up checkpoint. Your original save was kept.');
+    if(meetsCompact(found))return {found,head:found,pending:store.get(payloadId)};
+    store.delete(payloadId);
     return {found,head:found};
   },signal,true);
   if(!latest)throw Error('Meets / On checkpoint changed in another tab. Launch again to use the latest save.');
   let {found,head}=latest;
+  if(latest.pending){
+    const body=latest.pending.result;
+    if(body?.id!==payloadId||body.format!==2||body.bytes!==head.bytes||body.base!==head.base||body.model!==head.model||body.romHash!==head.romHash||
+       body.storageRevision!==head.storageRevision||body.capturedAt!==head.capturedAt||
+       !(body.state instanceof ArrayBuffer)||body.state.byteLength!==head.bytes)
+      throw Error('The Meets / On catch-up payload is invalid. Use Pause RTC to reopen the original save.');
+    head={...head,state:body.state};
+  }
   return {head,commit:async(state,capturedAt,expected)=>{
     if(!(state instanceof Uint8Array)||!state.byteLength||!Number.isSafeInteger(capturedAt)||
        capturedAt<head.capturedAt||capturedAt>target||expected!==head||
        (capturedAt===head.capturedAt&&(capturedAt!==target||head===seen)))
       throw Error('Invalid Meets / On catch-up checkpoint.');
     const row=await transaction(db,rom,(saves,source,_current,_id,_backup,store,existing)=>{
-      if(!scope(source)||(existing?.storageRevision??null)!==(found?.storageRevision??null))return null;
+      if(!scope(source)||(existing?.storageRevision??null)!==(found?.storageRevision??null)||existing?.format!==found?.format)return null;
       const snapshot=state.buffer.slice(state.byteOffset,state.byteOffset+state.byteLength);
       if(capturedAt===target){
         const next={...source,id:rom.id,capturedAt,updated:Date.now(),storageRevision:crypto.randomUUID(),state:snapshot};
-        saves.put(next);store.delete(id);return next;
+        saves.put(next);store.delete(id);store.delete(payloadId);return next;
       }
-      const next={id,base,model:'on',romHash:rom.hash,capturedAt,storageRevision:crypto.randomUUID(),state:snapshot};
-      store.put(next);return next;
+      const metadata={id,base,model:'on',romHash:rom.hash,capturedAt,storageRevision:crypto.randomUUID(),format:2,bytes:snapshot.byteLength};
+      store.put(metadata);
+      store.put({...metadata,id:payloadId,state:snapshot});
+      return {...metadata,state:snapshot};
     },signal,true);
     if(row){head=row;found=row;}
     return row;

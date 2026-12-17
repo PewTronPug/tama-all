@@ -152,3 +152,7 @@ ROM, WAD or game graphics of theirs; you need your own devices and files.
   GNU GPL version 2 or later (copy in `v1/src/core/LICENSE_tamalib`). V1Emu
   (`v1/src/core`) is TamaLIB with small changes for the Paradise (decode table,
   state as bytes, names of the hardware functions).
+
+## Browser RTC builds
+
+The shared Color clock core uses [these corresponding sources and build files](./color-clock-source.tar.gz). The 4U+ clock core uses its [separate corresponding source archive](./fouruplus-clock-source-v2.tar.gz). Neither archive contains firmware or saves.

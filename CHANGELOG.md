@@ -1,5 +1,12 @@
 # What's new in Tama All
 
+## Offline clock update
+
+- Updated offline catch-up for 4U, 4U+, iD, iD L, P's, Plus Color, and Meets/On.
+- Added Smart offline catch-up and a short-gap original Pix replay path. Current full-day Pix speed is not certified.
+- Added a regular-mode RTC off switch to the standalone Pix and Pix Party players. Kids Mode keeps its existing clock policy.
+
+
 [Play in your browser](https://pewtronpug.github.io/tama-all/) · [Report a bug](https://github.com/PewTronPug/tama-all/issues/new?template=bug_report.yml) · [Request a feature or update](https://github.com/PewTronPug/tama-all/issues/new?template=feature_request.yml)
 
 ## Clock and save update

@@ -1,22 +1,22 @@
 import {createFramePreview,clearFrame,clearFrames} from './pearl-last-frame.mjs?v=crisp15';
-import {localSmartPlayer} from './smart-local/player.mjs?v=pearl-cold-start-11';
+import {localSmartPlayer} from './smart-local/player-rtc.mjs?v=smart-rtc-808247c6';
 import {wireSmartScreen} from './smart-local/touch-zones.mjs';
 import {replayT7Normal} from './t7-normal-stage.mjs';
 import {t7NormalModel,isT7Full,createNormalT7Core} from './t7-normal-core.mjs';
 import {replayParadiseShadow} from './paradise-offline-replay.mjs';
 import {openParadiseJournal} from './paradise-resume-storage.mjs';
-import {normalColorModel,isNormalColorCheckpoint,createNormalColorCore} from './color-normal-runtime.mjs';
+import {normalColorModel,isNormalColorCheckpoint,createNormalColorCore} from './color-normal-runtime.mjs?v=rtc-r32-model-split';
 import {mainColorReplayBase,mainColorReplayStore} from './color-normal-journal.mjs';
 import {restoreAndReplay as resumeNormalColor} from './color-normal-replay.mjs';
 import {createFouruClockCore,isFouruClockCheckpoint} from './fouru-clock-core.mjs';
 import {storeStarBabySlot,validateStarBabyPacket} from './star-baby-bridge.mjs';
 import {initMeetsTabs} from './meets-tabs.mjs';
-import {resumeMeetsClock} from './meets-clock-stage.mjs';
+import {resumeMeetsClock} from './meets-clock-stage.mjs?v=meets-rtc-split-2005';
 import {classicClockModel,stageClassicClock} from './classic-clock-stage.mjs';
 import {isOfflineRtcPaused,rtcInfo,setOfflineRtcPaused} from './rtc-offline-settings.mjs';
 import {resumeFouruClock} from './fouru-clock-stage.mjs';
 import {createOfflineClockJournal} from './offline-clock-journal.mjs';
-import {writeCheckpoint,updateCheckpointMeta,rebaseCheckpointClock,openMeetsShadowReplay,openT7ShadowReplay} from './shared-checkpoint.mjs';
+import {writeCheckpoint,updateCheckpointMeta,rebaseCheckpointClock,openMeetsShadowReplay,openT7ShadowReplay} from './shared-checkpoint.mjs?v=meets-rtc-split-2005';
 import {createCloseCheckpoint} from './close-checkpoint.mjs';
 import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-care-double-litter-v57';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
@@ -61,7 +61,7 @@ const MODELS = {
   p2: { id: 10, title: 'Tamagotchi P2', badge: 'SM510 · 12 KB', desc: 'Gen 2 and compatible vintage releases' },
   tamago: { id: 11, title: 'TamaTown Tama-Go', badge: 'T7 · 640 KB', desc: 'Tama-Go monochrome firmware and EEPROM' },
   friends: { id: 12, title: 'Tamagotchi Friends', badge: 'T7 · 768 KB', desc: 'Friends monochrome firmware and EEPROM' },
-  smart: { id: 13, title: 'Tamagotchi Smart', badge: 'PLAYABLE PREVIEW', desc: 'Play using your own Smart firmware. Touch the four corners of the LCD; use Home to finish name entry. Progress saves in this browser. Hardware timing and time away are not verified.', available: !KIDS_PLAY },
+  smart: { id: 13, title: 'Tamagotchi Smart', badge: 'PLAYABLE PREVIEW', desc: 'Play using your own Smart firmware. Touch the four corners of the LCD; use Home to finish name entry. Progress saves in this browser. Smart catches up on time away once it has a full clock checkpoint.', available: !KIDS_PLAY },
   pix: { id: 14, title: 'Tamagotchi Pix', badge: 'SNC7320A · PARTIAL', desc: 'Boot, setup, and the pet room use your own dump. The camera uses a color pattern by default. You can opt in to your phone camera. Boot and button sounds use the emulated speaker. Some graphics and later features are incomplete.' },
   pixparty: { id: 15, title: 'Tamagotchi Pix Party', badge: 'SNC7320A · PARTIAL', desc: 'Some Pix Party features may not work.' },
 };
@@ -238,16 +238,19 @@ function renderRtcInfo(){
   $('#rtcPauseRow').hidden=!info.available;
   const paused=isOfflineRtcPaused(model,activeRom?.id);
   const hasSelection=activeRom?.model===model;
-  const editable=info.available&&hasSelection&&(core||!paused)&&!launchPending&&!rtcChangePending;
+  if(model==='smart')$('#clock').textContent=paused?'RTC · PAUSED WHILE CLOSED':hasSelection?'RTC · CATCH-UP ON':'RTC · AVAILABLE';
+  const rtcSession=model==='smart'?smartSession:core;
+  const editable=info.available&&hasSelection&&(rtcSession||!paused)&&!launchPending&&!rtcChangePending;
   $('#rtcPause').disabled=!editable;
   $('#rtcPause').checked=paused;
-  $('#rtcPauseHint').hidden=Boolean(core);
+  $('#rtcPauseHint').hidden=Boolean(rtcSession);
   $('#rtcPauseHint').textContent=!hasSelection?'Select a game to use this setting.':paused
     ?'Launch this game paused before you can turn catch-up back on.'
     :'You can pause time away before launching. The next launch uses the saved game without catching up.';
 }
 $('#rtcPause').addEventListener('change',async event=>{
-  const session=core,rom=activeRom,which=model,paused=event.target.checked;
+  const rom=activeRom,which=model,paused=event.target.checked;
+  const session=which==='smart'?smartSession:core;
   if(rom?.model!==which||launchPending||rtcChangePending||(!session&&!paused)){renderRtcInfo();return;}
   rtcChangePending=true;renderRtcInfo();
   $('#rtcPauseNotice').hidden=true;
@@ -255,8 +258,8 @@ $('#rtcPause').addEventListener('change',async event=>{
     // Make the switch durable only once this live session has saved against its
     // latest row. The old closed gap can never be credited by unpausing early.
     if(session){
-      const saved=await saveState(false);
-      if(!saved||core!==session||model!==which||activeRom?.id!==rom.id)
+      const saved=await (which==='smart'?session.saveGame():saveState(false));
+      if(!saved||(which==='smart'?smartSession:core)!==session||model!==which||activeRom?.id!==rom.id)
         throw Error('Open this saved game again before changing its RTC setting.');
     }
     if(!setOfflineRtcPaused(which,rom.id,paused))throw Error('The setting could not be saved in this browser.');
@@ -270,7 +273,7 @@ window.addEventListener('storage',event=>{
 });
 async function openWorkspace(nextModel) {
   $('#workspace').dataset.controlTheme=nextModel;
-  if(nextModel==='pixparty'){stop();location.assign('./tests/pix/?model=pixparty');return;}
+  if(nextModel==='pixparty'||(!KIDS_PLAY&&nextModel==='pix')){stop();location.assign('./tests/pix/?model='+nextModel);return;}
   if (nextModel === 'paradise' && model !== 'paradise') stopLegacyToneForParadise();
   stop(); model = nextModel; if (activeRom?.model !== model) activeRom = null;
   $('#paradiseSkip').hidden=true;$('#paradiseLong').hidden=true;paradiseResumeChoice=null;
@@ -291,7 +294,6 @@ async function openWorkspace(nextModel) {
   for (const id of ['play','pause','reset','saveNow','exportSave','importSave','saveMeta','muteAudio','volume','speed']) $(`#${id}`).disabled = spec.available === false;
   document.querySelectorAll('[data-key]').forEach((button) => { button.disabled = spec.available === false; });
   if(model==='smart')for(const id of ['reset','saveNow','exportSave','importSave','saveMeta','speed']) $(`#${id}`).disabled=true;
-  if(model==='smart')$('#clock').textContent='RTC · NOT VERIFIED';
   $('#keysPanel').hidden = model !== 'paradise';
   $('#exportColorOriginal').hidden=!normalColorModel(model);
   $('#deviceActions').hidden = !['paradise','pix','on'].includes(model) && !classicClockModel(model);
@@ -330,7 +332,11 @@ window.addEventListener('tama:pearl-open', event => {
 });
 
 $('#backHome').onclick = async () => {
-  if (core && durableModel(model)) {
+  if(smartSession){
+    const session=smartSession; releaseAllButtons();
+    try{await session.saveGame();}catch(error){toast(error.message);return;}
+    if(smartSession!==session)return; stop({save:false});
+  } else if (core && durableModel(model)) {
     const session = core;
     releaseAllButtons();
     try { await saveState(false); }
@@ -531,9 +537,18 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
     if (MODELS[model].available === false) throw Error(`${MODELS[model].title} hardware emulation is not implemented`);
     const launchRom = activeRom, launchModel = model;
     if(launchModel==='smart'){
+      if(smartSession)await smartSession.saveGame();
       stop({save:false});
       const owns=()=>model==='smart'&&!$('#workspace').hidden&&activeRom?.id===launchRom.id;
+      let rtcVisible=false;
       const loading=localSmartPlayer({canvas:$('#screen'),context:audioContext,destination:audioGain,
+        owns,offlinePaused:()=>KIDS_PLAY?!KIDS_PLAY.rtc:isOfflineRtcPaused('smart',launchRom.id),
+        onRTC:flow=>{
+          if(!owns())return;
+          if(!flow){if(rtcVisible)hideLoading();rtcVisible=false;return;}
+          rtcVisible=true;
+          setLoading('Smart is catching up',Math.floor(flow.done/1000)+' / '+Math.ceil(flow.total/1000)+' seconds',flow.done/flow.total);
+        },
         onFrame:cycles=>{$('#status').dataset.cycles=cycles;if(activeRom?.model==='smart')pearlFramePreview.mark('smart',$('#screen'));},
         onDisplayWait:waiting=>{ $('#smartDisplayWait').hidden=!waiting; },
         onSaveStatus:ok=>{if(owns()&&smartPlaying){
@@ -544,11 +559,13 @@ async function launchDevice({ fresh = false, recover = false, skipClassicReplay 
       });
       try{
         setLoading('Starting Smart','Opening the local image',null);
-        await loading.open(launchRom.rom.slice(0),launchRom.hash);
+        const {usedNativeFallback}=await loading.open(launchRom.rom.slice(0),launchRom.hash);
         if(!owns())throw Error('Smart selection changed');
         smartSession=loading;smartPlaying=true;smartSpeed=1;
         $("#smartSpeed").textContent="1×";loading.resume();
-        updateStatus('SMART RUNNING',true);hideLoading();return;
+        updateStatus('SMART RUNNING',true);renderRtcInfo();hideLoading();
+        if(usedNativeFallback)toast('Smart opened its last native save. Time away was not applied.');
+        return;
       }catch(error){loading.close();throw error;}
     }
     const pauseOfflineRtc=KIDS_PLAY?!KIDS_PLAY.rtc:isOfflineRtcPaused(launchModel,launchRom.id);
@@ -1202,7 +1219,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => { if (event.code === 'Space') pixCamera?.shutter(false); const key = { a: 'a', s: 'b', d: 'c', Enter: 'select' }[event.key]; if (key) releaseButton(key, `keyboard:${key}`); });
 window.addEventListener('blur', () => { releaseAllButtons(); smartSession?.clearInput(); pixCamera?.shutter(false); });
 $('#play').onclick = () => { void resumeAudio(); if(smartSession){smartPlaying=true;smartSession.resume();updateStatus('SMART RUNNING',true);return;} if (core && !running) { running = true; if (pixCamera) phoneControl.disabled = false; last = performance.now(); if (core.isPixWorker) { paintWorkerFrame(); core.setActive(!document.hidden,emulationSpeed); } raf = requestAnimationFrame(loop); updateStatus(recoveryPreview ? 'RECOVERY PREVIEW · CHECKPOINT PROTECTED' : protectCheckpoint ? 'FRESH BOOT · CHECKPOINT PROTECTED' : 'EMULATOR RUNNING', true); } };
-$('#pause').onclick = () => { if(smartSession){releaseAllButtons();smartPlaying=false;smartSession.pause();updateStatus('SMART PAUSED');return;} phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
+$('#pause').onclick = () => { if(smartSession){releaseAllButtons();smartPlaying=false;smartSession.pause();updateStatus('SMART PAUSED');void smartSession.saveGame().catch(error=>toast(error.message));return;} phoneCamera?.stop(); phoneControl.disabled = true; pixSpeaker?.stop(); running = false; releaseAllButtons(); clearPixTouch(); core?.setActive?.(false,emulationSpeed); core?.takeAudio?.(); cancelAnimationFrame(raf); stopParadiseVoices(); stopLegacyToneForParadise(); updateStatus('PAUSED'); saveState(false); };
 $('#reset').onclick = async () => {
   if (isPix(model)) {
     if (!activeRom) return toast('Select or add a Pix ROM first');
@@ -1636,6 +1653,10 @@ function readVerifiedCareSignals() {
 async function openDeviceId(deviceId) {
   const rom = await get('roms', deviceId);
   if (!rom || !MODELS[rom.model]) return;
+  if(!KIDS_PLAY&&rom.model==='pix'){
+    location.assign('./tests/pix/?device='+encodeURIComponent(rom.id));
+    return;
+  }
   await openWorkspace(rom.model); await selectRom(rom);
 }
 async function notifyCare(alert) {
@@ -1937,11 +1958,13 @@ try {
 } catch { if (!labFrame && !routedDevice && !routedModel) void renderTutorial(); }
 }
 
-window.addEventListener('pagehide',event=>{
+function parkSmartRtc(){
   if(!smartSession)return;
-  releaseAllButtons();
-  if(event.persisted){smartSession.pause();return;}
-  smartSession.close();smartSession=null;
+  releaseAllButtons();void smartSession.suspendForAway();
+}
+window.addEventListener('pagehide',parkSmartRtc);
+window.addEventListener('pageshow',event=>{if(event.persisted&&smartSession&&!document.hidden)void smartSession.returnFromAway(smartPlaying);});
+document.addEventListener('visibilitychange',()=>{
+  if(!smartSession)return;
+  if(document.hidden)parkSmartRtc();else void smartSession.returnFromAway(smartPlaying);
 });
-window.addEventListener('pageshow',event=>{if(event.persisted&&smartSession&&smartPlaying&&!document.hidden)smartSession.resume();});
-document.addEventListener('visibilitychange',()=>{if(!smartSession)return;if(document.hidden)smartSession.pause();else if(smartPlaying)smartSession.resume();});
