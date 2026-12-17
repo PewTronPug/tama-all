@@ -114,3 +114,20 @@ html.tutorial-visible body { padding-bottom:65px; }
 .pix-save-choices p { margin:5px 0; font-size:12px; }
 
 #reloadPixSave { min-height: 44px; min-width: 44px; }
+
+/* Use the same fullscreen stage and A/B/C controls as the main shelf. */
+html.pix-exclusive body.pearl-pix #workspace#workspace .player-card{
+ inset:auto!important;
+ top:var(--pix-visible-y,0px)!important;left:var(--pix-visible-x,0px)!important;
+ width:min(100%,var(--pix-visible-w,100%))!important;
+ height:min(100dvh,var(--pix-visible-h,100dvh))!important;
+}
+html.pix-exclusive body.pearl-pix #workspace#workspace .player-card::backdrop{background:#f6f5f4}
+html.pix-exclusive body.pearl-pix #workspace#workspace .player-card .controls{
+ --abc-size:min(clamp(62px,19vw,86px),calc((var(--pix-visible-w,100vw) - 70px)/3));
+}
+@media (min-aspect-ratio:1/1){
+ html.pix-exclusive body.pearl-pix #workspace#workspace .player-card .controls{
+  --abc-size:min(clamp(52px,17svh,74px),calc((var(--pix-visible-h,100svh) - 65px)/3));
+ }
+}

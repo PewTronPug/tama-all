@@ -1,5 +1,9 @@
 # What's new in Tama All
 
+## Pix fullscreen
+
+- Pix and Pix Party now have a dedicated fullscreen layout. It keeps the game square and the buttons inside the visible screen in portrait and landscape. The full player returns when you exit.
+
 ## Offline clock update
 
 - Updated offline catch-up for 4U, 4U+, iD, iD L, P's, Plus Color, and Meets/On.

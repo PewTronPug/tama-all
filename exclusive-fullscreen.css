@@ -1,0 +1,152 @@
+/* Applies only in exclusive play. Leave ordinary Pearl and Kids layouts untouched. */
+html.tama-exclusive,html.tama-exclusive body,html.lab-immersive,html.lab-immersive body{overflow:hidden!important;overscroll-behavior:none}
+html.lab-immersive #labMount{position:fixed!important;inset:0!important;z-index:10000;width:100%;height:100%;max-width:none;background:#f6f5f4}
+html.lab-immersive #labMount iframe{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;animation:none!important}
+#exclusiveExit[hidden]{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card{
+ --crystal-size:clamp(48px,10svmin,74px);
+ --abc-size:clamp(62px,19vw,86px);
+ position:fixed!important;inset:0!important;z-index:10000;box-sizing:border-box;
+ width:100%!important;height:100dvh!important;max-width:none!important;min-height:0!important;
+ margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;
+ background:#f6f5f4!important;color:#26313b;overflow:hidden!important;overscroll-behavior:contain;
+ padding:calc(max(5px,env(safe-area-inset-top)) + 44px) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto auto auto!important;
+ grid-template-areas:"lcd" "wheel" "buttons" "extra"!important;
+ gap:clamp(4px,1.3svmin,11px)!important;align-items:center;align-content:stretch!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card > :not(#exclusiveExit,#shell,.controls,#paradiseWheel,#pixShutter,.player-top){display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card > .player-top{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace.smart-session .player-card > .player-top,
+html.tama-exclusive body.pearl-desk #workspace.smart-session .player-card .player-top > .player-actions{display:contents!important}
+html.tama-exclusive body.pearl-desk #workspace.smart-session .player-card .player-top > :not(.player-actions),
+html.tama-exclusive body.pearl-desk #workspace.smart-session .player-card .player-actions > :not(#smartHome){display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card #exclusiveExit#exclusiveExit#exclusiveExit:not([hidden]){
+ display:grid!important;place-items:center;position:absolute;z-index:3;
+ top:max(4px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));
+ width:44px;height:44px;padding:0;border:0;box-shadow:none;background:transparent;
+ color:#29333d;font:500 32px/1 system-ui;touch-action:manipulation;cursor:pointer;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #shell.shell{
+ grid-area:lcd!important;position:relative!important;align-self:stretch!important;
+ display:grid!important;place-items:center;min-width:0!important;min-height:0!important;
+ width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ outline:0!important;box-shadow:none!important;background:transparent!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #shell::before,
+html.tama-exclusive body.pearl-desk #workspace .player-card #shell::after{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card #screen{
+ box-sizing:content-box;position:static!important;inset:auto!important;
+ width:var(--exclusive-lcd-w,0px)!important;height:var(--exclusive-lcd-h,0px)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ object-fit:contain;object-position:center;display:block!important;padding:0!important;margin:0!important;
+ aspect-ratio:auto;image-rendering:pixelated;border:0!important;border-radius:0!important;
+ box-shadow:none!important;outline:0!important;background:transparent!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #smartDisplayWait:not([hidden]){
+ position:absolute;inset:auto 0 8px;text-align:center;margin:auto;width:max-content;max-width:96%;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card :is(.controls,#paradiseWheel){
+ display:flex!important;justify-self:center!important;justify-content:center;align-items:center;flex-wrap:nowrap;
+ min-width:0;gap:clamp(6px,2vw,14px)!important;width:max-content!important;
+ margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+html.tama-exclusive body.pearl-desk #workspace#workspace .player-card .controls{grid-area:buttons!important;width:min(88%,440px)!important;justify-content:space-between!important;gap:12px!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card #paradiseWheel{grid-area:wheel!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card :is(#paradiseWheel,#smartHome,#pixShutter)[hidden],
+html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=smart] .player-card .controls{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key],
+html.tama-exclusive body.pearl-desk #workspace .player-card #smartHome:not([hidden]){
+ --crystal-rim:165 200 230;
+ position:relative!important;box-sizing:border-box;flex:0 0 auto;
+ width:var(--crystal-size)!important;height:var(--crystal-size)!important;
+ min-width:44px!important;min-height:44px!important;max-width:none!important;
+ border-radius:50%!important;margin:0!important;padding:0!important;
+ border:1px solid rgb(var(--crystal-rim) / .73)!important;
+ background:radial-gradient(circle at 38% 25%,#fff7 0 11%,transparent 44%),
+ radial-gradient(circle at 53% 53%,transparent 52%,rgb(var(--crystal-rim) / .40) 82%,#fff7 100%)!important;
+ box-shadow:inset 0 2px 3px #fffffff0,inset 0 -2px 5px rgb(var(--crystal-rim) / .55),0 3px 7px #13243e26!important;
+ color:transparent!important;font-size:0!important;touch-action:none;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key]{width:var(--abc-size)!important;height:var(--abc-size)!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key=b]{--crystal-rim:190 174 227}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key=c]{--crystal-rim:153 205 190}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key]::after{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card #smartHome:not([hidden]){
+ display:grid!important;grid-area:buttons!important;place-items:center;justify-self:center;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #smartHome:not([hidden])::before{
+ content:"⌂";font:700 24px/1 system-ui;color:#293645;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card .controls [data-key]:is(:active,.held,[data-touching]),
+html.tama-exclusive body.pearl-desk #workspace .player-card #smartHome:active{
+ transform:scale(.94)!important;box-shadow:inset 0 2px 5px rgb(var(--crystal-rim) / .55),0 1px 3px #13243e29!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #paradiseWheel:not([hidden]){
+ gap:2px!important;border-radius:24px;
+ background:#fff8!important;box-shadow:inset 0 2px 4px #8395ad36,0 1px 3px #172a3e1c!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #paradiseWheel:not([hidden]) button{
+ display:grid;place-items:center;box-sizing:border-box;flex:0 0 auto;min-width:44px!important;min-height:44px!important;
+ width:48px!important;height:44px!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:18px!important;box-shadow:none!important;background:transparent!important;color:#293645!important;
+ font:600 20px/1 system-ui!important;touch-action:none;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #paradiseWheel button small{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card #paradiseWheel button[data-key=select]{
+ background:repeating-linear-gradient(90deg,#c3cfdb44 0 2px,#ffffff60 2px 5px),#edf2f4!important;
+ box-shadow:inset 0 1px 4px #fff,0 1px 4px #13243e38!important;border:1px solid #c4cddd!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card #pixShutter:not([hidden]){display:none!important}
+html.tama-exclusive body.pearl-desk #workspace[data-exclusive-camera=true] .player-card #pixShutter:not([hidden]){
+ grid-area:extra!important;justify-self:center;display:block!important;min-height:44px;
+ color:#24313c!important;background:#fff!important;border:1px solid #d1d9dd!important;
+}
+html.tama-exclusive body.pearl-desk #workspace .player-card button:focus-visible{outline:2px solid #354f72!important;outline-offset:2px}
+@media (orientation:landscape) {
+ html.tama-exclusive body.pearl-desk #workspace .player-card{
+   --crystal-size:clamp(44px,15svh,68px);
+   --abc-size:clamp(52px,17svh,74px);
+   grid-template-columns:minmax(0,1fr) minmax(75px,max-content)!important;
+   grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr)!important;
+   grid-template-areas:"lcd ." "lcd wheel" "lcd buttons" "lcd extra" "lcd ."!important;
+   padding-top:max(7px,env(safe-area-inset-top))!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace:not([data-control-theme=paradise]) .player-card .controls{flex-direction:column;width:max-content!important;justify-content:center!important;gap:clamp(12px,5svh,20px)!important}
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card .controls{
+   width:max-content!important;justify-content:center!important;gap:clamp(16px,4svh,24px)!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace .player-card #exclusiveExit#exclusiveExit#exclusiveExit:not([hidden]){background:#f6f5f4cc}
+ html.tama-exclusive body.pearl-desk #workspace .player-card #shell.shell{align-self:stretch}
+}
+
+/* Paradise: larger top wheel and a lower A/B/C row, without resizing A/B/C. */
+html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card{
+ --abc-size:clamp(68px,21vw,94px);
+ grid-template-rows:auto minmax(0,1fr) auto!important;
+ grid-template-areas:"wheel" "lcd" "buttons"!important;
+ padding-bottom:max(5px,env(safe-area-inset-bottom))!important;
+}
+html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card .controls{width:min(96%,460px)!important}
+html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel:not([hidden]) button{
+ width:clamp(58px,18vw,78px)!important;height:clamp(54px,15vw,64px)!important;
+ font-size:23px!important;
+}
+@media (orientation:landscape){
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card{
+  --abc-size:clamp(56px,18svh,78px);
+  grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,.67fr)!important;
+  padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+  grid-template-areas:"lcd wheel" "lcd ." "lcd buttons" "lcd extra" "lcd ."!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card .controls{width:max-content!important}
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel{
+  justify-self:start!important;margin-inline-end:50px!important;
+ }
+}
+@media (orientation:landscape){
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel:not([hidden]) button{
+  width:clamp(62px,17svh,69px)!important;height:clamp(53px,15svh,59px)!important;
+ }
+}
