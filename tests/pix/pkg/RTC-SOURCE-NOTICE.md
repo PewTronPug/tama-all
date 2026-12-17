@@ -11,3 +11,7 @@ This is a software-only implementation. It contains no Tamagotchi firmware or
 save data. In regular mode, the standalone original Pix player can use the
 optional replay engine for a catch-up of at most ten minutes. The normal
 foreground engine, Kids Mode, and Pix Party use their existing engine paths.
+
+## Wider regular Pix replay
+
+`pix_fast_direct_15b90e5d.wasm` (SHA-256 `15b90e5d12676020be1de7b3bc4436cf969c6ebc50e260a05b20d7771bfcbb79`) uses guarded groups of up to eleven rounds within the existing replay-only path. [Download the corresponding source and rebuild instructions](./pix-rtc-15b90e5d-corresponding-source.tar.gz).

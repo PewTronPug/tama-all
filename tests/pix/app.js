@@ -4,7 +4,7 @@ import { commitPixSession,updatePixSaveMetadata } from './pix-save-writes.mjs';
 import { stagePixClock } from './pix-clock-stage.mjs?v=pix-combined-rtc-1';
 import { planPixReplay } from './pix-absence.mjs?v=pix-combined-rtc-1';
 import { createPixSwipe, pixSwipeDirection } from './pix-swipe.mjs';
-import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-rtc-replay-a350ca56';
+import { createPixWorkerCore } from './pix-worker-client.mjs?v=pix-rtc-replay-15b90e5d';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
 import { findMeetsContent, makeMeetsPicture, meetLabels, meetsImageSize, planMeetsInstall, readMeetsPack } from './meets-content.mjs';
 import { getMeetsAccount } from './meets-points.mjs';

@@ -98,8 +98,8 @@ self.onmessage=async ({data})=>{
       if(modelId===14&&data.replayCandidate===true&&data.rtcFastReplay===true){
         // The optional replay binary must never become the foreground engine.
         try{
-          const replayRuntime=await import('./pkg/pocketpet_wasm.js?v=pix-rtc-replay-a350ca56');
-          await replayRuntime.default({module_or_path:new URL('./pkg/pix_fast_direct_a350ca56.wasm',import.meta.url)});
+          const replayRuntime=await import('./pkg/pocketpet_wasm.js?v=pix-rtc-replay-15b90e5d');
+          await replayRuntime.default({module_or_path:new URL('./pkg/pix_fast_direct_15b90e5d.wasm',import.meta.url)});
           runtime=replayRuntime;
         }catch{runtime=ordinaryRuntime;}
       }

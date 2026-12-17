@@ -1,5 +1,5 @@
 export async function createPixWorkerCore(rom,{fatal,warn,frameReady=()=>{},startupTimeoutMs=7000,replayCandidate=false,rtcFastReplay=false,modelId=14}) {
-  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-rtc-replay-a350ca56',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./pix-worker-engine.mjs?v=pix-rtc-replay-15b90e5d',import.meta.url),{type:'module'});
   let serial=0, size, cycles=0n, pc=0, frame=new Uint8Array(), signals='', source='test', wakes=0;
   let staging=replayCandidate, replayAt=null, replayProgress, replayHeartbeat, replayPending=false;
   let stopping=false, terminated=false, commandActive=null, commandSpeed=null;

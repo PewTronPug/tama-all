@@ -1,5 +1,9 @@
 # What's new in Tama All
 
+## Original Pix catch-up
+
+- Accelerated original Pix catch-up for gaps of up to 10 game minutes in the regular player. Foreground play, Pix Party, Kids Mode, and longer gaps keep their existing behavior. Full-day catch-up is not under one minute.
+
 ## Device connection guide
 
 - Added a shelf reference for all 16 models, including what the original toys use to connect and what is supported in Tama All. This guide does not enable live linking.
