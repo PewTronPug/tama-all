@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';connect-src 'self';worker-src 'self';style-src 'self';base-uri 'none';form-action 'none'">
+<title>Paradise | Network test</title><link rel="stylesheet" href="./link-room.css">
+<h1>Paradise network test</h1><p>Load your own Paradise image on each phone. Choose the same room code on both phones. Test games are disposable.</p>
+<section class="device"><label>Paradise firmware <input id="file" type="file" accept=".bin,.rom"></label>
+<canvas id="lcd" width="128" height="128"></canvas>
+<div class="controls"><button data-mask="1">A</button><button data-mask="2">B</button><button data-mask="4">C</button><button data-mask="8">Hold dial</button><button data-mask="16">Dial up</button><button data-mask="32">Dial down</button></div></section>
+<section class="link"><button id="create">Create code</button><label>Room code <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label>
+<button id="join" disabled>Join room</button><button id="leave">Leave</button><p id="status" role="status">Load Paradise.</p></section>
+<script type="module" src="./network-ui.mjs"></script>
