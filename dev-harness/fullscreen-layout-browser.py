@@ -24,7 +24,9 @@ with sync_playwright() as p:
             if model=='smart':
                 # Generated DOM layout boundary, not stock Smart boot.
                 page.evaluate("""()=>{document.querySelector('#workspace').classList.add('smart-session');document.querySelector('#smartHome').hidden=false;const c=document.querySelector('#screen');c.width=160;c.height=128;}""")
+            page.evaluate("document.querySelector('#app').style.width='130vw';document.querySelector('#app').style.transform='translateZ(0)'")
             page.locator('#fullscreen').click()
+            assert page.evaluate("document.querySelector('#workspace').parentElement.nodeName==='DIALOG'&&getComputedStyle(document.querySelector('#app')).display==='none'")
             for w,h in sizes:
                 page.set_viewport_size({'width':w,'height':h})
                 page.wait_for_function("""()=>{const q=document.querySelector('.player-card').getBoundingClientRect();return Math.abs(q.width-innerWidth)<2&&Math.abs(q.height-innerHeight)<2}""",timeout=10000)
@@ -34,6 +36,7 @@ with sync_playwright() as p:
                 assert result['count']==(7 if model=='paradise' else 2 if model=='smart' else 4),(name,model,result)
                 count+=1
             page.locator('#exclusiveExit').click();assert not page.evaluate("document.documentElement.classList.contains('tama-exclusive')")
+            assert page.evaluate("document.querySelector('#app').contains(document.querySelector('#workspace'))")
             page.close()
             print(name,model,'portrait + landscape PASS',flush=True)
         print(name,count,'layout cases PASS; generated workspace, no real iPhone',flush=True)

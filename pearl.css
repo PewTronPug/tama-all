@@ -575,3 +575,36 @@ body.pearl-desk .pearl-last-frame{
  border-radius:12%;background-size:100% 100%;background-size:contain;background-repeat:no-repeat;background-position:center;
  image-rendering:pixelated;
 }
+
+/* Care notices use the same surface and accent as the Pearl shelf. */
+body.pearl-desk #careAlertStrip{
+ padding:0;border:0;box-shadow:none;background:none;gap:9px;margin:12px 0 14px;
+}
+body.pearl-desk #careAlertStrip[hidden]{display:none}
+body.pearl-desk .pearl-care-alert{
+ display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;
+ gap:10px;padding:10px;border:1px solid var(--shine,#e9f2ff);border-radius:18px;
+ background:linear-gradient(145deg,var(--paper,#f8fbff),var(--raised,#e5edf6));
+ box-shadow:0 4px 12px var(--shadow,#25446b22);color:var(--ink,#142f47);min-width:0;
+}
+body.pearl-desk .pearl-care-gem{
+ display:block;inline-size:44px;block-size:44px;object-fit:contain;flex:none;
+ filter:drop-shadow(0 1px 2px #253c601a);
+}
+body.pearl-desk .pearl-care-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+body.pearl-desk .pearl-care-alert .pearl-care-need{
+ color:var(--ink,#142f47);font:780 .91rem/1.2 system-ui,sans-serif;
+}
+body.pearl-desk .pearl-care-device{color:var(--quiet,#425974);font:650 .78rem/1.23 system-ui,sans-serif}
+body.pearl-desk .pearl-care-alert .pearl-care-open{
+ color:var(--ink,#142f47);background:var(--paper,#f8fbff);border:1px solid var(--edge,#9caec5);
+ min-height:44px;padding:7px 10px;border-radius:14px;font:720 .78rem/1.1 system-ui,sans-serif;
+ white-space:nowrap;
+}
+body.pearl-desk .pearl-care-open:focus-visible{outline:2px solid var(--accent,#3267ac);outline-offset:2px}
+body.pearl-desk #home .device .pearl-care-badge{
+ display:inline-flex;align-items:center;gap:5px;padding:2px 6px;margin-top:2px;
+ background:var(--paper,#f8fbff);color:var(--ink,#142f47);border:1px solid var(--edge,#9caec5);
+ border-radius:999px;font:730 .7rem/1.14 system-ui,sans-serif;
+}
+body.pearl-desk .pearl-care-badge .pearl-care-gem{width:18px;height:18px;filter:none}

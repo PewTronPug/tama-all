@@ -1,3 +1,5 @@
+import {createFullscreenViewport} from '../../fullscreen-viewport.mjs?v=1';
+import {renderPearlCare} from '../../pearl-care-ui.mjs?v=20';
 import {createPlayObserver,adultPlayAllowed,bindSocialPrivacyEvents} from '../../social/play-observer.mjs';
 import {preparePixDeparture} from './pix-navigation.mjs';
 import {createLocalRowOps,sameLocalRomRow} from '../../local-db-row-ops.mjs';
@@ -1121,16 +1123,9 @@ const pixFullscreenCard=pixFullscreenExit.parentElement;
 let pixExclusive=false, pixExclusiveNative=false, pixExclusiveScroll=0, pixExclusiveTrigger=null, lastCameraCount=0, lastCameraAt=-Infinity;
 const pixExclusiveShell=$('#shell'), pixExclusiveCanvas=$('#screen');
 let pixExclusiveResize;
+const pixViewport=createFullscreenViewport($('#workspace'),()=>void closePixExclusive(),fitPixExclusive);
 function fitPixExclusive() {
   if(!pixExclusive)return;
-  const vv=window.visualViewport;
-  const native=document.fullscreenElement===pixFullscreenCard;
-  const zoomed=!native&&vv&&vv.scale>1.01;
-  pixFullscreenCard.classList.toggle('exclusive-zoomed',Boolean(zoomed));
-  const props={'--pix-visible-x':zoomed?vv.offsetLeft:0,'--pix-visible-y':zoomed?vv.offsetTop:0,
-    '--pix-visible-w':zoomed?Math.min(vv.width,innerWidth):innerWidth,
-    '--pix-visible-h':zoomed?Math.min(vv.height,innerHeight):innerHeight};
-  for(const [key,value] of Object.entries(props))pixFullscreenCard.style.setProperty(key,value+'px');
   const {width,height}=pixExclusiveShell.getBoundingClientRect();
   pixExclusiveShell.style.setProperty('--lcd-ratio',String(pixExclusiveCanvas.width/Math.max(1,pixExclusiveCanvas.height)));
   const scale=Math.min(width/Math.max(1,pixExclusiveCanvas.width),height/Math.max(1,pixExclusiveCanvas.height));
@@ -1160,7 +1155,8 @@ async function closePixExclusive(){
   for(const key of ['--exclusive-lcd-w','--exclusive-lcd-h'])pixExclusiveShell.style.removeProperty(key);
   releaseAllButtons();clearPixTouch();pixCamera?.shutter(false);
   $('#fullscreen').setAttribute('aria-pressed','false');
-  try{if(document.fullscreenElement===pixFullscreenCard)await document.exitFullscreen();}catch{}
+  try{if(document.fullscreenElement===pixViewport.host)await document.exitFullscreen();}catch{}
+  pixViewport.close();
   window.scrollTo(0,pixExclusiveScroll);
   if(!$('#workspace').hidden)(pixExclusiveTrigger??$('#fullscreen')).focus({preventScroll:true});
   pixExclusiveTrigger=null;
@@ -1169,7 +1165,7 @@ async function openPixExclusive(){
   pixExclusiveScroll=window.scrollY;pixExclusiveTrigger=document.activeElement;pixExclusive=true;pixExclusiveNative=false;
   lastCameraCount=pixCamera?.transfers??0;lastCameraAt=-Infinity;
   document.documentElement.classList.add('pix-exclusive','tama-exclusive');
-  pixFullscreenExit.hidden=false;
+  pixViewport.open();pixFullscreenExit.hidden=false;
   $('#fullscreen').setAttribute('aria-pressed','true');
   updateExclusiveShutter();fitPixExclusive();
   if(typeof ResizeObserver==='function'){
@@ -1177,9 +1173,9 @@ async function openPixExclusive(){
     pixExclusiveResize.observe(pixExclusiveShell);
   }
   // Keep CSS viewport mode on iPhone or when a nested/sandboxed browser rejects fullscreen.
-  if(!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&pixFullscreenCard.requestFullscreen){
-    try{await pixFullscreenCard.requestFullscreen();pixExclusiveNative=document.fullscreenElement===pixFullscreenCard;}catch{}
-    if(!pixExclusive&&document.fullscreenElement===pixFullscreenCard){await document.exitFullscreen().catch(()=>{});return;}
+  if(!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&pixViewport.host.requestFullscreen){
+    try{await pixViewport.host.requestFullscreen();pixExclusiveNative=document.fullscreenElement===pixViewport.host;}catch{}
+    if(!pixExclusive&&document.fullscreenElement===pixViewport.host){await document.exitFullscreen().catch(()=>{});return;}
   }
   if(pixExclusive)pixFullscreenExit.focus({preventScroll:true});
 }
@@ -1546,24 +1542,12 @@ function activeAlerts() {
 }
 function renderCareAlerts() {
   if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
-  const alerts = activeAlerts(), strip = $('#careAlertStrip');
-  const current=$('#careWorkspaceStrip'), active=alerts.filter(a=>a.deviceId===activeRom?.id);
-  if(current){current.hidden=!active.length;current.textContent=active.map(a=>a.need).join(' · ');current.title='Last reported by the running game';}
-  strip.hidden = alerts.length === 0;
-  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}<small> · Last observed</small></span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
-  strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
-    const alert = alerts.find(item => item.key === button.dataset.tend);
-    if (!alert) return;
-    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId); void cancelPush(alert.deviceId, alert.reason);
-    renderCareAlerts(); await openDeviceId(alert.deviceId);
+  renderPearlCare($('#careAlertStrip'),activeAlerts(),model=>Object.hasOwn(MODELS,model)?MODELS[model].title:null,async alert=>{
+    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId);void cancelPush(alert.deviceId,alert.reason);
+    renderCareAlerts();await openDeviceId(alert.deviceId);
   });
-  for (const card of document.querySelectorAll('.device[data-model]')) {
-    const badge = card.querySelector('.care-badge');
-    badge?.remove();
-    const alert = alerts.find(item => item.deviceId.startsWith(`${card.dataset.model}:`));
-    if (alert) { const node = document.createElement('span'); node.className = 'care-badge'; node.textContent = alert.need; card.append(node); }
-  }
 }
+
 function readVerifiedCareSignals() {
   if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   if (!core || !activeRom || typeof core.care_signals !== 'function') return;

@@ -1,5 +1,9 @@
 # What's new in Tama All
 
+## Restore the previous Pearl visuals
+
+- Restored the original six illustrated care gems and the previous Pearl alert cards from the approved fullscreen preview. The game workspace now opens in a separate viewport layer rather than a constrained shelf column, so the background cannot leak into fullscreen.
+
 ## Fullscreen and care alerts
 
 - Dedicated fullscreen player fits the original LCD aspect ratio and existing controls to the visible phone viewport, including rotation; Companion and settings panels stay outside the play stage. My Lab has its own reversible fullscreen control.

@@ -1,3 +1,5 @@
+import {createFullscreenViewport} from './fullscreen-viewport.mjs?v=1';
+import {renderPearlCare} from './pearl-care-ui.mjs?v=20';
 import {createParadisePickerOffer} from './social/paradise-picker-context.mjs';
 import {createPlayObserver,adultPlayAllowed,bindSocialPrivacyEvents} from './social/play-observer.mjs';
 import {prepareRootGameDeparture} from './root-game-departure.mjs';
@@ -1530,18 +1532,9 @@ $('#reset').onclick = async () => {
 const exclusiveWorkspace=$('#workspace'), exclusiveCard=exclusiveWorkspace.querySelector('.player-card');
 const exclusiveShell=$('#shell'), exclusiveCanvas=$('#screen'), exclusiveExit=$('#exclusiveExit');
 let rootExclusive=false, rootExclusiveNative=false, rootExclusiveResize=null, rootExclusiveScroll=0, rootExclusiveTrigger=null;
+const rootViewport=createFullscreenViewport(exclusiveWorkspace,()=>void closeRootExclusive(),fitRootExclusive);
 function fitRootExclusive(){
   if(!rootExclusive)return;
-  const vv=window.visualViewport, native=document.fullscreenElement===exclusiveCard;
-  // WebKit may report its previous visualViewport after rotation. At normal
-  // scale the dynamic CSS viewport follows the real layout; use visual offsets
-  // only while zoomed. No form inputs are visible on the play stage.
-  const zoomed=!native&&vv&&vv.scale>1.01;
-  exclusiveCard.classList.toggle('exclusive-zoomed',Boolean(zoomed));
-  const width=zoomed?Math.min(vv.width,innerWidth):innerWidth;
-  const height=zoomed?Math.min(vv.height,innerHeight):innerHeight;
-  for(const [key,value] of Object.entries({'--root-visible-x':zoomed?vv.offsetLeft:0,'--root-visible-y':zoomed?vv.offsetTop:0,'--root-visible-w':width,'--root-visible-h':height}))
-    exclusiveCard.style.setProperty(key,Math.max(0,value)+'px');
   const box=exclusiveShell.getBoundingClientRect(), w=Math.max(1,exclusiveCanvas.width),h=Math.max(1,exclusiveCanvas.height);
   const scale=Math.max(0,Math.min(box.width/w,box.height/h));
   exclusiveShell.style.setProperty('--lcd-ratio',String(w/h));
@@ -1559,7 +1552,8 @@ async function closeRootExclusive(){
   releaseAllButtons();clearPixTouch();smartSession?.clearInput();
   $('#fullscreen').setAttribute('aria-pressed','false');
   $('#fullscreen').setAttribute('aria-label','Fullscreen');$('#fullscreen').title='Fullscreen';
-  try{if(document.fullscreenElement===exclusiveCard)await document.exitFullscreen();}catch{}
+  try{if(document.fullscreenElement===rootViewport.host)await document.exitFullscreen();}catch{}
+  rootViewport.close();
   window.scrollTo(0,rootExclusiveScroll);
   if(!exclusiveWorkspace.hidden)(rootExclusiveTrigger??$('#fullscreen')).focus({preventScroll:true});
   rootExclusiveTrigger=null;
@@ -1570,16 +1564,16 @@ async function openRootExclusive(){
   rootExclusiveScroll=window.scrollY;rootExclusiveTrigger=document.activeElement;
   document.documentElement.classList.add('root-exclusive','tama-exclusive');
   document.body.classList.remove('immersive');
-  exclusiveExit.hidden=false;$('#fullscreen').setAttribute('aria-pressed','true');
+  rootViewport.open();exclusiveExit.hidden=false;$('#fullscreen').setAttribute('aria-pressed','true');
   $('#fullscreen').setAttribute('aria-label','Exit fullscreen');$('#fullscreen').title='Exit fullscreen';
   fitRootExclusive();
   if(typeof ResizeObserver==='function'){
     rootExclusiveResize=new ResizeObserver(fitRootExclusive);
     rootExclusiveResize.observe(exclusiveShell);rootExclusiveResize.observe(exclusiveCanvas);
   }
-  if(!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&exclusiveCard.requestFullscreen){
-    try{await exclusiveCard.requestFullscreen();rootExclusiveNative=document.fullscreenElement===exclusiveCard;}catch{}
-    if(!rootExclusive&&document.fullscreenElement===exclusiveCard){await document.exitFullscreen().catch(()=>{});return;}
+  if(!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&rootViewport.host.requestFullscreen){
+    try{await rootViewport.host.requestFullscreen();rootExclusiveNative=document.fullscreenElement===rootViewport.host;}catch{}
+    if(!rootExclusive&&document.fullscreenElement===rootViewport.host){await document.exitFullscreen().catch(()=>{});return;}
   }
   if(rootExclusive)exclusiveExit.focus({preventScroll:true});
 }
@@ -2152,24 +2146,12 @@ function activeAlerts() {
 }
 function renderCareAlerts() {
   if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
-  const alerts = activeAlerts(), strip = $('#careAlertStrip');
-  const current=$('#careWorkspaceStrip'), active=alerts.filter(a=>a.deviceId===activeRom?.id);
-  if(current){current.hidden=!active.length;current.textContent=active.map(a=>a.need).join(' · ');current.title='Last reported by the running game';}
-  strip.hidden = alerts.length === 0;
-  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}<small> · Last observed</small></span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
-  strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
-    const alert = alerts.find(item => item.key === button.dataset.tend);
-    if (!alert) return;
-    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId); void cancelPush(alert.deviceId, alert.reason);
-    renderCareAlerts(); await openDeviceId(alert.deviceId);
+  renderPearlCare($('#careAlertStrip'),activeAlerts(),model=>Object.hasOwn(MODELS,model)?MODELS[model].title:null,async alert=>{
+    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId);void cancelPush(alert.deviceId,alert.reason);
+    renderCareAlerts();await openDeviceId(alert.deviceId);
   });
-  for (const card of document.querySelectorAll('.device[data-model]')) {
-    const badge = card.querySelector('.care-badge');
-    badge?.remove();
-    const alert = alerts.find(item => item.deviceId.startsWith(`${card.dataset.model}:`));
-    if (alert) { const node = document.createElement('span'); node.className = 'care-badge'; node.textContent = alert.need; card.append(node); }
-  }
 }
+
 function readVerifiedCareSignals() {
   if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   if (!core || !activeRom || typeof core.care_signals !== 'function') return;
