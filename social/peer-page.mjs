@@ -1,3 +1,4 @@
+import {drawerInviteFriend} from './friends-drawer.mjs?v=1';
 import {snapshotWake,wakeReviewCurrent,verifyWakeReview} from './wake-reconnect.mjs';
 import {parseParadisePickerNonce,verifyParadisePickerOffer} from './paradise-picker-context.mjs';
 import {createProfileReviewWindow} from './profile-review-window.mjs';
@@ -146,7 +147,16 @@ if(permitted()){
  window.addEventListener('pageshow',()=>{openPolicyChannel();void checkActivePolicy();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkActivePolicy();});
  if(isSecureContext&&'serviceWorker' in navigator)void navigator.serviceWorker.register('../sw.js').catch(()=>{});
- void loadFriends().catch(e=>pstatus(e.message));
+ const drawerFriend=drawerInviteFriend(location.hash);
+ if(location.hash.startsWith('#friend='))history.replaceState(null,'',location.pathname+location.search);
+ void loadFriends().then(()=>{
+   if(!drawerFriend||!permitted())return;
+   const choice=$('peerFriend');
+   if(!choice.value&&[...choice.options].some(o=>o.value===drawerFriend)){
+     choice.value=drawerFriend;$('reviewPeer').checked=false;$('peerPanel').scrollIntoView({block:'start'});
+     pstatus('Friend selected. Review the connection and choose your planet before sending an invitation.');
+   }else if(!choice.value)pstatus('That friend is no longer available. Add or review their card first.');
+ }).catch(e=>pstatus(e.message));
  $('wakeRoute').onchange=()=>{if(wakePending)cancelWake('Relay route changed. Ask for a fresh wake.');else $('connectWake').disabled=!wakeReview||!['local','secure'].includes($('wakeRoute').value);};$('connectWake').onclick=()=>void reconnectWake();$('dismissWake').onclick=()=>cancelWake('Cached wake dismissed. No game change.');
  for(const id of ['peerFriend','reviewPeer','relayMode','planet','requestKind'])$(id).addEventListener('change',()=>{if(wakePending)cancelWake('Connection choices changed. Ask for a fresh wake.');});
  $('peerFriend').onfocus=()=>void loadFriends();$('peerFriend').onchange=()=>{disconnect('Friend changed');$('reviewPeer').checked=false;$('signalIn').value='';$('signalOut').value='';};
