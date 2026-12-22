@@ -1,0 +1,9 @@
+{
+  "device": "pixparty",
+  "bundled": [
+    "device-icons/pixparty.svg"
+  ],
+  "missing": [
+    "confirmed companion catalog art"
+  ]
+}

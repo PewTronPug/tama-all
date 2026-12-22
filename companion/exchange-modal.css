@@ -1,0 +1,10 @@
+body.exchangePinned{position:fixed;inset:auto;inset-inline-start:var(--exchange-scroll-x);top:var(--exchange-scroll-y);width:100%;overflow:hidden;overscroll-behavior:none}
+.exchangePrompt{box-sizing:border-box;color:#123831;background:#f8fffb;border:1px solid #8bb0a5;border-radius:1.15rem;inline-size:min(26rem,calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));max-block-size:calc(100% - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:1.2rem;overflow:auto;overscroll-behavior:contain;text-align:center}
+.exchangePrompt::backdrop{background:#142727b8}
+.exchangePrompt h2{margin:.25rem 0;font-size:1.55rem}
+.exchangePrompt progress{display:block;width:100%;margin-block:1rem;accent-color:#286254}
+.exchangePrompt button{min-width:7rem;min-height:48px;font:inherit;padding:.5rem .9rem;margin:.25rem;color:#fff;background:#235c4f;border:0;border-radius:.6rem}
+.exchangePrompt details{text-align:start;margin:.6rem 0}
+.exchangePrompt pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.exchangePrompt canvas{inline-size:min(45%,128px);block-size:auto;image-rendering:pixelated;margin:.2rem}

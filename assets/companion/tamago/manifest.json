@@ -1,0 +1,9 @@
+{
+  "device": "tamago",
+  "bundled": [
+    "device-icons/tamago.svg"
+  ],
+  "missing": [
+    "confirmed companion catalog art"
+  ]
+}

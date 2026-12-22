@@ -1,0 +1,9 @@
+{
+  "device": "paradise",
+  "bundled": [
+    "device-icons/paradise.svg"
+  ],
+  "missing": [
+    "confirmed companion catalog art"
+  ]
+}

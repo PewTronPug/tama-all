@@ -1,0 +1,9 @@
+{
+  "device": "fouruplus",
+  "bundled": [
+    "device-icons/fouruplus.svg"
+  ],
+  "missing": [
+    "confirmed companion catalog art"
+  ]
+}

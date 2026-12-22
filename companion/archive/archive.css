@@ -1,0 +1,9 @@
+body{margin:0;background:#edf5f0;color:#123831;font:1rem system-ui}
+main{max-width:40rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+label,output{display:block;margin-block:1rem}
+select,button,textarea{font:inherit;min-height:44px}
+textarea{display:block;width:100%;min-height:8rem;box-sizing:border-box}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:.35rem;border-bottom:1px solid #a5c5b9}
+details{margin-block:.75rem}
+summary{cursor:pointer;min-height:44px}

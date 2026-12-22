@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Classic Companion Notes</title>
+<link rel="icon" href="../../device-icons/p1.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./archive.css">
+<main>
+<h1>Classic Companion Notes</h1>
+<p>Separate local notes for the Original P1 and P2.</p>
+<label>Archive <select id="device"><option value="p1">Original P1 · Gen 1</option><option value="p2">Original P2 · Gen 2</option></select></label>
+<section id="guide" aria-label="Device guide"></section>
+<label>Notes <textarea id="notes" maxlength="2000"></textarea></label>
+<button id="save" type="button">Save notes</button>
+<output id="status" role="status"></output>
+</main>
+<script type="module" src="./archive.mjs"></script>
+</html>

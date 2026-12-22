@@ -1,0 +1,9 @@
+{
+  "device": "idl",
+  "bundled": [
+    "device-icons/idl.svg"
+  ],
+  "missing": [
+    "confirmed companion catalog art"
+  ]
+}
