@@ -197,3 +197,27 @@ html.fullscreen-portal body.pearl-desk .tama-fullscreen-viewport #workspace .pla
   width:clamp(44px,16svh,64px)!important;height:clamp(44px,14svh,59px)!important;
  }
 }
+
+/* Paradise portrait: align the three wheel and three crystal-button centres
+   on the same grid. Use the available webpage width, not the device width,
+   so Safari's side/status strip and split view do not spread the controls. */
+@media (orientation:portrait){
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card{
+  --paradise-control-width:min(86%,340px);
+  --paradise-control-row:clamp(56px,17vw,76px);
+  --abc-size:var(--paradise-control-row);
+  padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 12px)!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card :is(.controls,#paradiseWheel:not([hidden])){
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  width:var(--paradise-control-width)!important;max-width:100%!important;
+  min-height:var(--paradise-control-row);gap:0!important;
+  justify-items:center;align-items:center;justify-self:center!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel:not([hidden]) button{
+  width:100%!important;height:var(--paradise-control-row)!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card .controls [data-key]{
+  width:min(var(--abc-size),100%)!important;height:auto!important;aspect-ratio:1;
+ }
+}
