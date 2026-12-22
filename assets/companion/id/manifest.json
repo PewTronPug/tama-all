@@ -1,5 +1,251 @@
 {
+  "version": 1,
   "device": "id",
+  "deviceIcon": "device-icons/id.svg",
+  "sources": [
+    {
+      "title": "Bandai · Home Station+",
+      "url": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000"
+    },
+    {
+      "title": "Bandai · iD history",
+      "url": "https://tamagotchi-official.com/jp/history/id/"
+    },
+    {
+      "title": "Fuzzy-n-Chic · iD and iD L guides",
+      "url": "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+    }
+  ],
+  "entries": [
+    {
+      "id": "item",
+      "displayName": "Item Workshop",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/item.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Item Workshop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "wallpaper",
+      "displayName": "Room Workshop",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/wallpaper.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Room Workshop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "meal",
+      "displayName": "Meal Kitchen",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/meal.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Meal Kitchen atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "snack",
+      "displayName": "Sweet Shop",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/snack.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Sweet Shop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "accessory",
+      "displayName": "Accessory Studio",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/accessory.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Accessory Studio atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "photo-dress",
+      "displayName": "Photo Dress",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/photo-dress.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Photo Dress atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "photo-background",
+      "displayName": "Photo Background",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/photo-background.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Photo Background atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "movie",
+      "displayName": "Play & Movie Stage",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/movie.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Play & Movie Stage atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "gift",
+      "displayName": "Gift Desk",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/gift.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Gift Desk atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "letter",
+      "displayName": "Letter Desk",
+      "category": "atelier",
+      "path": "assets/companion/id/atelier/letter.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Letter Desk atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "photo-garden-studio",
+      "displayName": "Photo Garden Studio",
+      "category": "station-pack",
+      "path": "assets/companion/id/station-pack/photo-garden-studio.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preview pack, not an original station download.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD Photo Garden Studio station pack image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "id-picnic",
+      "displayName": "iD Picnic",
+      "category": "station-pack",
+      "path": "assets/companion/id/station-pack/id-picnic.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preview pack, not an original station download.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD iD Picnic station pack image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000",
+        "https://tamagotchi-official.com/jp/history/id/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/id.svg"
   ],

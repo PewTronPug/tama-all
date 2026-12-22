@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {imageDimensions} from './profile-media.mjs';
+const png=(w,h)=>{let b=new Uint8Array(24);b.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);const d=new DataView(b.buffer);d.setUint32(16,w);d.setUint32(20,h);return b;};
+test('checks signature, dimensions and bounded pixels before decode',()=>{assert.deepEqual(imageDimensions(png(256,256),'image/png'),{w:256,h:256});for(const b of [png(0,3),png(4097,1),png(4096,4096),new Uint8Array(24),new Uint8Array(2*1024*1024+1)])assert.throws(()=>imageDimensions(b,'image/png'));assert.throws(()=>imageDimensions(png(128,128),'image/jpeg'));assert.throws(()=>imageDimensions(png(128,128),'image/svg+xml'));});

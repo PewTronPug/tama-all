@@ -1,0 +1,27 @@
+import {openFriendsBrowserTrace} from './friends-browser-trace.mjs';
+const $=id=>document.getElementById(id),adult=()=>{if(!window.TamaKidsRoute||window.TamaKidsRoute.locked||window.TamaKidsRoute.redirect||window.TamaKidsRoute.play)return false;try{const v=localStorage.getItem('tama-all:kids-lock:v1');return v===null||JSON.parse(v)?.active===false;}catch{return false;}};
+const status=t=>$('status').textContent=t,keys=new Map();let guest=null,opening=false,playing=false,recording=false,phase=null,epoch=0,raf=0;
+function pause(){playing=false;cancelAnimationFrame(raf);keys.clear();try{guest?.input(0);}catch{}}
+function clearFiles(){$('firmware').value=$('checkpoint').value='';$('authorized').checked=false;}
+function discard(text,error=null){epoch++;pause();guest?.free();guest=null;opening=recording=false;phase=null;clearFiles();$('setup').disabled=false;$('cancel').disabled=true;$('workspace').hidden=true;$('receipt').value=error?JSON.stringify({stamp:$('fixtureMode').value==='synthetic'?'SYNTHETIC TEST ONLY':'STOCK DIAGNOSTIC ONLY — D2 ACCEPTANCE REQUIRED',model:'friends',error,guestVerified:false,unlocks:false},null,2):'';$('lcd').getContext('2d').clearRect(0,0,48,31);status(text);}
+function fail(e){discard(e.message,e.message);}
+function allow(){if(!adult()){discard('Adult workspace closed.');return false;}return Boolean(guest);}
+function render(){if(!guest)return;$('lcd').getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(guest.frame()),48,31),0,0);$('record').disabled=recording;$('finish').disabled=$('clear').disabled=!recording;$('phase').disabled=recording;}
+function tick(us){if(!allow())return;try{guest.tick(us);render();}catch(e){fail(e);}}
+function loop(){if(!playing||document.hidden)return;tick(16000);if(playing)raf=requestAnimationFrame(loop);}
+$('step').onclick=()=>{pause();tick(100);};$('play').onclick=()=>{if(!allow()||playing)return;playing=true;raf=requestAnimationFrame(loop);};$('pause').onclick=()=>{pause();render();};
+for(const b of document.querySelectorAll('[data-mask]')){
+ const apply=()=>{if(allow())guest.input([...keys.values()].reduce((a,c)=>a|c,0));};b.addEventListener('pointerdown',e=>{if(!allow())return;e.preventDefault();b.setPointerCapture(e.pointerId);keys.set(e.pointerId,Number(b.dataset.mask));apply();});for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{keys.delete(e.pointerId);apply();});
+}
+$('open').onclick=async()=>{if(guest||opening||!adult())return;const mine=++epoch,fw=$('firmware').files?.[0],cp=$('checkpoint').files?.[0],review={model:'friends',revision:$('revision').value.trim(),firmwareSha256:$('firmwareHash').value.trim().toLowerCase()},checkpointSha256=$('checkpointHash').value.trim().toLowerCase()||undefined,fixtureMode=$('fixtureMode').value,authorized=$('authorized').checked;opening=true;$('setup').disabled=true;$('cancel').disabled=false;let firmware,checkpoint,candidate;
+ try{if(!authorized||fw?.size!==786432||cp&&cp.size!==6532)throw Error('Select exact authorized original Friends and optional exact T7P1.');
+  const response=await fetch('./friends-browser-trace.wasm',{redirect:'error',credentials:'omit'});if(!response.ok)throw Error('Pinned Friends operator unavailable.');const binary=new Uint8Array(await response.arrayBuffer());firmware=new Uint8Array(await fw.arrayBuffer());checkpoint=cp?new Uint8Array(await cp.arrayBuffer()):undefined;if(mine!==epoch||!adult())return;
+  candidate=await openFriendsBrowserTrace({binary,firmware,checkpoint,checkpointSha256,review,authorized,fixtureMode});if(mine!==epoch||!adult())return;guest=candidate;candidate=null;clearFiles();$('workspace').hidden=false;status('Original Friends native scheduler running on request.');render();
+ }catch(e){if(mine===epoch)fail(e);}finally{candidate?.free();firmware?.fill(0);checkpoint?.fill(0);if(mine===epoch)opening=false;}
+};
+$('cancel').onclick=()=>discard('Disposable guest and trace discarded.');
+$('record').onclick=()=>{if(!allow()||recording)return;try{if(!guest.start())throw Error('Native observer unavailable.');phase=$('phase').value;recording=true;$('receipt').value='';status('Recording native address-only operations.');render();}catch(e){fail(e);}};
+$('finish').onclick=()=>{if(!allow()||!recording)return;pause();try{const r=guest.finish();recording=false;$('receipt').value=JSON.stringify({...r,operatorPhase:phase,phaseIndependentlyVerified:false},null,2);status(r.truncated?'Trace truncated; use smaller observation windows.':'Trace complete; no Bump packet or transfer verified.');render();}catch(e){fail(e);}};
+$('clear').onclick=()=>{if(!allow())return;guest.cancelTrace();recording=false;phase=null;$('receipt').value='';render();status('Trace discarded.');};
+$('download').onclick=()=>{if(!adult()||!$('receipt').value)return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([$('receipt').value],{type:'application/json'}));a.href=u;a.download='friends-native-address-trace.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+window.addEventListener('storage',e=>{if(e.key!=='tama-all:kids-lock:v1')return;let denied=false;try{denied=e.newValue!==null&&JSON.parse(e.newValue)?.active!==false;}catch{denied=true;}if(denied)discard('Adult workspace closed.');});window.addEventListener('pagehide',()=>discard('Page closed.'));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});if(!adult())discard('Adult workspace required.');

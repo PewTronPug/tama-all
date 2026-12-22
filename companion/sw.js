@@ -1,6 +1,6 @@
 // Standalone Playroom assets only. Never cache Friends, emulator, or save responses.
 const prefix='tama-companion-playroom-'
-const cacheName=prefix+'v3'
+const cacheName=prefix+'v4'
 const base=new URL('./',self.registration.scope)
 const models=['paradise','on','ps','id','idl','fouru','fouruplus','pluscolor','smart','pix','pixparty','tamago','friends','p1','p2']
 const files=[

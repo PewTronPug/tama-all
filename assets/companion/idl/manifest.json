@@ -1,5 +1,194 @@
 {
+  "version": 1,
   "device": "idl",
+  "deviceIcon": "device-icons/idl.svg",
+  "sources": [
+    {
+      "title": "Bandai · iD L transfer manual",
+      "url": "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10"
+    },
+    {
+      "title": "Bulleblue · iD L downloads",
+      "url": "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/"
+    },
+    {
+      "title": "Fuzzy-n-Chic · iD and iD L guides",
+      "url": "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+    }
+  ],
+  "entries": [
+    {
+      "id": "item",
+      "displayName": "Item Workshop",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/item.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Item Workshop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "wallpaper",
+      "displayName": "Room Workshop",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/wallpaper.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Room Workshop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "meal",
+      "displayName": "Meal Kitchen",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/meal.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Meal Kitchen atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "snack",
+      "displayName": "Sweet Shop",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/snack.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Sweet Shop atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "accessory",
+      "displayName": "Accessory Studio",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/accessory.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Accessory Studio atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "gift",
+      "displayName": "Gift Desk",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/gift.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Gift Desk atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "letter",
+      "displayName": "Letter Desk",
+      "category": "atelier",
+      "path": "assets/companion/idl/atelier/letter.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Workshop category or local activity, not a specific historical download with a confirmed image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Letter Desk atelier image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "color-garden-studio",
+      "displayName": "Color Garden Studio",
+      "category": "station-pack",
+      "path": "assets/companion/idl/station-pack/color-garden-studio.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preview pack, not an original station download.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L Color Garden Studio station pack image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    },
+    {
+      "id": "id-l-picnic",
+      "displayName": "iD L Picnic",
+      "category": "station-pack",
+      "path": "assets/companion/idl/station-pack/id-l-picnic.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preview pack, not an original station download.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi iD L iD L Picnic station pack image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/manuals/files/4543112698575.pdf#page=10",
+        "https://bulleblueart.com/tama-downloads/tamagotchi-downloads-id-l/",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-id-id-l-guides-downloads"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/idl.svg"
   ],

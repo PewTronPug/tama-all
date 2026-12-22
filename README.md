@@ -10,6 +10,10 @@
   <img src="device-icons/on.svg" alt="Tamagotchi Meets / On" width="64">
 </p>
 
+## Companion and Friends preview
+
+Open the Companion panel beneath a supported model to explore its device-specific tools. Live retail transfers are still gated; local actions are labeled separately. Original P1 and P2 are archives only. In regular mode, Help → Friends & profile offers local profiles and reviewed browser pairing. There is no global friend directory or configured public relay. See [the update notes](CHANGELOG.md) for status and [Companion documentation](docs/companion-how-it-works.md) for safe use.
+
 ## Device connections
 
 [Compare how the original toys connect](https://pewtronpug.github.io/tama-all/device-connections.html). Physical connectivity and Tama All’s browser features are listed separately.

@@ -1,5 +1,49 @@
 {
+  "version": 1,
   "device": "fouruplus",
+  "deviceIcon": "device-icons/fouruplus.svg",
+  "sources": [
+    {
+      "title": "Bandai · 4U+ release and Touch Spots",
+      "url": "https://bandai-a.akamaihd.net/corp/press/100000309574505.pdf#page=2"
+    }
+  ],
+  "entries": [
+    {
+      "id": "spring-plus",
+      "displayName": "Spring Garden+",
+      "category": "touch-card",
+      "path": "assets/companion/fouruplus/touch-card/spring-plus.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Companion-only 4U+ preview; no edition-matched physical card image confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi 4U+ Spring Garden+ touch card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://bandai-a.akamaihd.net/corp/press/100000309574505.pdf#page=2"
+      ]
+    },
+    {
+      "id": "parade-plus",
+      "displayName": "Parade+",
+      "category": "touch-card",
+      "path": "assets/companion/fouruplus/touch-card/parade-plus.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Companion-only 4U+ preview; no edition-matched physical card image confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi 4U+ Parade+ touch card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://bandai-a.akamaihd.net/corp/press/100000309574505.pdf#page=2"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/fouruplus.svg"
   ],

@@ -44,10 +44,13 @@ function transaction(db,rom,seen,owns,signal,mode,action){
   });
 }
 export function createOfflineClockJournal(db,{rom,seen,owns,signal}){
+  rom=Object.freeze({id:rom.id,model:rom.model,hash:rom.hash,name:rom.name});
+  seen=seen&&Object.freeze({id:seen.id,storageRevision:seen.storageRevision,updated:seen.updated,capturedAt:seen.capturedAt,
+    state:!seen.storageRevision&&seen.state instanceof ArrayBuffer?seen.state.slice(0):undefined});
   const transact=(mode,action)=>transaction(db,rom,seen,owns,signal,mode,action);
   const stateBuffer=state=>{
     if(!(state instanceof Uint8Array)||!state.byteLength)throw TypeError('Invalid clock checkpoint');
-    return state.buffer.slice(state.byteOffset,state.byteOffset+state.byteLength);
+    return new Uint8Array(state).buffer;
   };
   return {
     read:()=>transact('readonly',({source,shadow})=>({
@@ -55,21 +58,21 @@ export function createOfflineClockJournal(db,{rom,seen,owns,signal}){
       checkpoint:source.storageRevision&&shadow?.baseRevision===source.storageRevision&&
         shadow.baseStamp===source.capturedAt&&valid(shadow,rom)&&shadow.state instanceof ArrayBuffer?shadow:null
     })),
-    stage:(state,capturedAt,prior)=>transact('readwrite',({source,meta,shadow})=>{
+    async stage(state,capturedAt,prior){const checkpoint=stateBuffer(state);return transact('readwrite',({source,meta,shadow})=>{
       if(revision(shadow)!==prior||!stamp(capturedAt)||capturedAt<=source.capturedAt)return null;
       // Legacy rows can replay safely but lack a durable identity for reuse.
       if(!source.storageRevision)return {revision:prior};
       const row={id:journalId(rom),model:rom.model,romHash:rom.hash,baseRevision:source.storageRevision,
-        baseStamp:source.capturedAt,capturedAt,state:stateBuffer(state),revision:crypto.randomUUID()};
+        baseStamp:source.capturedAt,capturedAt,state:checkpoint,revision:crypto.randomUUID()};
       meta.put(row);return row;
-    }),
-    finish:(state,capturedAt,prior)=>transact('readwrite',({source,saves,meta,shadow})=>{
+    });},
+    async finish(state,capturedAt,prior){const checkpoint=stateBuffer(state);return transact('readwrite',({source,saves,meta,shadow})=>{
       if(revision(shadow)!==prior||!stamp(capturedAt)||capturedAt<=source.capturedAt)return null;
       const save={...source,id:rom.id,romName:rom.name,updated:Date.now(),capturedAt,
-        state:stateBuffer(state),storageRevision:crypto.randomUUID()};
+        state:checkpoint,storageRevision:crypto.randomUUID()};
       meta.put({...source,id:backupId(rom),kind:'pre-clock-replay'});
       saves.put(save);meta.delete(journalId(rom));return save;
-    }),
+    });},
     skip:capturedAt=>transact('readwrite',({source,saves,meta})=>{
       if(!stamp(capturedAt)||!(source.state instanceof ArrayBuffer))return null;
       if(stamp(source.capturedAt)&&capturedAt<source.capturedAt)

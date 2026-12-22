@@ -13,7 +13,7 @@ function cloneCheckpoint(row) {
     throw Error('Invalid disposable T7 checkpoint shape');
   return {version:1,format:'T7L4',model:row.model,hash:row.hash,
     expectedLegacySha:row.expectedLegacySha,bindingSha:row.bindingSha,
-    legacy:row.legacy.slice(),slice:row.slice.slice()};
+    legacy:new Uint8Array(row.legacy),slice:new Uint8Array(row.slice)};
 }
 async function binding(legacy,slice){
   const joined=new Uint8Array(legacy.length+slice.length);

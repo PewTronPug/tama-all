@@ -1,0 +1,51 @@
+--- a/runtime-src/crates/pocketpet-runtime/src/web.rs
++++ b/runtime-src/crates/pocketpet-runtime/src/web.rs
+@@ -85,6 +85,6 @@
+  #[wasm_bindgen] pub fn rom_sha256(rom:&[u8])->Vec<u8>{Sha256::digest(rom).to_vec()}
+- #[wasm_bindgen] pub struct BrowserCore{inner:Option<WebCore>,keyscan:Option<KeyScanner>,keyscan_result:Option<u32>,paradise_audio_active:bool,audio_scan_frames:u8}
++ #[wasm_bindgen] pub struct BrowserCore{inner:Option<WebCore>,keyscan:Option<KeyScanner>,keyscan_result:Option<u32>,paradise_audio_active:bool,audio_scan_frames:u8,link_epoch:u64}
+  #[wasm_bindgen]
+  impl BrowserCore{
+-  #[wasm_bindgen(constructor)] pub fn new()->BrowserCore{BrowserCore{inner:None,keyscan:None,keyscan_result:None,paradise_audio_active:false,audio_scan_frames:0}}
++  #[wasm_bindgen(constructor)] pub fn new()->BrowserCore{BrowserCore{inner:None,keyscan:None,keyscan_result:None,paradise_audio_active:false,audio_scan_frames:0,link_epoch:0}}
+   pub fn keyscan_start(&mut self,rom:&[u8])->bool{self.keyscan=KeyScanner::new(rom);self.keyscan_result=None;self.keyscan.is_some()}
+@@ -93,7 +93,7 @@
+   pub fn keyscan_progress(&self)->f64{self.keyscan.as_ref().map(KeyScanner::progress).unwrap_or(if self.keyscan_result.is_some(){1.0}else{0.0})}
+-  pub fn load(&mut self,id:u32,rom:&[u8],key:u32,has_key:bool)->std::result::Result<(),JsValue>{self.paradise_audio_active=false;self.audio_scan_frames=0;let core=match id{0=>CoreId::Paradise,1|2|4|6|7|8=>CoreId::Tama,3=>CoreId::T18,5=>CoreId::V3,9|10=>CoreId::V1,11|12=>CoreId::T7,14|15=>CoreId::Pix,_=>return Err(JsValue::from_str("Unknown model"))};let selector=match id{1=>1,2|7=>3,4=>4,6=>2,8=>6,_=>0};let key=if id==0&&has_key{Some(key)}else if selector>0{Some(selector)}else{None};self.inner=Some(if id==14{WebCore::load_pix(rom,crate::pix::PixEdition::Pix)}else if id==15{WebCore::load_pix(rom,crate::pix::PixEdition::PixParty)}else{WebCore::load(core,rom,key)}.map_err(|e|JsValue::from_str(&e))?);Ok(())}
+-  pub fn set_rom_name(&mut self,name:&str){if let Some(Inner::Paradise{machine,..})=self.inner.as_mut().map(|c|&mut c.inner){machine.edition=Edition::depuis_le_nom(Path::new(name));}}
+-  pub fn load_paradise(&mut self,rom:&[u8],key:u32,has_key:bool)->std::result::Result<(),JsValue>{self.paradise_audio_active=false;self.audio_scan_frames=0;self.inner=Some(WebCore::load(CoreId::Paradise,rom,has_key.then_some(key)).map_err(|e|JsValue::from_str(&e))?);Ok(())}
++  pub fn load(&mut self,id:u32,rom:&[u8],key:u32,has_key:bool)->std::result::Result<(),JsValue>{self.link_epoch=self.link_epoch.saturating_add(1);self.paradise_audio_active=false;self.audio_scan_frames=0;let core=match id{0=>CoreId::Paradise,1|2|4|6|7|8=>CoreId::Tama,3=>CoreId::T18,5=>CoreId::V3,9|10=>CoreId::V1,11|12=>CoreId::T7,14|15=>CoreId::Pix,_=>return Err(JsValue::from_str("Unknown model"))};let selector=match id{1=>1,2|7=>3,4=>4,6=>2,8=>6,_=>0};let key=if id==0&&has_key{Some(key)}else if selector>0{Some(selector)}else{None};self.inner=Some(if id==14{WebCore::load_pix(rom,crate::pix::PixEdition::Pix)}else if id==15{WebCore::load_pix(rom,crate::pix::PixEdition::PixParty)}else{WebCore::load(core,rom,key)}.map_err(|e|JsValue::from_str(&e))?);Ok(())}
++  pub fn set_rom_name(&mut self,name:&str){self.link_epoch=self.link_epoch.saturating_add(1);if let Some(Inner::Paradise{machine,..})=self.inner.as_mut().map(|c|&mut c.inner){machine.edition=Edition::depuis_le_nom(Path::new(name));}}
++  pub fn load_paradise(&mut self,rom:&[u8],key:u32,has_key:bool)->std::result::Result<(),JsValue>{self.link_epoch=self.link_epoch.saturating_add(1);self.paradise_audio_active=false;self.audio_scan_frames=0;self.inner=Some(WebCore::load(CoreId::Paradise,rom,has_key.then_some(key)).map_err(|e|JsValue::from_str(&e))?);Ok(())}
+   /// Start an explicitly prepared, 128x128 compatibility image only.
+- pub fn load_mylab_compat(&mut self, rom: &[u8]) -> std::result::Result<(),JsValue> {
++ pub fn load_mylab_compat(&mut self, rom: &[u8]) -> std::result::Result<(),JsValue> {self.link_epoch=self.link_epoch.saturating_add(1);
+     if rom.len()!=0x1000000 || rom.get(0x100000..0x10000f)!=Some(b"SN_FWIN\0v1.0.00") ||
+@@ -107,3 +107,3 @@
+  }
+- pub fn load_mylab_native(&mut self,rom:&[u8],key:u32)->std::result::Result<(),JsValue>{
++ pub fn load_mylab_native(&mut self,rom:&[u8],key:u32)->std::result::Result<(),JsValue>{self.link_epoch=self.link_epoch.saturating_add(1);
+     if rom.len()!=0x1000000 || rom.get(0..8)!=Some(b"SONIXDEV")
+@@ -138,3 +138,3 @@
+   pub fn save(&mut self)->std::result::Result<Vec<u8>,JsValue>{self.inner.as_mut().ok_or_else(||JsValue::from_str("Load a ROM first"))?.snapshot().map_err(|e|JsValue::from_str(&e))}
+-  pub fn restore(&mut self,b:&[u8])->std::result::Result<(),JsValue>{self.inner.as_mut().ok_or_else(||JsValue::from_str("Load a ROM first"))?.restore(b).map_err(|e|JsValue::from_str(&e))}
++  pub fn restore(&mut self,b:&[u8])->std::result::Result<(),JsValue>{self.link_epoch=self.link_epoch.saturating_add(1);self.inner.as_mut().ok_or_else(||JsValue::from_str("Load a ROM first"))?.restore(b).map_err(|e|JsValue::from_str(&e))}
+   pub fn battery(&mut self)->std::result::Result<Vec<u8>,JsValue>{self.inner.as_mut().ok_or_else(||JsValue::from_str("Load a ROM first"))?.battery().map_err(|e|JsValue::from_str(&e))}
+@@ -147,5 +147,7 @@
+   // network transport, public controls, or any ordinary deployment.
+-  pub fn wire_clear(&mut self)->bool{
++  pub fn wire_clear(&mut self)->bool{self.link_epoch=self.link_epoch.saturating_add(1);
+     let Some(Inner::Paradise{machine,..})=self.inner.as_mut().map(|c|&mut c.inner) else{return false;};
+     machine.periph.uart.vider_la_ligne();
++    // Count the host facade's direct TX clear in addition to UART internal clears.
++    machine.periph.uart.link_tx_discarded=machine.periph.uart.link_tx_discarded.saturating_add(machine.periph.uart.tx_fifo.len() as u64);
+     machine.periph.uart.tx_fifo.clear();
+@@ -180,2 +182,8 @@
+   }
++  // Paired boot/restore generation and controller-reset generation; cycles
++  // independently catch a rewind. No values come from host wall time.
++  pub fn wire_session_epoch(&self)->Vec<u64>{
++    let Some(Inner::Paradise{machine,..})=self.inner.as_ref().map(|c|&c.inner) else{return vec![];};
++    vec![self.link_epoch,machine.periph.uart.link_epoch,machine.cpu.cycles]
++  }
+   pub fn wire_lab_scene(&self)->u32{

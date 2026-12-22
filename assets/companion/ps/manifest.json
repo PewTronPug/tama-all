@@ -1,5 +1,261 @@
 {
+  "version": 1,
   "device": "ps",
+  "deviceIcon": "device-icons/ps.svg",
+  "sources": [
+    {
+      "title": "Fuzzy-n-Chic · Pocket Designer reference",
+      "url": "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer"
+    },
+    {
+      "title": "Bandai · P’s and Deco Pierce history",
+      "url": "https://tamagotchi-official.com/jp/history/ps/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "rice-bowl",
+      "displayName": "Rice Bowl",
+      "category": "design",
+      "path": "assets/companion/ps/design/rice-bowl.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Rice Bowl design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "berry-tart",
+      "displayName": "Berry Tart",
+      "category": "design",
+      "path": "assets/companion/ps/design/berry-tart.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Berry Tart design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "rain-coat",
+      "displayName": "Rain Coat",
+      "category": "design",
+      "path": "assets/companion/ps/design/rain-coat.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Rain Coat design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "star-clip",
+      "displayName": "Star Clip",
+      "category": "design",
+      "path": "assets/companion/ps/design/star-clip.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Star Clip design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "wind-up-bird",
+      "displayName": "Wind-up Bird",
+      "category": "design",
+      "path": "assets/companion/ps/design/wind-up-bird.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Wind-up Bird design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "cloud-room",
+      "displayName": "Cloud Room",
+      "category": "design",
+      "path": "assets/companion/ps/design/cloud-room.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Cloud Room design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "heart-note",
+      "displayName": "Heart Note",
+      "category": "design",
+      "path": "assets/companion/ps/design/heart-note.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Pocket Designer studio draft, not a catalog image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi P’s Heart Note design image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "melody-land",
+      "displayName": "Melody Land",
+      "category": "pierce",
+      "path": "assets/companion/ps/pierce/melody-land.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112751935000",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi P’s Melody Land pierce image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112751935000",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "love-and-melody",
+      "displayName": "Love & Melody",
+      "category": "pierce",
+      "path": "assets/companion/ps/pierce/love-and-melody.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112752062000",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi P’s Love & Melody pierce image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112752062000",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "royal-change",
+      "displayName": "Royal Change",
+      "category": "pierce",
+      "path": "assets/companion/ps/pierce/royal-change.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112751973000",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi P’s Royal Change pierce image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112751973000",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "miraculize",
+      "displayName": "Miraculize",
+      "category": "pierce",
+      "path": "assets/companion/ps/pierce/miraculize.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112764607000",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi P’s Miraculize pierce image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112764607000",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "baby-change",
+      "displayName": "Baby Change",
+      "category": "pierce",
+      "path": "assets/companion/ps/pierce/baby-change.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112763624000",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi P’s Baby Change pierce image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112763624000",
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    },
+    {
+      "id": "aikatsu-device",
+      "displayName": "P’s Aikatsu! edition",
+      "category": "hardware",
+      "path": "assets/companion/ps/hardware/aikatsu-device.webp",
+      "dimensions": {
+        "width": 574,
+        "height": 660
+      },
+      "status": "licensed-hardware-photo",
+      "assetReason": "File-level license recorded with the approved local copy.",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:TAMAGOTCHI._(11566658293).jpg",
+      "license": "CC BY 2.0",
+      "attribution": "MIKI Yoshihito. CC BY 2.0. Cropped to the device, resized and encoded as WebP.",
+      "suggestedExactSearch": "Tamagotchi P’s P’s Aikatsu! edition hardware image sprite Bandai",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcesReviewed": [
+        "https://fuzzy-n-chic.com/blogs/news/tamagotchi-ps-pocket-designer",
+        "https://tamagotchi-official.com/jp/history/ps/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/ps.svg"
   ],

@@ -1,8 +1,12 @@
+import {createPlayObserver,adultPlayAllowed,bindSocialPrivacyEvents} from '../../social/play-observer.mjs';
 import {createFramePreview} from '../../pearl-last-frame.mjs?v=crisp15';
 import {LabAudio} from './lab-audio.mjs?v=audio-reopen-v1';
 import {permittedKidRom,rememberAdultLabFile} from '../../kids/kid-store.mjs';
 import {mountKidPlayer} from '../../kids/player.mjs';
 const KID=window.TamaKidsRoute?.play;
+const labSocial=adultPlayAllowed()?createPlayObserver({permitted:adultPlayAllowed}):null;
+const unbindLabSocialPrivacy=bindSocialPrivacyEvents(labSocial);
+function resetLabSocial(){labSocial?.reset();void labSocial?.flush();}
 const pearlFramePreview=createFramePreview(!KID&&!window.TamaKidsRoute?.locked);
 if(window.TamaKidsRoute?.redirect)throw Error('Kids Mode route redirected.');
 const embeddedLab=window.parent!==window && new URL(location.href).searchParams.get('embedded')==='1';
@@ -14,6 +18,19 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'), field=$('fieldset'), statu
 let exitRequestId=0;
 let worker, generation=0, closeBarrier=Promise.resolve(false), leavingAfterSave=false, workerStarted=false;
 const saveLeave=$('#save-leave'), compatibilityLink=$('#compatibility-link'), saveFeedback=$('#save-leave-feedback');
+const uartPanel=$('#uart-diagnostic'),uartButton=$('#uart-read'),uartOutput=$('#uart-result'),uartStatus=$('#uart-status');
+let uartRequest=0,uartTimer=0;
+function resetUartDiagnostic(){
+ clearTimeout(uartTimer);uartRequest++;uartButton.disabled=true;uartOutput.value='';uartOutput.hidden=true;uartStatus.textContent='';
+}
+if(!KID&&!window.TamaKidsRoute?.locked)uartPanel.hidden=false;
+uartButton.onclick=()=>{
+ if(KID||!worker||saveLeave.disabled||leavingAfterSave||document.hidden)return;
+ const mine=worker,id=++uartRequest;clearTimeout(uartTimer);uartButton.disabled=true;uartOutput.hidden=true;uartOutput.value='';
+ uartStatus.textContent='Reading native clock without sending link data…';
+ uartTimer=setTimeout(()=>{if(worker===mine&&uartRequest===id){uartRequest++;uartButton.disabled=false;uartStatus.textContent='Link diagnostic timed out.';}},2500);
+ mine.postMessage({type:'uartDiagnostics',id});
+};
 const volume=$('#sound-volume'),volumeLabel=$('#sound-volume-label');
 const sound=$('#sound'),soundStatus=$('#sound-status'),audio=new LabAudio();
 volume.addEventListener('input',()=>{
@@ -65,7 +82,7 @@ const release=(id,minimum=0)=>{
 const allUp=()=>{for(const entry of held.values())clearTimeout(entry.timer);held.clear();controls();};
 
 const stop=()=>{
-  pearlFramePreview.leave();
+  resetLabSocial();pearlFramePreview.leave();resetUartDiagnostic();
   ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
  const running=worker;worker=null;
  let settled=closeBarrier;
@@ -109,7 +126,7 @@ async function leaveLab(fromShell=false,closeOnly=false){
     if(fromShell && embeddedLab) reportExit(await closeBarrier || !workerStarted);
     return;
   }
-  leavingAfterSave=true;
+  leavingAfterSave=true;resetLabSocial();resetUartDiagnostic();
   const fileInput=$('#file'), stopButton=$('#stop'), running=worker;
   const locked=[fileInput,stopButton,saveLeave,field,sound,volume];
   const disabled=locked.map(control=>control.disabled);
@@ -131,7 +148,7 @@ async function leaveLab(fromShell=false,closeOnly=false){
   }
   if(embeddedLab)reportExit(false);
   leavingAfterSave=false;
-  if(worker===running)locked.forEach((control,index)=>{control.disabled=disabled[index];});
+  if(worker===running){locked.forEach((control,index)=>{control.disabled=disabled[index];});if(!KID&&!saveLeave.disabled)uartButton.disabled=false;}
   else fileInput.disabled=false;
   saveFeedback.textContent=worker===running
     ?'Could not confirm the latest save. Your game is still open. Try saving again before leaving.'
@@ -159,7 +176,7 @@ async function openFile(file){
     if(serial!==generation)return;
     const bytes=file instanceof ArrayBuffer?file.slice(0):await file.arrayBuffer();
     if(serial!==generation){new Uint8Array(bytes).fill(0);return;}
-    worker=new Worker(new URL('./preview-worker.mjs?v=preserve-live-save-v2',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./preview-worker.mjs?v=preserve-live-save-v3-appdata-identity',import.meta.url),{type:'module'});
     workerStarted=true;
     $('#stop').disabled=false;
     const mine=worker;
@@ -168,6 +185,13 @@ async function openFile(file){
     mine.onerror=fail;
     mine.onmessage=({data})=>{
       if(worker!==mine)return;
+      if(data.type==='uartDiagnosticsResult'){
+        if(KID||data.id!==uartRequest||leavingAfterSave||document.hidden)return;
+        clearTimeout(uartTimer);uartButton.disabled=false;
+        if(data.error){uartStatus.textContent=data.error;return;}
+        uartOutput.value=JSON.stringify(data.diagnostic,null,2);uartOutput.hidden=false;
+        uartStatus.textContent='Guest clock observed. Native UART state is unavailable; no item or invitation was sent.';return;
+      }
       if(data.type==='error'){fail();return;}
       if(data.type==='prepare'){status.textContent='Preparing native boot locally… '+data.percent+'%';return;}
       if(data.type==='audio'){if(!document.hidden)audio.frame(data);return;}
@@ -178,7 +202,7 @@ async function openFile(file){
       if(data.type==='ready'){field.disabled=false;sound.disabled=false;volume.disabled=false;status.textContent='Booting the native My Lab…';return;}
       if(data.type==='displayActive'){
         if(embeddedLab)window.parent.postMessage({type:'tama-lab-rom-loaded'},location.origin);
-        $('#file').disabled=true;saveLeave.disabled=false;status.textContent='Native My Lab running.';
+        $('#file').disabled=true;saveLeave.disabled=false;if(!KID&&!window.TamaKidsRoute?.locked)uartButton.disabled=false;status.textContent='Native My Lab running.';
         if(!KID&&!remembered&&file instanceof File){
           remembered=true;
           void rememberAdultLabFile(file,()=>worker===mine&&generation===serial).catch(()=>{
@@ -190,6 +214,7 @@ async function openFile(file){
       if(data.type==='frame'){
         ctx.putImageData(new ImageData(new Uint8ClampedArray(data.rgba),160,128),0,0);
         if(saveLeave.disabled===false)pearlFramePreview.mark('mylab',canvas);
+        try{labSocial?.step({session:mine,model:'mylab',slot:'mylab-workspace',slotLabel:'My Lab local workspace',edition:'My Lab 1.0.00',active:worker===mine&&!saveLeave.disabled&&!document.hidden&&!leavingAfterSave,canvas});}catch{/* Optional profile telemetry cannot interrupt the native worker. */}
         mine.postMessage({type:'frameShown'});
       }
     };
@@ -219,25 +244,26 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(key[k])release(k,MIN_TAP);});
 window.addEventListener('blur',allUp);
 function pauseForBackground(){
-  if(worker)worker.postMessage({type:'lifecycle',suspended:true});
+  resetLabSocial();if(worker)worker.postMessage({type:'lifecycle',suspended:true});
   allUp();muteAudio('Game sound paused. Tap Enable game sound after returning.');
 }
 function returnToForeground(){
   worker?.postMessage({type:'lifecycle',suspended:false});
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)pauseForBackground();
-  else returnToForeground();
+  if(document.hidden){resetUartDiagnostic();pauseForBackground();}
+  else {returnToForeground();if(!KID&&worker&&!saveLeave.disabled&&!leavingAfterSave)uartButton.disabled=false;}
 });
 window.addEventListener('pagehide',event=>{
-  if(event.persisted){pauseForBackground();return;}
-  const wasRunning=!!worker;
+  resetLabSocial();if(event.persisted){resetUartDiagnostic();pauseForBackground();return;}
+  unbindLabSocialPrivacy();
+  resetUartDiagnostic();const wasRunning=!!worker;
   ++generation;enablingSound=false;muteAudio();audio.close();sound.disabled=true;volume.disabled=true;
   const leaving=worker;worker=null;leaving?.postMessage({type:'close'});allUp();field.disabled=true;$('#stop').disabled=true;saveLeave.disabled=true;ctx.clearRect(0,0,160,128);
   if(wasRunning)status.textContent='My Lab closed. Choose the same local image to resume saved progress.';
 });
 window.addEventListener('pageshow',event=>{
-  if(event.persisted&&!document.hidden)returnToForeground();
+  if(event.persisted&&!document.hidden){returnToForeground();if(!KID&&worker&&!saveLeave.disabled&&!leavingAfterSave)uartButton.disabled=false;}
 });
 
 if(KID){

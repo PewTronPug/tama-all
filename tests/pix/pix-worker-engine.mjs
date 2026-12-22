@@ -5,7 +5,7 @@ import * as ordinaryRuntime from './pkg/pocketpet_wasm.js?v=pix-coffee-v72';
 const baseWasm='./pkg/pix_fast_bg.wasm?build=pix-album-v52';
 let runtime=ordinaryRuntime;
 const pixCameraExports=()=>runtime.pixCameraExports();
-import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
+import { createPixVirtualCamera, readPixOpticalDiagnostics } from './pix-virtual-camera.mjs?v=pix-album-v52-optical-read-1';
 import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from './pix-rtc-wake.mjs?v=pix-home-clock-v51';
 import { createPixPacer } from './pix-pacer.mjs';
 import { createPixTouchLatch } from './pix-touch-latch.mjs';
@@ -88,7 +88,7 @@ self.onmessage=async ({data})=>{
   try{
     let out;
     const staging=replayPhase!=='ordinary';
-    if(staging && kind!=='replay' && kind!=='adoptReplay'){
+    if(staging && kind!=='replay' && kind!=='adoptReplay' && kind!=='opticalDiagnostics'){
       if(id)throw Error('Pix replay candidate is not active');
       return;
     }
@@ -187,6 +187,7 @@ self.onmessage=async ({data})=>{
       if(next)adoptPixWake(next);
       else camera.shutter(data.down);
     }
+    else if(kind==='opticalDiagnostics')out=readPixOpticalDiagnostics({modelId,core,camera,running,replayPhase});
     else if(kind==='save')out=core.save();
     else if(kind==='saveCheckpoint'){ const capturedAt=running?Date.now():stoppedAt??Date.now(); out={capturedAt,state:core.save()}; }
     else if(kind==='recover'){

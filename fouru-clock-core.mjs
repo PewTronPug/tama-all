@@ -29,6 +29,8 @@ function decodeLegacyFouru(blob,digest) {
 
 export async function createFouruClockCore(bytes, {loadModule} = {}) {
   if (!(bytes instanceof Uint8Array) || bytes.length!==0x800000) throw Error('Expected an 8 MiB 4U ROM');
+  // Keep native boot media bound to the exact bytes hashed before any await.
+  bytes=new Uint8Array(bytes);
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   const module = loadModule ? await loadModule() : await (compiled ??= fetch(URL_WASM)
     .then(r=>{if(!r.ok)throw Error('4U clock core could not load');return r.arrayBuffer();})

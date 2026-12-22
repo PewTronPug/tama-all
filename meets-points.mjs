@@ -21,3 +21,34 @@ export function getMeetsAccount(core, exports) {
     },
   };
 }
+
+// Shared transaction around the existing Meets account writer. No new guest protocol.
+export async function commitMeetsPoints({account,current,owns=current,save,backup,amount,undo}){
+ if(!current())throw Error('The active Meets / On pet changed.');
+ const old={live:account().read(),flash:account().flashPoints()};
+ const valid=n=>Number.isInteger(n)&&n>=0&&n<=65535;
+ let next;
+ if(undo){
+  const restored={live:undo.before?.live,flash:undo.before?.flash},expected=undo.after;
+  if(!valid(restored.live)||!valid(restored.flash)||!valid(expected)||
+     old.live!==expected||old.flash!==expected)
+   throw Error('Your points changed after this action. Undo was not applied.');
+  next=restored;
+ }else{
+  if(!valid(amount)||amount===0)throw Error('Enter 1–65,535 Gotchi Points.');
+  const balance=Math.min(65535,old.live+amount);
+  if(balance===old.live)throw Error('Your balance is already 65,535.');
+  next={live:balance,flash:balance};
+ }
+ await backup();
+ if(!current()||account().read()!==old.live||account().flashPoints()!==old.flash)
+  throw Error('The active pet or balance changed. Nothing was applied.');
+ account().set(next.live,next.flash);
+ try{
+  if(await save()!==true)throw Error('The game checkpoint did not finish saving.');
+ }catch(error){
+  if(owns())account().set(old.live,old.flash);
+  throw error;
+ }
+ return Object.freeze({before:Object.freeze(old),after:next.live,added:next.live-old.live});
+}

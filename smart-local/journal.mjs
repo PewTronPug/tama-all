@@ -11,22 +11,28 @@ export function validate(row){
    amount(row.cursorMs)&&amount(row.targetMs)&&row.targetMs>=row.cursorMs&&octets(row.machine,maxState)&&octets(row.delta,maxDelta,{empty:true})&&row.delta.length%5===0);
  return row;
 }
+// Ledger rows are value snapshots, never aliases of live worker memory or
+// the caller's mutable receipt. Assertions still use the exact same ABI.
+export function ownSmartRtcRow(row){
+ const {machine,delta,...metadata}=validate(row);
+ return {...structuredClone(metadata),machine:new Uint8Array(machine),delta:new Uint8Array(delta)};
+}
 export function anchor({romHash,nativeBase,wallMs,machine,delta,rev=0}){
- return validate({romHash,nativeBase,abi:SMART_RTC_ABI,rev,cursorMs:wallMs,targetMs:wallMs,machine,delta});
+ return ownSmartRtcRow({romHash,nativeBase,abi:SMART_RTC_ABI,rev,cursorMs:wallMs,targetMs:wallMs,machine,delta});
 }
 export function reopen(old,wallMs,{pause=false}={}){
  validate(old);invariant(amount(wallMs));
  // Never rewind an existing checkpoint. Pause may explicitly discard
  // pending offline elapsed time but never mutate the machine state.
  const until=Math.max(old.targetMs,old.cursorMs,wallMs);
- return validate({...old,rev:old.rev+1,cursorMs:pause?until:old.cursorMs,targetMs:until,skippedMs:pause?until-old.cursorMs:0});
+ return ownSmartRtcRow({...old,rev:old.rev+1,cursorMs:pause?until:old.cursorMs,targetMs:until,skippedMs:pause?until-old.cursorMs:0});
 }
 export function remaining(row){validate(row);return row.targetMs-row.cursorMs;}
 export function commitReplay(old,receipt,{maxChunkMs=30_000}={}){
  validate(old);
  invariant(amount(maxChunkMs)&&maxChunkMs>0&&receipt?.rev===old.rev&&receipt?.romHash===old.romHash&&
    receipt?.startMs===old.cursorMs&&amount(receipt.ranMs)&&receipt.ranMs>0&&receipt.ranMs<=remaining(old)&&receipt.ranMs<=maxChunkMs);
- return validate({...old,rev:old.rev+1,cursorMs:old.cursorMs+receipt.ranMs,machine:receipt.machine,delta:receipt.delta});
+ return ownSmartRtcRow({...old,rev:old.rev+1,cursorMs:old.cursorMs+receipt.ranMs,machine:receipt.machine,delta:receipt.delta});
 }
 export function sameSource(row,{romHash,nativeBase}){
  try{return validate(row).romHash===romHash&&row.nativeBase===nativeBase;}catch{return false;}
@@ -35,7 +41,7 @@ export function sameSource(row,{romHash,nativeBase}){
 // the prior revision and identity still match. IndexedDB integration must
 // use a single readwrite transaction, not a read plus separate write.
 export async function replaceIfCurrent(tx,base,next){
- validate(base);validate(next);
+ base=ownSmartRtcRow(base);next=ownSmartRtcRow(next);
  invariant(base.romHash===next.romHash&&base.abi===next.abi&&next.rev===base.rev+1&&
    next.cursorMs>=base.cursorMs&&next.targetMs>=base.targetMs);
  const current=await tx.get(base.romHash);

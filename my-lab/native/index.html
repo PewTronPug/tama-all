@@ -40,6 +40,10 @@
       <button id="save-leave" type="button" disabled>Save &amp; leave</button>
       <p id="save-leave-feedback" role="status" tabindex="-1"></p>
     </div>
+    <details id="uart-diagnostic" hidden><summary>Native link diagnostic (read only)</summary>
+      <button id="uart-read" type="button" disabled>Read My Lab link diagnostic</button>
+      <p id="uart-status" role="status"></p><textarea id="uart-result" aria-label="My Lab UART diagnostic receipt" readonly rows="5" hidden></textarea>
+    </details>
     <details><summary>RTC &amp; offline time</summary>
       <p>My Lab’s clock does not catch up automatically after you close it.</p>
       <p>Use Save &amp; leave to keep your progress. When you return, reopen the same image and choose Continue.</p>
@@ -50,4 +54,4 @@
     </details>
   </section>
   <footer class="device-link-note"></footer>
-</main><script src="preview.mjs?v=lab-frame-15" type="module"></script></html>
+</main><script src="preview.mjs?v=lab-frame-17-social-observer" type="module"></script></html>

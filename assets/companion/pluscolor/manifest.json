@@ -1,5 +1,91 @@
 {
+  "version": 1,
   "device": "pluscolor",
+  "deviceIcon": "device-icons/pluscolor.svg",
+  "sources": [
+    {
+      "title": "Bandai · Plus Color product reference",
+      "url": "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112562319000"
+    },
+    {
+      "title": "Bandai · Plus Color launch photos",
+      "url": "https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1"
+    }
+  ],
+  "entries": [
+    {
+      "id": "deka-rice",
+      "displayName": "Garden Rice",
+      "category": "market",
+      "path": "assets/companion/pluscolor/market/deka-rice.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Home Deka ledger entry; no exact market-item art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Plus Color Garden Rice market image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112562319000",
+        "https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1"
+      ]
+    },
+    {
+      "id": "deka-curtain",
+      "displayName": "Sky Curtain",
+      "category": "market",
+      "path": "assets/companion/pluscolor/market/deka-curtain.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Home Deka ledger entry; no exact market-item art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Plus Color Sky Curtain market image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112562319000",
+        "https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1"
+      ]
+    },
+    {
+      "id": "deka-ball",
+      "displayName": "Cloud Ball",
+      "category": "market",
+      "path": "assets/companion/pluscolor/market/deka-ball.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Home Deka ledger entry; no exact market-item art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Plus Color Cloud Ball market image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112562319000",
+        "https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1"
+      ]
+    },
+    {
+      "id": "deka-sweet",
+      "displayName": "Peach Drops",
+      "category": "market",
+      "path": "assets/companion/pluscolor/market/deka-sweet.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Home Deka ledger entry; no exact market-item art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Plus Color Peach Drops market image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112562319000",
+        "https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/pluscolor.svg"
   ],

@@ -1,0 +1,21 @@
+--- a/runtime-src/crates/pocketpet-runtime/src/web.rs
++++ b/runtime-src/crates/pocketpet-runtime/src/web.rs
+@@ -166,6 +166,18 @@
+     let u=&machine.periph.uart;
+     vec![u.baud_rate(96_000_000),u.ctrl,u.lcr,u.hden,u.link_rx_consumed,u.rx_jetes.min(u32::MAX as u64) as u32,u.tx_perdus.min(u32::MAX as u64) as u32]
+   }
++  // Diagnostic only: never consumes, drains or resets pending bytes.
++  pub fn wire_pending(&self)->Vec<u32>{
++    let Some(Inner::Paradise{machine,..})=self.inner.as_ref().map(|c|&c.inner) else{return vec![];};
++    let u=&machine.periph.uart;
++    vec![u.rx_fifo.len() as u32,u.rx_in.len() as u32,u.tx_fifo.len() as u32,u.tx_out.len() as u32]
++  }
++  // Diagnostic counters, never serialized or a replacement for a guest receipt.
++  pub fn wire_discard_status(&self)->Vec<u64>{
++    let Some(Inner::Paradise{machine,..})=self.inner.as_ref().map(|c|&c.inner) else{return vec![];};
++    let u=&machine.periph.uart;
++    vec![u.link_rx_discarded,u.link_tx_discarded]
++  }
+   pub fn wire_lab_scene(&self)->u32{
+     let Some(Inner::Paradise{machine,..})=self.inner.as_ref().map(|c|&c.inner) else{return u32::MAX;};
+     if machine.periph.display.width!=160{return u32::MAX;}

@@ -1,0 +1,16 @@
+:root{font-family:system-ui,sans-serif;color:#29333c;background:#f6f8fa;color-scheme:light}body{margin:0}main{max-width:50rem;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}header,section{background:white;border:1px solid #d8dce1;border-radius:18px;padding:18px;margin-bottom:14px}h1,h2,h3{margin:12px 0}p{line-height:1.45;color:#425568}.badge{display:inline-block;font-size:.8rem;background:#fff3d5;border-radius:10px;padding:6px;color:#76551c;margin:4px}label{display:block;margin:12px 0}input:not([type=checkbox]),textarea{box-sizing:border-box;width:100%;font:inherit;border:1px solid #aebcc9;border-radius:8px;padding:9px;background:#fff;color:#29333c}input[type=checkbox]{margin-right:8px}button{font:inherit;border:1px solid #245d7c;background:#eaf6fc;border-radius:10px;padding:10px 14px;margin:5px 4px 5px 0;min-height:44px;color:#174a63}button:focus-visible,a:focus-visible{outline:3px solid #3191c5}button[disabled]{opacity:.55}article{border:1px solid #d8dce1;border-radius:10px;margin:10px 0;padding:12px;overflow-wrap:anywhere}article label{display:flex;align-items:center}#status{position:sticky;bottom:0;background:#fff;padding:8px;border-radius:8px;box-shadow:0 0 8px #bbb}a{color:#194d70}textarea[readonly]{background:#f2f4f6}
+.media-preview{min-height:110px;display:flex;align-items:center;justify-content:center;background:#f2f4f6;border-radius:12px;overflow:hidden}.media-preview img{max-width:100%;max-height:300px;object-fit:contain}.media-preview img[hidden],.media-preview span[hidden]{display:none}#avatarPreview{width:112px;height:112px;object-fit:cover;border-radius:56px}
+select{font:inherit;width:100%;padding:10px;color:#29333c;background:#fff;border:1px solid #aebcc9;border-radius:8px}
+
+#friendQr{display:block;max-width:min(100%,330px);height:auto;image-rendering:pixelated;margin:12px auto}#friendQr[hidden],#friendQrDownload[hidden]{display:none}
+
+#captureGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#captureGallery img{max-width:100%;height:auto;image-rendering:pixelated}
+
+/* Keep actual mobile layout at device width even with long fingerprints/codes,
+   and make single-line labels and ordinary controls usable by touch. */
+main,header,section,article,label{min-width:0;overflow-wrap:anywhere}
+input:not([type=checkbox]),select{min-width:0;min-height:44px;max-width:100%}
+button{max-width:100%;overflow-wrap:anywhere}
+summary{min-height:44px;line-height:1.45;align-content:center;cursor:pointer}
+label:has(input[type=checkbox]){min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:6px}
+label:has(input[type=checkbox]) input{flex:0 0 auto}

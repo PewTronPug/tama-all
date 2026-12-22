@@ -3,7 +3,7 @@ import {digestHex,validateStarBabyPacket,STAR_FLASH_BYTES,STAR_FRAME_BYTES} from
 self.onmessage=async({data})=>{
  let core;
  try{
-  const p=validateStarBabyPacket(data);
+  const p=validateStarBabyPacket(data,{takeOwnership:true});
   const raw=data.rom;
   if(!(raw instanceof ArrayBuffer)||raw.byteLength!==STAR_FLASH_BYTES||await digestHex(raw)!==p.romHash)
    throw Error('Load the same Meets / On firmware before keeping this baby.');

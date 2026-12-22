@@ -1,5 +1,232 @@
 {
+  "version": 1,
   "device": "on",
+  "deviceIcon": "device-icons/on.svg",
+  "sources": [
+    {
+      "title": "Bandai · Meets edition gallery",
+      "url": "https://tamagotchi-official.com/jp/history/meets/"
+    },
+    {
+      "title": "Bandai · On manual",
+      "url": "https://www.bandai.com/amfile/file/download/file/32/product/1275800/"
+    },
+    {
+      "title": "Tamagotchi Center · WebMeets",
+      "url": "https://tamagotchicenter.com/webmeets"
+    }
+  ],
+  "entries": [
+    {
+      "id": "blossom-walk",
+      "displayName": "Blossom Walk",
+      "category": "park",
+      "path": "assets/companion/on/park/blossom-walk.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Reconstructed Companion destination; no claim of an exact stock scene.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Blossom Walk park image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "firefly-pier",
+      "displayName": "Firefly Pier",
+      "category": "park",
+      "path": "assets/companion/on/park/firefly-pier.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Reconstructed Companion destination; no claim of an exact stock scene.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Firefly Pier park image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "maple-market",
+      "displayName": "Maple Market",
+      "category": "park",
+      "path": "assets/companion/on/park/maple-market.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Reconstructed Companion destination; no claim of an exact stock scene.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Maple Market park image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "snow-globe-plaza",
+      "displayName": "Snow Globe Plaza",
+      "category": "park",
+      "path": "assets/companion/on/park/snow-globe-plaza.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Reconstructed Companion destination; no claim of an exact stock scene.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Snow Globe Plaza park image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "petal-ribbon",
+      "displayName": "Petal Ribbon",
+      "category": "preset",
+      "path": "assets/companion/on/preset/petal-ribbon.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Petal Ribbon preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "lantern-pudding",
+      "displayName": "Lantern Pudding",
+      "category": "preset",
+      "path": "assets/companion/on/preset/lantern-pudding.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Lantern Pudding preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "garden-toast",
+      "displayName": "Garden Toast",
+      "category": "preset",
+      "path": "assets/companion/on/preset/garden-toast.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Garden Toast preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "acorn-pin",
+      "displayName": "Acorn Pin",
+      "category": "preset",
+      "path": "assets/companion/on/preset/acorn-pin.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Acorn Pin preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "maple-tiles",
+      "displayName": "Maple Tiles",
+      "category": "preset",
+      "path": "assets/companion/on/preset/maple-tiles.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Maple Tiles preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "frost-cushion",
+      "displayName": "Frost Cushion",
+      "category": "preset",
+      "path": "assets/companion/on/preset/frost-cushion.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Frost Cushion preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    },
+    {
+      "id": "ice-step",
+      "displayName": "Ice Step",
+      "category": "preset",
+      "path": "assets/companion/on/preset/ice-step.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion preset, not a sourced Station item image.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Meets / On Ice Step preset image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/jp/history/meets/",
+        "https://www.bandai.com/amfile/file/download/file/32/product/1275800/",
+        "https://tamagotchicenter.com/webmeets"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/on.svg"
   ],

@@ -31,8 +31,10 @@ export async function rememberAdultLabFile(file,isCurrent=()=>true){
   if(!isCurrent())return false;
   const t=db.transaction('meta','readwrite'),finish=done(t),store=t.objectStore('meta');
   const info={id:'mylab:'+hash,model:'mylab',hash,name:file.name||'Loaded locally',bytes:rom.byteLength,added:Date.now()};
-  store.put({id:LAB_META,info});store.put({id:LAB_BYTES,entry:{...info,rom}});
-  await finish;return true;
+  let closed=false;
+  const watch=request=>{request.onsuccess=()=>{if(!isCurrent()){closed=true;t.abort();}}};
+  watch(store.put({id:LAB_META,info}));watch(store.put({id:LAB_BYTES,entry:{...info,rom}}));
+  try{await finish;}catch(error){if(closed)return false;throw error;}return true;
  }finally{db.close();}
 }
 export async function hasAdultLabRom(){
@@ -52,9 +54,15 @@ export async function listAdultRoms(){
  }finally{db.close();}
 }
 export async function setKidShelf(profile,ids){
- const adult=await openPocket(),kid=await openPocket(kidDbName(profile));
+ // The parent-approved game list must not change while either profile opens.
+ const kidName=kidDbName(profile);
+ if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&id.length>0&&id.length<=160))
+  throw Error('Invalid Kids Mode game selection.');
+ const distinct=Object.freeze([...new Set(ids)].slice(0,30));
+ const adult=await openPocket();let kid;
  try{
-  const distinct=[...new Set(ids)].slice(0,30),t=adult.transaction(['roms','keys','meta']);
+  kid=await openPocket(kidName);
+  const t=adult.transaction(['roms','keys','meta']);
   const existing=kid.transaction('roms').objectStore('roms');
   const inputs=await Promise.all(distinct.map(async(id,rank)=>{
     if(id.startsWith('mylab:')){
@@ -73,7 +81,7 @@ export async function setKidShelf(profile,ids){
   for(const {rom,linked} of inputs){w.objectStore('roms').put(rom);if(linked)w.objectStore('keys').put(linked);}
   w.objectStore('meta').put({id:'kids:shelf',cards:inputs.map(i=>i.card)});
   await finish;return inputs.map(i=>i.card);
- }finally{adult.close();kid.close();}
+ }finally{adult.close();kid?.close();}
 }
 export async function readKidShelf(profile,{withPreviews=true}={}){
  const db=await openPocket(kidDbName(profile));

@@ -1,0 +1,20 @@
+--- a/runtime-src/crates/capybara-core/src/emulator/peripherals/uart.rs
++++ b/runtime-src/crates/capybara-core/src/emulator/peripherals/uart.rs
+@@ -57,2 +57,5 @@
+     pub link_rx_discarded: u64,
++    // Never serialized; each full controller reset invalidates a reviewed cable.
++    #[serde(skip)]
++    pub link_epoch: u64,
+     tx_phase: u64,
+@@ -90,2 +93,3 @@
+             link_rx_discarded: 0,
++            link_epoch: 0,
+             tx_phase: 0,
+@@ -335,2 +339,3 @@
+     pub fn reinitialiser(&mut self) {
++        self.link_epoch = self.link_epoch.saturating_add(1);
+         self.link_tx_discarded = self.link_tx_discarded.saturating_add(self.tx_fifo.len() as u64);
+@@ -344,2 +349,3 @@
+     pub fn vider_la_ligne(&mut self) {
++        self.link_epoch = self.link_epoch.saturating_add(1);
+         self.link_tx_discarded = self.link_tx_discarded.saturating_add(self.tx_out.len() as u64);

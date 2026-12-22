@@ -1,5 +1,12 @@
 # What's new in Tama All
 
+## Companion and Friends preview
+
+- Preserves the standalone Companion Playroom and adds local Companion panels for all 15 main models, with device-specific catalogs, local creators and mini-games, read-only Gen 1/2 archives, and backup/rollback controls. These are previews; unverified native transfers remain locked.
+- Adds Friends & profile in regular mode: local identity, optional avatar and screenshots, active playtime, reviewed profile cards, and manually paired browser invitations. Public Internet signaling/push delivery is not configured; invitations do not change guest saves.
+- Adds isolated developer fixtures and native bus diagnostic sources for several device families. Advanced native test binaries and source archives are not included in this public build; use the documented local build recipes. Generated-guest tests are not retail firmware acceptance. No retail firmware, personal saves, or keys are included.
+- Adds save isolation and checkpoint recovery safeguards. Physical iPhone and Android acceptance remains pending.
+
 ## Original Pix catch-up
 
 - Accelerated original Pix catch-up for gaps of up to 10 game minutes in the regular player. Foreground play, Pix Party, Kids Mode, and longer gaps keep their existing behavior. Full-day catch-up is not under one minute.

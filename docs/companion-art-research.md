@@ -1,0 +1,30 @@
+# Companion artwork research and approval record
+
+This pass reviewed public references for all 15 models. The 15 machine-readable manifests and [missing-art register](companion-missing-assets.md) record which exact entries are supported by a known public reference, and suggested next searches for unresolved items. The project’s original local studio creations are not stock items.
+
+These search strings were run during this pass (the per-item strings in the missing-art register are follow-up suggestions, not a claim that 92 separate searches were run):
+
+| Focus | Search actually run | Strong evidence |
+|---|---|---|
+| Paradise | `site:tamagotchi-official.com My Lab Paradise Party Tiara Impressive Beard Royal Cape Luxury Bath Lab jobs` | [Bandai Paradise overview](https://tamagotchi-official.com/us/series/paradise/) shows all four separately; reference only. |
+| iD, iD L, P’s, Plus Color | `Bandai Tamagotchi iD iD L P's Pocket Designer Plus Color Home Deka Tamagotchi Station official images manual` | [Home Station+](https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112644640000), [P’s history](https://tamagotchi-official.com/jp/history/ps/), [Plus Color launch](https://www.bandai.co.jp/releases/images/3/47040.pdf#page=1). Hardware/reference photos do not prove a local draft is a stock item. |
+| 4U / 4U+ | `Tamagotchi 4U 1996 Vintage Aikatsu 18th Christmas Touch Card 4U+ Bandai official images` | [Bandai 1996 set](https://p-bandai.jp/press/2015/02/1000001518/), [Touch Card archive](https://www.tamaplanet.com/component/content/article/4u-cards?catid=130). No 4U image reused for a 4U+ original preview. |
+| Meets / On | `Tamagotchi Meets On Bandai official play app wallpapers Station Tamagotchi Meets BANDAI product manual` | [Bandai Meets gallery](https://tamagotchi-official.com/jp/history/meets/), [WebMeets](https://tamagotchicenter.com/webmeets); existing local Studio art remains separate. |
+| Smart | `Bandai Tamagotchi official Paradise Lab Tiara Smart TamaSma Card 4U Touch Card Tama-Go Gotchi Figures Friends generation growth chart official images` | [Bandai Sweets Friends](https://toy.bandai.co.jp/ja/topics/01_16972/) and [Rainbow Friends](https://toy.bandai.co.jp/ja/topics/01_16973/) are stock cards, not the local card packs. |
+| Pix and Pix Party | `Tamagotchi Pix Party official Bandai Tama Code gift playdate Pixel Party Pix Tamagotchi Center` | [Pix manual](https://www.bandai.com/amfile/file/download/file/116/product/1276271/), [Pix Party manual](https://www.bandai.com/amfile/file/download/file/149/product/1276439/). These do not approve local draft QR codes as hardware-compatible. |
+| Tama-Go and Friends | `Bandai Tamagotchi Friends jewelry bump official instruction Tama-Go Gotchi Figures Bandai manual` | Instruction references listed in the manifests; [the European Friends photo](https://commons.wikimedia.org/wiki/File:Tamagotchi_Friends.png) is individually licensed and is labeled hardware only. |
+| P1 and P2 | `Bandai original tamagotchi character chart 01_259 gen 1 growth Tamagotchi gen 2 official character chart Bandai` and `site:commons.wikimedia.org Tamagotchi Original generation 1 P1 generation 2 P2 1996 photograph license` | [Separate Gen 1 art](https://tamagotchi-official.com/us/series/original/item/01_200/) and [Gen 2 art](https://tamagotchi-official.com/us/series/original/item/01_257/) are references only. The available generic 1997 photo is insufficient to label P1 or P2. |
+
+A public image is not treated as a grant to redistribute it. The details for the reusable P’s photo and European Friends photo are in [the bundled attribution record](../assets/companion/ATTRIBUTION.md); all other catalog entries remain unbundled pending a match and appropriate permission. No private assets or protected downloads were used.
+
+## Additional license leads: not approved for the catalog
+
+- [Brett Jordan’s 1997 Tamagotchi photo](https://commons.wikimedia.org/wiki/File:Tamagotchi_-_(46219507555).jpg) gives explicit CC BY 2.0 rights for the photograph but does not establish Gen 1 versus Gen 2. It is not a source for either edition’s chart, sprites, or item previews.
+- [The Utrecht museum’s yellow 1997 Tamagotchi photograph](https://commons.wikimedia.org/wiki/File:Gele_tamagotchi,_objectnr_78041.JPG) documents a Bandai device manufactured in Thailand. That marking does not establish the generation; keep it out of both edition catalogs.
+- Exact-name Wikimedia searches for Tamagotchi 4U and Pix did not identify a photo of a selected catalog item with verified reuse rights. The result named “ER4u” is unrelated. Neither a matching filename nor a device shell can qualify as a Touch Card or a Pix reward-asset match.
+
+The Smart gallery now indexes four actual TamaSma Cards: 1996 Friends, Rainbow Friends, Sweets Friends, and Pastel Friends. Each entry opens its own official Bandai article; Bandai does not authorize redistributing those images. These are original card references only; they never appear in the local slot picker and carry no DLC payload.
+
+The [Bandai Miracrise product listing](https://www.bandai.co.jp/catalog/item.php?jan_cd=4543112764607000) establishes the remaining P’s Pierce reference in the local catalog. The creator-posted [TamaTalk Tama-Go figure photo and product-number list](https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/) identifies Mametchi #101, Memetchi #110 and Kuchipatchi #120. The links identify full retail figures, not the lite inclusions or the simulated Companion shops/games. Neither source supplies a file-level reuse grant for these images.
+
+A follow-up search for `site:toy.bandai.co.jp Tamagotchi Smart TamaSma card Melody Friends Sanrio Pixar official card images` verified four more Bandai image references: [Melody Friends](https://toy.bandai.co.jp/ja/topics/01_17211/), [Sanrio Characters](https://toy.bandai.co.jp/ja/topics/01_17338/), [Pixar Friends](https://toy.bandai.co.jp/ja/topics/01_17739/), and [Gourmet Friends](https://toy.bandai.co.jp/ja/topics/01_17155/). They are discoverable under Original Card References, not usable DLC. No images copied.

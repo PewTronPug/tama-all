@@ -11,16 +11,29 @@ export function createPixVirtualCamera(raw,{photoCodec=false,onPhotoError,onPhot
   for (let i = 0; i < lineGroup.length; i++) lineGroup[i] = bars[Math.floor((i % 192) / 32)];
   raw.ci_init(registers);
   let time = 0, step = 0, line = 0, transfers = 0, closed = false, outputBlock = 0;
-  let incoming = null, latched = null, payload = 'test';
+  let incoming = null, latched = null, payload = 'test', lastDmaCompleted=false;
   let shutterDown = false, freeze = false, hold = 0, releaseShutter = false;
   function putBars(dst) {
     for (let j = 0; j < dst.length; j++) dst[j] = bars[Math.floor((j % 192) / 32)];
   }
+  function captureRegisters() {
+    const regs=new Uint32Array(raw.memory.buffer,registers,0x480);
+    const captureRunning=Boolean(regs[0]&0x8000);
+    const sourceBusy=Boolean(regs[0x1108/4]&1),outputBusy=Boolean(regs[0x1118/4]&1);
+    return {captureRunning,sourceBusy,outputBusy,dmaReady:captureRunning?sourceBusy&&outputBusy:sourceBusy||outputBusy};
+  }
   return {
+    captureDiagnostics() {
+      if(closed)return null;const r=captureRegisters();return {...r,transfers,
+        cameraPowered:null,cameraPowerEvidence:'Independent peripheral power bit is not exposed; captureRunning is the guest capture-engine enable bit.',
+        dmaTransferring:r.sourceBusy||r.outputBusy,dmaActivityEvidence:'Source/output DMA busy bits; lastDmaCompleted is the last ci_dma result.',lastDmaCompleted,
+        frameState:{width:192,height:144,format:'RGB565',incomingFrameReady:Boolean(incoming),latchedFrameReady:Boolean(latched),nextOutputBlock:outputBlock,blocksPerFrame:18,totalDmaBlocks:transfers}};
+    },
     setFrame(frame) {
       if (closed) return;
       if (!frame) { incoming = latched = null; }
-      else if (frame.length === 192 * 144) incoming = frame.slice();
+      // DMA consumes 16-bit RGB565 pixels, never raw bytes or arbitrary arrays.
+      else if (frame instanceof Uint16Array && frame.length === 192 * 144) incoming = frame.slice();
     },
     shutter(down) {
       if (closed) return;
@@ -51,7 +64,8 @@ export function createPixVirtualCamera(raw,{photoCodec=false,onPhotoError,onPhot
             lineGroup.set(latched.subarray(block, block + lineGroup.length));
           } else putBars(lineGroup);
         }
-        if (raw.ci_dma(pixels)) {
+        lastDmaCompleted=Boolean(raw.ci_dma(pixels));
+        if (lastDmaCompleted) {
           payload = latched ? 'live' : 'test';
           transfers++;
           // CSC output chunks span several input-side IRQ cycles. The guest
@@ -87,5 +101,18 @@ export function createPixVirtualCamera(raw,{photoCodec=false,onPhotoError,onPhot
       raw.__wbindgen_free(pixels, 0xc00, 4);
       raw.__wbindgen_free(registers, 0x1200, 4);
     },
+  };
+}
+
+// This is a read-only observation of the running core, not QR status.
+export function readPixOpticalDiagnostics({modelId,core,camera,running,replayPhase}) {
+  const capture=modelId===14 ? camera?.captureDiagnostics()??null : null;
+  return {
+    modelId, pc:core?.program_counter()??null, cycles:core?.execution_cycles().toString()??null,
+    running:Boolean(core&&running), ordinary:replayPhase==='ordinary',
+    capture,cameraPowered:capture?.cameraPowered??null,dmaTransferring:capture?.dmaTransferring??null,frameState:capture?.frameState??null,
+    opticalScanStateConfirmed:false,nativeQrScanActive:null,nativeQrScanVerified:false,
+    unavailableReason:modelId===15 ? 'Pix Party worker does not step the camera.' :
+      capture ? null : 'Original Pix camera is not initialized.'
   };
 }

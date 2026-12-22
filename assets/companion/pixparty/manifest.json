@@ -1,5 +1,163 @@
 {
+  "version": 1,
   "device": "pixparty",
+  "deviceIcon": "device-icons/pixparty.svg",
+  "sources": [
+    {
+      "title": "Bandai · Pix Party and party foods",
+      "url": "https://www.bandai.com/tamagotchi-pix-party-confetti"
+    },
+    {
+      "title": "Bandai · Pix Party manual",
+      "url": "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "garden-rice",
+      "displayName": "Garden Rice",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/garden-rice.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Garden Rice item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "berry-parfait",
+      "displayName": "Berry Parfait",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/berry-parfait.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Berry Parfait item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "foam-kite",
+      "displayName": "Foam Kite",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/foam-kite.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Foam Kite item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "petal-crown",
+      "displayName": "Petal Crown",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/petal-crown.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Petal Crown item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "cloud-chair",
+      "displayName": "Cloud Chair",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/cloud-chair.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Cloud Chair item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "paper-stars",
+      "displayName": "Paper Stars",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/paper-stars.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Paper Stars item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "party-bunting",
+      "displayName": "Party Bunting",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/party-bunting.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Party Bunting item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    },
+    {
+      "id": "garden-invite",
+      "displayName": "Garden Playdate",
+      "category": "item",
+      "path": "assets/companion/pixparty/item/garden-invite.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Party Garden Playdate item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-party-confetti",
+        "https://www.bandai.com/amfile/file/download/file/149/product/1276439/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/pixparty.svg"
   ],

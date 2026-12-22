@@ -51,7 +51,15 @@ function localColorModule(model){
 }
 export async function createNormalColorCore(model,rom,{module}={}){
   const id=COLOR_MODELS[model],n=size(id);
-  const identityRom=rom;
+  if(!normalColorModel(model)||!(rom instanceof Uint8Array))throw Error('Wrong firmware size for this color model');
+  if(model!=='pluscolor'&&rom.length!==n)throw Error('Wrong firmware size for this color model');
+  if(model==='pluscolor'&&rom.length!==PLUS_BANK_BYTES&&(rom.length<PLUS_MIRROR_MIN||rom.length>PLUS_BANK_BYTES*2))
+    throw Error(`Plus Color needs a raw 4 MiB BIN or a verified mirror. This file has ${rom.length.toLocaleString('en-US')} bytes.`);
+  // Digest and native boot must consume the same private snapshot, including
+  // the full acquired mirror identity for Plus Color. Never borrow caller data
+  // across asynchronous hashing, compilation, or instantiation.
+  const identityRom=new Uint8Array(rom);
+  rom=identityRom;
   if(model==='pluscolor')rom=normalizePlusColorRom(rom);
   if(!normalColorModel(model)||!(rom instanceof Uint8Array)||rom.length!==n)throw Error('Wrong firmware size for this color model');
   // Keep exact selected firmware identity for existing browser save records.
@@ -62,7 +70,7 @@ export async function createNormalColorCore(model,rom,{module}={}){
   const mem=()=>new Uint8Array(w.memory.buffer);
   mem().set(rom,w.color_rom());mem().set(digest,w.color_digest());
   if(!w.color_open(id,n))throw Error('Color clock core could not boot this local firmware');
-  let legacy=false;
+  let legacy=false,restoreAttempted=false;
   return {
     width:()=>128,height:()=>128,
     frame(){const p=w.color_frame();return mem().slice(p,p+65536);},
@@ -77,6 +85,11 @@ export async function createNormalColorCore(model,rom,{module}={}){
     capture(){const len=w.color_save(),p=w.color_blob();return len?mem().slice(p,p+len):null;},
     save(){const bytes=this.capture();if(!bytes)throw Error('Set the in-game clock, release buttons, or wait for native activity to finish before saving.');return bytes;},
     restore(bytes){
+      // The native delta restore overwrites listed sectors; it does not clear
+      // changed sectors omitted by a later full snapshot. Always restore only
+      // once into a fresh instance, and discard a candidate after any failure.
+      if(restoreAttempted)throw Error('Restore requires a fresh Color game instance.');
+      restoreAttempted=true;
       if(!(bytes instanceof Uint8Array)||!bytes.length)throw Error('Invalid color save');
       const full=isNormalColorCheckpoint(bytes), payload=full?bytes:unpackLegacy(bytes,n,digest);
       if(payload.length>w.color_max())throw Error('Invalid color save length');

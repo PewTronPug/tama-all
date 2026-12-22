@@ -29,9 +29,20 @@ function oldBattery(value,hash){
 }
 export async function createNormalT7Core(rom,bytes,value){
  if(!globalThis.isSecureContext)throw Error('Open Tama All on a secure connection to use this device.');
+ const {model,hash:expectedHash}=rom??{};
+ if(!t7NormalModel(model)||!(bytes instanceof Uint8Array)||bytes.length!==(model==='tamago'?655360:786432))
+   throw Error('The local T7 firmware does not match the save slot.');
+ // One coherent request across digest, module loading and the fresh File
+ // constructor; do not let a caller mutate bytes, metadata or restore input.
+ bytes=new Uint8Array(bytes);
+ if(value!=null){
+   const state=asBytes(value);
+   if(!state||state.length>17000)throw Error('Invalid T7 battery save.');
+   value=new Uint8Array(state);
+ }
  const hash=hex(await sum(bytes));
- if(hash!==rom.hash||!t7NormalModel(rom.model))throw Error('The local T7 firmware does not match the save slot.');
- const inputs={id:rom.model==='tamago'?11:12,bytes,wasm:await module()};
+ if(hash!==expectedHash)throw Error('The local T7 firmware does not match the save slot.');
+ const inputs={id:model==='tamago'?11:12,bytes,wasm:await module()};
  if(value==null)return createT7BrowserCore(inputs);
  if(isT7Full(value))return createT7BrowserCore({...inputs,checkpoint:asBytes(value)});
  const backup=oldBattery(value,hash);

@@ -1,5 +1,5 @@
 import {localReopen,makeDelta} from './nor-delta.mjs';
-import {readNor,writeNor} from './local-nor-store.mjs';
+import {readVersionedNor,writeNor} from './local-nor-store.mjs';
 const N=16*1024*1024;
 const CHECK_SECONDS=2; // real wall-clock observation; never advances emulation
 const QUIET_SECONDS=.75;
@@ -7,10 +7,12 @@ const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 
 // One instance per Worker/firmware. Open and periodic sampling are sequenced
 // with interpreter calls, so a memory view is never held across an async wait.
-export async function openLiveNor(original,hash,read=readNor,write=writeNor){
+const writeCompared=(hash,delta,options)=>writeNor(hash,delta,undefined,options);
+export async function openLiveNor(original,hash,read=readVersionedNor,write=writeCompared){
  const source=new Uint8Array(original);
- const record=await read(hash);
- const image=localReopen(source,hash,record);
+ const {native:record,nativeGeneration:observedGeneration}=await read(hash);
+ let generation=observedGeneration;
+ const image=localReopen(source,hash,record&&record.version===undefined?{...record,version:1}:record);
  let saved=record?.delta??new Uint8Array(0);
  const restored=new Uint8Array(4096), selected=new Uint8Array(4096);
  const recordView=new DataView(saved.buffer,saved.byteOffset,saved.byteLength);
@@ -39,7 +41,14 @@ export async function openLiveNor(original,hash,read=readNor,write=writeNor){
     if(nowSeconds-observedAt<QUIET_SECONDS)return false;
     writing=true;
     try{
-      await write(hash,actual);
+      const committed=await write(hash,actual,{expectedDelta:saved,expectedGeneration:generation,isCurrent:()=>!closed});
+      if(committed===false){
+        if(closed)return false;
+        closed=true;pending=null;
+        throw Error('Smart native save changed in another tab. Reopen to use the latest save.');
+      }
+      if(closed)return false;
+      generation=committed.nativeGeneration;
       saved=actual;pending=null;return true;
     }finally{writing=false;}
   },

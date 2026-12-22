@@ -1,4 +1,4 @@
-import {readPixReplayJournal,stagePixReplayJournal,finalizePixReplayJournal} from './pix-clock-commit.mjs?v=pix-combined-rtc-1';
+import {readPixReplayJournal,stagePixReplayJournal,finalizePixReplayJournal} from './pix-clock-commit.mjs?v=pix-combined-rtc-2-owned';
 import {planPixReplay,PIX_REPLAY_CHUNK_MS} from './pix-absence.mjs?v=pix-combined-rtc-1';
 
 // The original playable head is never modified by a partial replay.
@@ -10,7 +10,7 @@ export async function stagePixClock({db,row,id,romHash,model='pix',through,creat
      !plan||plan.through===initial) return null;
   function check(){signal?.throwIfAborted();if(!owns())throw new DOMException('Pix session changed','AbortError');}
   check();
-  const identity={id,romHash,model,initial,revision:row.pixStorageRevision,signal};
+  const identity={id,romHash,model,initial,revision:row.pixStorageRevision,signal,owns};
   const copy=await readPixReplayJournal(db,identity);
   if(!copy)return null;
   if(copy.shadow?.through>plan.through)
@@ -25,7 +25,7 @@ export async function stagePixClock({db,row,id,romHash,model='pix',through,creat
       const from=cursor.through,end=from+Math.min(PIX_REPLAY_CHUNK_MS,plan.through-from);
       // If the existing journal already reached this exact target, a zero-time
       // restore rebuilds the live worker without computing the interval again.
-      const replay=await candidate.replayClock({state:first?new Uint8Array(copy.shadow?.state??row.state):undefined,from,through:end,signal,
+      const replay=await candidate.replayClock({state:first?new Uint8Array(copy.shadow?.state??copy.baseState):undefined,from,through:end,signal,
         timeoutMs,
         onProgress:elapsed=>{if(!signal?.aborted&&owns())onProgress(from-initial+elapsed,plan.through-initial);}});
       check();

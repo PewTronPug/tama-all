@@ -1,5 +1,82 @@
 {
+  "version": 1,
   "device": "fouru",
+  "deviceIcon": "device-icons/fouru.svg",
+  "sources": [
+    {
+      "title": "TamaPlanet · 4U Touch Card archive",
+      "url": "https://www.tamaplanet.com/component/content/article/4u-cards?catid=130"
+    },
+    {
+      "title": "Bandai · 4U and Touch Card history",
+      "url": "https://tamagotchi-official.com/jp/history/4u/"
+    },
+    {
+      "title": "Mr. Blinky · 4U app archive",
+      "url": "https://mrblinky.net/tama/4u/app/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "retro",
+      "displayName": "1996 Vintage",
+      "category": "touch-card",
+      "path": "assets/companion/fouru/touch-card/retro.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact product publicity image; no permission to bundle this file verified.",
+      "sourceURL": "https://p-bandai.jp/press/2015/02/1000001518/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi 4U 1996 Vintage touch card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://p-bandai.jp/press/2015/02/1000001518/",
+        "https://www.tamaplanet.com/component/content/article/4u-cards?catid=130",
+        "https://tamagotchi-official.com/jp/history/4u/",
+        "https://mrblinky.net/tama/4u/app/"
+      ]
+    },
+    {
+      "id": "stage",
+      "displayName": "Aikatsu!",
+      "category": "touch-card",
+      "path": "assets/companion/fouru/touch-card/stage.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact archive card reference; no reuse license verified for this image.",
+      "sourceURL": "https://www.tamaplanet.com/component/content/article/4u-cards?catid=130",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi 4U Aikatsu! touch card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.tamaplanet.com/component/content/article/4u-cards?catid=130",
+        "https://tamagotchi-official.com/jp/history/4u/",
+        "https://mrblinky.net/tama/4u/app/"
+      ]
+    },
+    {
+      "id": "holiday",
+      "displayName": "18th Anniversary Christmas",
+      "category": "touch-card",
+      "path": "assets/companion/fouru/touch-card/holiday.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact product publicity image; no permission to bundle this file verified.",
+      "sourceURL": "https://prtimes.jp/main/html/rd/p/000000001.000011769.html",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi 4U 18th Anniversary Christmas touch card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://prtimes.jp/main/html/rd/p/000000001.000011769.html",
+        "https://www.tamaplanet.com/component/content/article/4u-cards?catid=130",
+        "https://tamagotchi-official.com/jp/history/4u/",
+        "https://mrblinky.net/tama/4u/app/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/fouru.svg"
   ],

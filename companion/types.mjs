@@ -1,0 +1,5 @@
+/** @typedef {'simulated-only'|'gated-wire'|'verified-wire'|'read-only-archive'} CapabilityFlag */
+/** @typedef {{deviceId:string,adapterId:string,mode:'simulated'|'wire',recordKind:string,payloadHash:string,acceptedByGuest:boolean,persistedAfterReload:boolean,warnings:readonly string[],timestamp:string}} TransferReceipt */
+/** @typedef {{probeCapabilities:()=>object,createSnapshot:()=>Promise<object>,restoreSnapshot:(backup:object, expected:object, options?:{isCurrent?:()=>boolean})=>Promise<object>,stagePayload:(input:object)=>Promise<TransferReceipt>,simulateLocal:(input:object, options:{expected:object,isCurrent?:()=>boolean})=>Promise<TransferReceipt>,attemptWireTransfer:(input:object)=>Promise<never>}} CompanionAdapter */
+export const FLAGS=Object.freeze({SIMULATED:'simulated-only',GATED:'gated-wire',VERIFIED:'verified-wire',ARCHIVE:'read-only-archive'});
+export const KINDS=Object.freeze(['item','food','wallpaper','accessory','mini-game','destination','cartridge','playdate','packet','design']);

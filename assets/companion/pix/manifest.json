@@ -1,5 +1,156 @@
 {
+  "version": 1,
   "device": "pix",
+  "deviceIcon": "device-icons/pix.svg",
+  "sources": [
+    {
+      "title": "Bandai · Pix and playdates",
+      "url": "https://www.bandai.com/tamagotchi-pix-blue-ocean"
+    },
+    {
+      "title": "Bandai · Pix manual",
+      "url": "https://www.bandai.com/amfile/file/download/file/116/product/1276271/"
+    },
+    {
+      "title": "Tamagotchi Center · Pix QR reference",
+      "url": "https://tamagotchicenter.com/pix/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "garden-rice",
+      "displayName": "Garden Rice",
+      "category": "item",
+      "path": "assets/companion/pix/item/garden-rice.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Garden Rice item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "berry-parfait",
+      "displayName": "Berry Parfait",
+      "category": "item",
+      "path": "assets/companion/pix/item/berry-parfait.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Berry Parfait item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "foam-kite",
+      "displayName": "Foam Kite",
+      "category": "item",
+      "path": "assets/companion/pix/item/foam-kite.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Foam Kite item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "petal-crown",
+      "displayName": "Petal Crown",
+      "category": "item",
+      "path": "assets/companion/pix/item/petal-crown.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Petal Crown item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "cloud-chair",
+      "displayName": "Cloud Chair",
+      "category": "item",
+      "path": "assets/companion/pix/item/cloud-chair.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Cloud Chair item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "paper-stars",
+      "displayName": "Paper Stars",
+      "category": "item",
+      "path": "assets/companion/pix/item/paper-stars.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Paper Stars item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    },
+    {
+      "id": "garden-invite",
+      "displayName": "Garden Playdate",
+      "category": "item",
+      "path": "assets/companion/pix/item/garden-invite.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Local code-studio preview; no corresponding official item or code image verified.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Pix Garden Playdate item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.bandai.com/tamagotchi-pix-blue-ocean",
+        "https://www.bandai.com/amfile/file/download/file/116/product/1276271/",
+        "https://tamagotchicenter.com/pix/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/pix.svg"
   ],

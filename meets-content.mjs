@@ -19,7 +19,10 @@ const isHeader = (b,o) => header.every((x,i)=>b[o+i]===x);
 function checksum(b,n){ let sum=0; for(let i=0;i<n;i++)sum=(sum+b[i])&0xffff; return sum; }
 
 export function parseMeetsRecord(input) {
-  if (!(input instanceof Uint8Array) || input.length < 0x62 || input.length > MAX_BANK || !isHeader(input,0)) throw Error('Not a valid MyMeets content file.');
+  if (!(input instanceof Uint8Array) || input.length < 0x62 || input.length > MAX_BANK) throw Error('Not a valid MyMeets content file.');
+  // Parsed data must not alias a caller-owned file or buffer.
+  input=new Uint8Array(input);
+  if(!isHeader(input,0))throw Error('Not a valid MyMeets content file.');
   const d = new DataView(input.buffer,input.byteOffset,input.byteLength);
   const n=d.getUint32(0x48), tag=d.getUint32(0x4e), id=d.getUint16(0x5a);
   let kind=TAGS.get(tag);
@@ -191,7 +194,10 @@ export function makeMeetsPicture(kind,rgba,name,price=0) {
 // Accept ordinary ZIP packs without extracting paths or writing files. Each
 // entry is bounded to one guest slot, including during decompression.
 export async function readMeetsPack(bytes) {
-  if(bytes.length>8*1024*1024)throw Error('Choose a content file or ZIP under 8 MB.');
+  if(!(bytes instanceof Uint8Array)||bytes.length>8*1024*1024)throw Error('Choose a content file or ZIP under 8 MB.');
+  // The ZIP directory, local entries and payloads must be the same image
+  // even while a compressed entry awaits streaming decompression.
+  bytes=new Uint8Array(bytes);
   if(isHeader(bytes,0))return {records:[parseMeetsRecord(bytes)],skipped:0};
   if(bytes.length<22)throw Error('Choose a MyMeets .txt file or ZIP pack.');
   const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);

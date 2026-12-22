@@ -1,5 +1,112 @@
 {
+  "version": 1,
   "device": "friends",
+  "deviceIcon": "device-icons/friends.svg",
+  "sources": [
+    {
+      "title": "Bandai · Friends history",
+      "url": "https://tamagotchi-official.com/gb/history/"
+    },
+    {
+      "title": "Bandai Friends manual (mirror)",
+      "url": "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+    }
+  ],
+  "entries": [
+    {
+      "id": "paper-star",
+      "displayName": "Paper Star Ring",
+      "category": "catalog",
+      "path": "assets/companion/friends/catalog/paper-star.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Dream Town preview reward; no exact stock reward art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Friends Paper Star Ring catalog image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/gb/history/",
+        "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+      ]
+    },
+    {
+      "id": "rainbow-band",
+      "displayName": "Rainbow Band",
+      "category": "catalog",
+      "path": "assets/companion/friends/catalog/rainbow-band.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Dream Town preview reward; no exact stock reward art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Friends Rainbow Band catalog image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/gb/history/",
+        "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+      ]
+    },
+    {
+      "id": "flower-beads",
+      "displayName": "Flower Beads",
+      "category": "catalog",
+      "path": "assets/companion/friends/catalog/flower-beads.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Dream Town preview reward; no exact stock reward art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Friends Flower Beads catalog image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/gb/history/",
+        "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+      ]
+    },
+    {
+      "id": "garden-day",
+      "displayName": "Garden Day",
+      "category": "catalog",
+      "path": "assets/companion/friends/catalog/garden-day.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Dream Town preview reward; no exact stock reward art confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Friends Garden Day catalog image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/gb/history/",
+        "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+      ]
+    },
+    {
+      "id": "eu-device",
+      "displayName": "European Friends device",
+      "category": "hardware",
+      "path": "assets/companion/friends/hardware/eu-device.webp",
+      "dimensions": {
+        "width": 495,
+        "height": 660
+      },
+      "status": "licensed-hardware-photo",
+      "assetReason": "File-level license recorded with the approved local copy.",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Tamagotchi_Friends.png",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Cpd1009. CC BY-SA 4.0. Resized and encoded as WebP; this derivative retains CC BY-SA 4.0.",
+      "suggestedExactSearch": "Tamagotchi Friends European Friends device hardware image sprite Bandai",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/gb/history/",
+        "https://www.manualslib.com/manual/1576735/bandai-tamagochi-friends.html"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/friends.svg"
   ],

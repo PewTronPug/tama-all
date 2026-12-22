@@ -1,5 +1,403 @@
 {
+  "version": 1,
   "device": "smart",
+  "deviceIcon": "device-icons/smart.svg",
+  "sources": [
+    {
+      "title": "Bandai · 1996 Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_16998/"
+    },
+    {
+      "title": "Bandai · Rainbow Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_16973/"
+    },
+    {
+      "title": "Bandai · Sweets Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_16972/"
+    },
+    {
+      "title": "Bandai · Pastel Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_17214/"
+    },
+    {
+      "title": "Bandai · Melody Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_17211/"
+    },
+    {
+      "title": "Bandai · Sanrio Characters TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_17338/"
+    },
+    {
+      "title": "Bandai · Pixar Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_17739/"
+    },
+    {
+      "title": "Bandai · Gourmet Friends TamaSma Card",
+      "url": "https://toy.bandai.co.jp/ja/topics/01_17155/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "garden",
+      "displayName": "Spring Garden (Companion)",
+      "category": "card",
+      "path": "assets/companion/smart/card/garden.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original virtual card preview; no real TamaSma Card has this identity.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Spring Garden (Companion) card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "night",
+      "displayName": "Starlight (Companion)",
+      "category": "card",
+      "path": "assets/companion/smart/card/night.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original virtual card preview; no real TamaSma Card has this identity.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Starlight (Companion) card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "ocean",
+      "displayName": "Ocean Day (Companion)",
+      "category": "card",
+      "path": "assets/companion/smart/card/ocean.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original virtual card preview; no real TamaSma Card has this identity.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Ocean Day (Companion) card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "bakery",
+      "displayName": "Sweet Bakery (Companion)",
+      "category": "card",
+      "path": "assets/companion/smart/card/bakery.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original virtual card preview; no real TamaSma Card has this identity.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Sweet Bakery (Companion) card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "confetti",
+      "displayName": "Confetti Day",
+      "category": "station-drop",
+      "path": "assets/companion/smart/station-drop/confetti.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion event preview; no matching official drop image confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Confetti Day station drop image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "harbor",
+      "displayName": "Harbor Weekend",
+      "category": "station-drop",
+      "path": "assets/companion/smart/station-drop/harbor.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion event preview; no matching official drop image confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Harbor Weekend station drop image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "bakery-day",
+      "displayName": "Bakery Day",
+      "category": "station-drop",
+      "path": "assets/companion/smart/station-drop/bakery-day.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion event preview; no matching official drop image confirmed.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Smart Bakery Day station drop image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "1996-friends",
+      "displayName": "1996 Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/1996-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_16998/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart 1996 Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "rainbow-friends",
+      "displayName": "Rainbow Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/rainbow-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_16973/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Rainbow Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "sweets-friends",
+      "displayName": "Sweets Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/sweets-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_16972/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Sweets Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "pastel-friends",
+      "displayName": "Pastel Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/pastel-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_17214/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Pastel Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "melody-friends",
+      "displayName": "Melody Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/melody-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_17211/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Melody Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "sanrio-characters",
+      "displayName": "Sanrio Characters",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/sanrio-characters.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_17338/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Sanrio Characters stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "pixar-friends",
+      "displayName": "Pixar Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/pixar-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_17739/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Pixar Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_17739/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17155/"
+      ]
+    },
+    {
+      "id": "gourmet-friends",
+      "displayName": "Gourmet Friends",
+      "category": "stock-card",
+      "path": "assets/companion/smart/stock-card/gourmet-friends.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; Bandai disallows unauthorized reproduction. No file-specific permission recorded.",
+      "sourceURL": "https://toy.bandai.co.jp/ja/topics/01_17155/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Smart Gourmet Friends stock card image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://toy.bandai.co.jp/ja/topics/01_17155/",
+        "https://toy.bandai.co.jp/ja/topics/01_16998/",
+        "https://toy.bandai.co.jp/ja/topics/01_16973/",
+        "https://toy.bandai.co.jp/ja/topics/01_16972/",
+        "https://toy.bandai.co.jp/ja/topics/01_17214/",
+        "https://toy.bandai.co.jp/ja/topics/01_17211/",
+        "https://toy.bandai.co.jp/ja/topics/01_17338/",
+        "https://toy.bandai.co.jp/ja/topics/01_17739/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/smart.svg"
   ],

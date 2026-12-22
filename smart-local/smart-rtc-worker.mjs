@@ -1,3 +1,4 @@
+import {readSmartCardBusDiagnostics} from '../companion/devices/smart-native-boundary.mjs';
 import {anchor,reopen,remaining,commitReplay,sameSource,validate} from './journal.mjs';
 import {readPair,compareAndCommit,readSmartState} from './rtc-store.mjs';
 import {localReopen,makeDelta,withDelta} from './nor-delta.mjs';
@@ -5,7 +6,7 @@ const ROM_BYTES=16*1024*1024, ZERO=new Uint8Array();
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 const fail=(x,m)=>{if(!x)throw Error(m);};
 let deltaCache=null; // One per interpreter identity; owned byte copies only.
-let x,source,romHash,nativeBytes,nativeBase,row,observedRev=null,persistedFlashRevision=null,busy=false;
+let x,source,romHash,nativeBytes,nativeBase,nativeGeneration,row,observedRev=null,persistedFlashRevision=null,busy=false;
 async function instantiate(){
  let memory;
  const env={environ_sizes_get(n,len){const v=new DataView(memory.buffer);v.setUint32(n,0,true);v.setUint32(len,0,true);return 0;},environ_get(){return 0;},proc_exit(){throw Error('Interpreter exited');}};
@@ -63,6 +64,13 @@ function capture(){
  }
  reset();return {machine,delta};
 }
+async function commitCurrent(next,expectedRev,message,options={}){
+ const committed=await compareAndCommit({hash:romHash,expectedNative:nativeBytes,
+  expectedGeneration:nativeGeneration,expectedRev,next,...options});
+ fail(committed,message);
+ // Adopt only the token returned by our own completed transaction.
+ nativeGeneration=committed.nativeGeneration;
+}
 async function open(m){
  fail(!source,'Only one Smart session per Worker');
  fail(m.image instanceof ArrayBuffer&&m.image.byteLength===ROM_BYTES,'Use your original Smart image');
@@ -70,13 +78,13 @@ async function open(m){
  source=new Uint8Array(m.image);romHash=await digest(source);
  if(m.romHash!==undefined)fail(romHash===m.romHash,'Original firmware digest mismatch');
  x??=await instantiate();
- const pair=await readPair(romHash);nativeBytes=pair.native?.delta??ZERO;nativeBase=await digest(nativeBytes);
+ const pair=await readPair(romHash);nativeBytes=pair.native?.delta??ZERO;nativeGeneration=pair.nativeGeneration;nativeBase=await digest(nativeBytes);
  // Older local RTC candidates wrote native rows without a version.
  // Keep the normal image identity and delta validation in localReopen.
  const nativeRecord=pair.native&&pair.native.version===undefined?
    {...pair.native,version:1}:pair.native;
  let usedNativeFallback=false;
- if(sameSource(pair.rtc,{romHash,nativeBase})){
+ if(sameSource(pair.rtc,{romHash,nativeBase})&&(pair.rtc.nativeGeneration??null)===nativeGeneration){
   const old=pair.rtc;
   try{
    imageOpen(withDelta(source,old.delta));
@@ -91,12 +99,12 @@ async function open(m){
   }
   if(!usedNativeFallback){
    const next=reopen(old,m.wallMs,{pause:m.pauseOffline===true});
-   fail(await compareAndCommit({hash:romHash,expectedNative:nativeBytes,expectedRev:old.rev,next}),'Smart save changed in another tab');
+   await commitCurrent(next,old.rev,'Smart save changed in another tab');
    row=next;
   }
  }else{
   imageOpen(localReopen(source,romHash,nativeRecord));
-  usedNativeFallback=!!pair.rtc&&!!pair.native;
+  usedNativeFallback=!!pair.rtc&&(!!pair.native||pair.nativeGeneration!==null);
  }
  observedRev=pair.rtc?.rev??null;persistedFlashRevision=x.web_flash_revision();
  return {...view(),restoredRTC:!!row,usedNativeFallback};
@@ -105,14 +113,14 @@ async function checkpoint(wallMs,{saveSlot=null}={}){
  fail(!row||remaining(row)===0,'Finish the current RTC replay before saving again');
  fail(Number.isSafeInteger(wallMs)&&wallMs>=0,'Invalid checkpoint wall clock');
  const pair=await readPair(romHash),actual=pair.native?.delta??ZERO;
- fail(await digest(actual)===nativeBase,'Smart native save changed in another tab');
+ fail(pair.nativeGeneration===nativeGeneration&&await digest(actual)===nativeBase,'Smart native save changed in another tab');
  // Even fresh tabs with unchanged native bytes must not adopt the
  // revision another tab established after this Worker opened.
  const expectedRev=row?.rev??observedRev;
  fail((pair.rtc?.rev??null)===expectedRev,'Smart RTC save changed in another tab');
  const snapshot=capture(),newBase=await digest(snapshot.delta);
  const next=anchor({romHash,nativeBase:newBase,wallMs:Math.max(wallMs,row?.cursorMs??0,Number.isSafeInteger(pair.rtc?.cursorMs)?pair.rtc.cursorMs:0),rev:pair.rtc?pair.rtc.rev+1:0,...snapshot});
- fail(await compareAndCommit({hash:romHash,expectedNative:nativeBytes,expectedRev,next,replaceNative:true,alsoSaveSlot:saveSlot}),'Smart save changed before checkpoint');
+ await commitCurrent(next,expectedRev,'Smart save changed before checkpoint',{replaceNative:true,alsoSaveSlot:saveSlot});
  nativeBytes=snapshot.delta;nativeBase=newBase;row=next;observedRev=next.rev;persistedFlashRevision=x.web_flash_revision();return view();
 }
 async function slots(){
@@ -136,7 +144,7 @@ async function loadManual(slot,wallMs){
  }finally{x=live;}
  await checkpoint(wallMs);
  const old=row,next=anchor({romHash,nativeBase:wanted.nativeBase,wallMs:Math.max(wallMs,old.cursorMs),rev:old.rev+1,machine:wanted.machine,delta:wanted.delta});
- fail(await compareAndCommit({hash:romHash,expectedNative:nativeBytes,expectedRev:old.rev,next,replaceNative:true,preserveBeforeLoad:true}),'Smart save changed before loading state');
+ await commitCurrent(next,old.rev,'Smart save changed before loading state',{replaceNative:true,preserveBeforeLoad:true});
  nativeBytes=wanted.delta;nativeBase=next.nativeBase;row=next;observedRev=next.rev;x=candidate;persistedFlashRevision=x.web_flash_revision();
  const f=x.web_frame(),frame=f?new Uint16Array(x.memory.buffer,f,16384).slice():null;
  return {...view(frame),sequence:seq++, ...await slots()};
@@ -150,14 +158,14 @@ async function replay(limit,omitFrame=false){
  let next=commitReplay(row,{rev:row.rev,romHash,startMs:row.cursorMs,ranMs:ms,...snapshot},{maxChunkMs:64000});
  const final=remaining(next)===0;
  if(final)next={...next,nativeBase:await digest(snapshot.delta)};
- fail(await compareAndCommit({hash:romHash,expectedNative:nativeBytes,expectedRev:row.rev,next,replaceNative:final}),'Smart save changed during RTC replay');
+ await commitCurrent(next,row.rev,'Smart save changed during RTC replay',{replaceNative:final});
  if(final){nativeBase=next.nativeBase;nativeBytes=snapshot.delta;persistedFlashRevision=x.web_flash_revision();}
  row=next;return {...view(f),executedMs:ms,complete:final};
 }
 async function beginAway(wallMs,pauseOffline){
  if(!row)return {...view(),restoredRTC:false};
  const old=row,next=reopen(old,wallMs,{pause:pauseOffline===true});
- fail(await compareAndCommit({hash:romHash,expectedNative:nativeBytes,expectedRev:old.rev,next}),'Smart save changed while away');
+ await commitCurrent(next,old.rev,'Smart save changed while away');
  row=next;return {...view(),restoredRTC:true};
 }
 let seq=0;
@@ -181,6 +189,7 @@ self.onmessage=async({data:m})=>{
    else if(m.op==='loadManual')r=await loadManual(m.slot,m.wallMs);
    else if(m.op==='replay'){fail(Number.isInteger(m.limit)&&m.limit>0&&m.limit<=64000,'Invalid Smart replay chunk');fail(m.omitFrame===undefined||typeof m.omitFrame==='boolean','Invalid replay display option');r=await replay(m.limit,m.omitFrame===true);}
    else if(m.op==='beginAway')r=await beginAway(m.wallMs,m.pauseOffline);
+   else if(m.op==='cardDiagnostics'){fail(!row||remaining(row)===0,'Smart is catching up');r={cardDiagnostics:readSmartCardBusDiagnostics(x)};}
    else if(m.op==='status')r=view();
    else throw Error('Unsupported Smart RTC operation');
   }

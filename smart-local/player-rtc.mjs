@@ -1,14 +1,14 @@
 // Local Smart RTC integration candidate. Not intended for distribution without stock/browser verification.
 import {smartCanvas,smartPcm} from './browser-av.mjs';
 import {smartDisplayWait} from './display-wait.mjs';
-export function localSmartPlayer({canvas,context,destination,onFrame,onError,onDisplayWait=()=>{},onSaveStatus=()=>{},onRTC=()=>{},owns=()=>true,offlinePaused=()=>false}){
-  const worker=new Worker(new URL('./smart-rtc-worker.mjs?v=smart-rtc-808247c6',import.meta.url),{type:'module'});
+export function localSmartPlayer({canvas,context,destination,onFrame,onError,onActivityBoundary=()=>{},onDisplayWait=()=>{},onSaveStatus=()=>{},onRTC=()=>{},owns=()=>true,offlinePaused=()=>false}){
+  const worker=new Worker(new URL('./smart-rtc-worker.mjs?v=smart-rtc-808247c6-card-read-1-native-generation',import.meta.url),{type:'module'});
   const output=smartCanvas(canvas);
   const display=smartDisplayWait(onDisplayWait);
   const audio=context&&destination?smartPcm(context,destination):null;
   let pending,id=0,gen=0,scheduled=0,disposed=false,playing=false,mask=0,prev=0,debt=0,epoch=0,lastInput=0,speed=1;
   const changes=[];
-  let lastCheckpoint=0, awaySave=null, manualTask=null, transitioning=false, returning=false, skipOffline=false;
+  let lastCheckpoint=0, awaySave=null, manualTask=null, resumeAfterManual=false, transitioning=false, returning=false, skipOffline=false;
   function send(m,transfer=[]){
     if(disposed||pending)return Promise.reject(Error('Smart worker unavailable'));
     return new Promise((resolve,reject)=>{
@@ -26,7 +26,7 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
   worker.onmessage=({data})=>settle(data);
   worker.onerror=()=>{if(pending)settle({id:pending.key,error:'Smart worker stopped'});};
   async function tick(now){
-    scheduled=0;if(!playing||disposed||document.hidden||transitioning)return;
+    scheduled=0;if(!playing||disposed||document.hidden||transitioning||!owns())return;
     const current=epoch;
     // Keep a bounded backlog at 2× rather than discarding it when a
     // Worker round trip takes more than 25 ms. Each request still runs
@@ -38,23 +38,23 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
         const us=Math.min(debt,50_000);debt-=us;
         if(changes.length)mask=changes.shift();
         const m=await send({op:'step',generation:gen,us,mask,muteTransfer:speed!==1});
-        if(!disposed&&playing&&!document.hidden&&epoch===current){
+        if(!disposed&&playing&&!document.hidden&&epoch===current&&owns()){
           if(m.norSaveError)onSaveStatus(false);
           else if(m.savedNor)onSaveStatus(true);
-          if(m.frame){output.present(m.sequence,m.frame);display.frame(m.frame,m.displayBusy);onFrame(m.cycles);}
+          if(m.frame){const painted=output.present(m.sequence,m.frame);display.frame(m.frame,m.displayBusy);onFrame(m.cycles,painted?'live-step':'duplicate');}
           if(audio&&speed===1&&m.pcm?.length)audio.push(m.pcm);
-          if(now-lastCheckpoint>=4000||(m.nativeDirty&&now-lastCheckpoint>=500)){
+          if(owns()&&(now-lastCheckpoint>=4000||(m.nativeDirty&&now-lastCheckpoint>=500))){
             lastCheckpoint=now;
-            try{await send({op:'checkpoint',wallMs:Date.now()});onSaveStatus(true);}
-            catch(e){onSaveStatus(false,e);}
+            try{await send({op:'checkpoint',wallMs:Date.now()});if(!disposed&&owns())onSaveStatus(true);}
+            catch(e){if(!disposed&&owns())onSaveStatus(false,e);}
           }
         }
       }
-    }catch(e){if(!disposed)onError(e);return;}
-    if(!disposed&&playing&&!document.hidden&&!scheduled)schedule();
+    }catch(e){if(!disposed&&owns())onError(e);return;}
+    if(!disposed&&playing&&!document.hidden&&!scheduled&&owns())schedule();
   }
   function schedule(){
-    if(scheduled||pending||transitioning)return;
+    if(scheduled||pending||transitioning||!owns())return;
     if(debt>=1000||(prev&&performance.now()-prev>=17.5)){
       const turn=epoch;
       scheduled=-1;
@@ -66,7 +66,7 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
     }else scheduled=requestAnimationFrame(tick);
   }
   function clearInput(){changes.length=0;mask=lastInput=0;}
-  function pause(){clearInput();display.reset();playing=false;epoch++;cancelAnimationFrame(scheduled);scheduled=0;prev=debt=mask=0;audio?.clear();}
+  function pause(){try{onActivityBoundary();}catch{/* Profile telemetry cannot interrupt native play. */}resumeAfterManual=false;clearInput();display.reset();playing=false;epoch++;cancelAnimationFrame(scheduled);scheduled=0;prev=debt=mask=0;audio?.clear();}
   async function finishAway(r){
     const total=r.pendingMs;
     let batchMs=1000, cheapStreak=0;
@@ -96,19 +96,24 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
     });
   }
   function localCommand(op,slot){
-    if(disposed||transitioning||manualTask)return Promise.reject(Error('Wait for Smart to finish the current save'));
-    const resumeAfter=playing;pause();
+    if(disposed||transitioning||manualTask||!owns())return Promise.reject(Error('Wait for Smart to finish the current save'));
+    const diagnostic=op==='cardDiagnostics';
+    if(diagnostic&&playing)return Promise.reject(Error('Pause this Smart game before reading diagnostics'));
+    const wasPlaying=playing;if(!diagnostic)pause();resumeAfterManual=wasPlaying;
     manualTask=(async()=>{
       try{
-        if(!await waitIdle())throw Error('Smart session closed');
+        if(!await waitIdle()||disposed||!owns())throw Error('Smart session closed or changed');
+        if(diagnostic&&(playing||disposed||transitioning||resumeAfterManual))throw Error('Smart diagnostic canceled because session changed');
         const r=await send({op,slot,wallMs:Date.now()});
-        if(op!=='slots'){lastCheckpoint=performance.now();onSaveStatus(true);}
-        if(r.frame){output.present(r.sequence,r.frame);onFrame(r.cycles);}
+        if(disposed||!owns())return r; // Native result may already be durable; never paint or notify a replacement owner.
+        if(op!=='slots'&&op!=='cardDiagnostics'){lastCheckpoint=performance.now();onSaveStatus(true);}
+        if(r.frame){const painted=output.present(r.sequence,r.frame);onFrame(r.cycles,painted?'manual':'manual-duplicate');}
         return r;
-      }catch(e){if(op!=='slots')onSaveStatus(false,e);throw e;}
+      }catch(e){if(!disposed&&owns()&&op!=='slots'&&op!=='cardDiagnostics')onSaveStatus(false,e);throw e;}
       finally{
         manualTask=null;
-        if(resumeAfter&&!disposed&&!transitioning&&!document.hidden){playing=true;schedule();}
+        const resumeAfter=resumeAfterManual;resumeAfterManual=false;
+        if(resumeAfter&&!disposed&&!transitioning&&!document.hidden&&owns()){playing=true;schedule();}
       }
     })();
     return manualTask;
@@ -121,26 +126,33 @@ export function localSmartPlayer({canvas,context,destination,onFrame,onError,onD
     },
     skipAway(){skipOffline=true;},
     slots:()=>localCommand('slots'),
+    cardDiagnostics:async()=>{if(playing||disposed||transitioning||manualTask)throw Error('Pause this Smart game and wait for any save to finish.');const r=await localCommand('cardDiagnostics');return r.cardDiagnostics;},
     saveGame:()=>localCommand('checkpoint'),
     saveState:()=>localCommand('saveManual'),
     loadState:(slot)=>localCommand('loadManual',slot),
     suspendForAway(){
       if(transitioning&&awaySave)return awaySave;
+      if(disposed||!owns())return Promise.resolve(false);
       pause();transitioning=true;
-      awaySave=(async()=>{try{if(manualTask)await manualTask.catch(()=>{});if(!(await waitIdle()))return false;await send({op:'checkpoint',wallMs:Date.now()});onSaveStatus(true);return true;}
-      catch(e){onSaveStatus(false,e);return false;}})();
+      awaySave=(async()=>{try{if(manualTask)await manualTask.catch(()=>{});if(disposed||!owns()||!(await waitIdle())||disposed||!owns())return false;await send({op:'checkpoint',wallMs:Date.now()});if(!disposed&&owns())onSaveStatus(true);return true;}
+      catch(e){if(!disposed&&owns())onSaveStatus(false,e);return false;}})();
       return awaySave;
     },
     async returnFromAway(resumeAfter=true){
-      if(disposed||!gen||returning||!awaySave)return;
+      if(disposed||!gen||returning||!awaySave||!owns())return;
       returning=true;
       try{
-        if(await awaySave){await finishAway(await send({op:'beginAway',wallMs:Date.now(),pauseOffline:offlinePaused()}));}
-        transitioning=false;playing=resumeAfter;awaySave=null;if(playing)schedule();
-      }catch(e){transitioning=false;onError(e);}
+        const saved=await awaySave;if(disposed||!owns())return;
+        if(saved){const r=await send({op:'beginAway',wallMs:Date.now(),pauseOffline:offlinePaused()});if(disposed||!owns())return;await finishAway(r);}
+        if(disposed||!owns())return;transitioning=false;playing=resumeAfter;awaySave=null;if(playing)schedule();
+      }catch(e){transitioning=false;if(!disposed&&owns())onError(e);}
       finally{returning=false;}
     },
-    resume(){if(!disposed&&gen&&!transitioning){playing=true;schedule();}},
+    resume(){
+      if(disposed||!gen||transitioning)return;
+      if(manualTask){resumeAfterManual=true;return;}
+      playing=true;schedule();
+    },
     pause,
     setSpeed(value){
       if(value!==1&&value!==2)throw RangeError('Unsupported Smart speed');

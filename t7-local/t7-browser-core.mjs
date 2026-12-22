@@ -16,7 +16,7 @@ function pack(row){
 async function unpack(source,model){
   if(!(source instanceof Uint8Array)||source.length!==TOTAL||
      !TAG.every((v,i)=>source[i]===v))throw Error('Expected a full T7 checkpoint; battery-only saves are not RTC checkpoints.');
-  const data=source.slice(); // Snapshot before any async work.
+  const data=new Uint8Array(source); // Snapshot before any async work.
   const legacy=data.subarray(HEAD,HEAD+EEPROM),slice=data.subarray(HEAD+EEPROM);
   if(!MAGIC.every((v,i)=>slice[i]===v))throw Error('Unsupported T7 runtime format.');
   return {version:1,format:'T7L4',model,hash:hex(slice.subarray(12,44)),legacy,slice,

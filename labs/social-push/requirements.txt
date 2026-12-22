@@ -1,0 +1,2 @@
+# Official web-push-libs Python sender, not a deployed backend.
+pywebpush==2.5.0

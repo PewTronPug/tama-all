@@ -1,0 +1,109 @@
+paradise (device icon: device-icons/paradise.svg)
+  Missing Asset | Kite | assets/companion/paradise/craft/kite.png
+  Missing Asset | Ufo | assets/companion/paradise/craft/ufo.png
+  Missing Asset | Planter | assets/companion/paradise/craft/planter.png
+  Missing Asset | Lantern | assets/companion/paradise/craft/lantern.png
+  Missing Asset | Party Tiara | assets/companion/paradise/lab-item/party-tiara.png
+  Missing Asset | Impressive Beard | assets/companion/paradise/lab-item/impressive-beard.png
+  Missing Asset | Royal Cape | assets/companion/paradise/lab-item/royal-cape.png
+  Missing Asset | Luxury Bath | assets/companion/paradise/lab-item/luxury-bath.png
+idl (device icon: device-icons/idl.svg)
+  Missing Asset | Item Workshop | assets/companion/idl/atelier/item.png
+  Missing Asset | Room Workshop | assets/companion/idl/atelier/wallpaper.png
+  Missing Asset | Meal Kitchen | assets/companion/idl/atelier/meal.png
+  Missing Asset | Sweet Shop | assets/companion/idl/atelier/snack.png
+  Missing Asset | Accessory Studio | assets/companion/idl/atelier/accessory.png
+  Missing Asset | Gift Desk | assets/companion/idl/atelier/gift.png
+  Missing Asset | Letter Desk | assets/companion/idl/atelier/letter.png
+  Missing Asset | Color Garden Studio | assets/companion/idl/station-pack/color-garden-studio.png
+  Missing Asset | iD L Picnic | assets/companion/idl/station-pack/id-l-picnic.png
+id (device icon: device-icons/id.svg)
+  Missing Asset | Item Workshop | assets/companion/id/atelier/item.png
+  Missing Asset | Room Workshop | assets/companion/id/atelier/wallpaper.png
+  Missing Asset | Meal Kitchen | assets/companion/id/atelier/meal.png
+  Missing Asset | Sweet Shop | assets/companion/id/atelier/snack.png
+  Missing Asset | Accessory Studio | assets/companion/id/atelier/accessory.png
+  Missing Asset | Photo Dress | assets/companion/id/atelier/photo-dress.png
+  Missing Asset | Photo Background | assets/companion/id/atelier/photo-background.png
+  Missing Asset | Play & Movie Stage | assets/companion/id/atelier/movie.png
+  Missing Asset | Gift Desk | assets/companion/id/atelier/gift.png
+  Missing Asset | Letter Desk | assets/companion/id/atelier/letter.png
+  Missing Asset | Photo Garden Studio | assets/companion/id/station-pack/photo-garden-studio.png
+  Missing Asset | iD Picnic | assets/companion/id/station-pack/id-picnic.png
+fouru (device icon: device-icons/fouru.svg)
+  Missing Asset | 1996 Vintage | assets/companion/fouru/touch-card/retro.png
+  Missing Asset | Aikatsu! | assets/companion/fouru/touch-card/stage.png
+  Missing Asset | 18th Anniversary Christmas | assets/companion/fouru/touch-card/holiday.png
+fouruplus (device icon: device-icons/fouruplus.svg)
+  Missing Asset | Spring Garden+ | assets/companion/fouruplus/touch-card/spring-plus.png
+  Missing Asset | Parade+ | assets/companion/fouruplus/touch-card/parade-plus.png
+on (device icon: device-icons/on.svg)
+  Missing Asset | Blossom Walk | assets/companion/on/park/blossom-walk.png
+  Missing Asset | Firefly Pier | assets/companion/on/park/firefly-pier.png
+  Missing Asset | Maple Market | assets/companion/on/park/maple-market.png
+  Missing Asset | Snow Globe Plaza | assets/companion/on/park/snow-globe-plaza.png
+  Missing Asset | Petal Ribbon | assets/companion/on/preset/petal-ribbon.png
+  Missing Asset | Lantern Pudding | assets/companion/on/preset/lantern-pudding.png
+  Missing Asset | Garden Toast | assets/companion/on/preset/garden-toast.png
+  Missing Asset | Acorn Pin | assets/companion/on/preset/acorn-pin.png
+  Missing Asset | Maple Tiles | assets/companion/on/preset/maple-tiles.png
+  Missing Asset | Frost Cushion | assets/companion/on/preset/frost-cushion.png
+  Missing Asset | Ice Step | assets/companion/on/preset/ice-step.png
+ps (device icon: device-icons/ps.svg)
+  Missing Asset | Rice Bowl | assets/companion/ps/design/rice-bowl.png
+  Missing Asset | Berry Tart | assets/companion/ps/design/berry-tart.png
+  Missing Asset | Rain Coat | assets/companion/ps/design/rain-coat.png
+  Missing Asset | Star Clip | assets/companion/ps/design/star-clip.png
+  Missing Asset | Wind-up Bird | assets/companion/ps/design/wind-up-bird.png
+  Missing Asset | Cloud Room | assets/companion/ps/design/cloud-room.png
+  Missing Asset | Heart Note | assets/companion/ps/design/heart-note.png
+  Missing Asset | Melody Land | assets/companion/ps/pierce/melody-land.png
+  Missing Asset | Love & Melody | assets/companion/ps/pierce/love-and-melody.png
+  Missing Asset | Royal Change | assets/companion/ps/pierce/royal-change.png
+  Missing Asset | Miraculize | assets/companion/ps/pierce/miraculize.png
+  Missing Asset | Baby Change | assets/companion/ps/pierce/baby-change.png
+  CC BY 2.0 | P’s Aikatsu! edition | assets/companion/ps/hardware/aikatsu-device.webp
+pluscolor (device icon: device-icons/pluscolor.svg)
+  Missing Asset | Garden Rice | assets/companion/pluscolor/market/deka-rice.png
+  Missing Asset | Sky Curtain | assets/companion/pluscolor/market/deka-curtain.png
+  Missing Asset | Cloud Ball | assets/companion/pluscolor/market/deka-ball.png
+  Missing Asset | Peach Drops | assets/companion/pluscolor/market/deka-sweet.png
+p1 (device icon: device-icons/p1.svg)
+  Missing Asset | Gen 1 growth chart | assets/companion/p1/reference/growth-chart.png
+p2 (device icon: device-icons/p2.svg)
+  Missing Asset | Gen 2 growth chart | assets/companion/p2/reference/growth-chart.png
+tamago (device icon: device-icons/tamago.svg)
+  Missing Asset | Mametchi | assets/companion/tamago/figure/mame.png
+  Missing Asset | Memetchi | assets/companion/tamago/figure/meme.png
+  Missing Asset | Kuchipatchi | assets/companion/tamago/figure/kuchi.png
+friends (device icon: device-icons/friends.svg)
+  Missing Asset | Paper Star Ring | assets/companion/friends/catalog/paper-star.png
+  Missing Asset | Rainbow Band | assets/companion/friends/catalog/rainbow-band.png
+  Missing Asset | Flower Beads | assets/companion/friends/catalog/flower-beads.png
+  Missing Asset | Garden Day | assets/companion/friends/catalog/garden-day.png
+  CC BY-SA 4.0 | European Friends device | assets/companion/friends/hardware/eu-device.webp
+smart (device icon: device-icons/smart.svg)
+  Missing Asset | Spring Garden (Companion) | assets/companion/smart/card/garden.png
+  Missing Asset | Starlight (Companion) | assets/companion/smart/card/night.png
+  Missing Asset | Ocean Day (Companion) | assets/companion/smart/card/ocean.png
+  Missing Asset | Sweet Bakery (Companion) | assets/companion/smart/card/bakery.png
+  Missing Asset | Confetti Day | assets/companion/smart/station-drop/confetti.png
+  Missing Asset | Harbor Weekend | assets/companion/smart/station-drop/harbor.png
+  Missing Asset | Bakery Day | assets/companion/smart/station-drop/bakery-day.png
+pix (device icon: device-icons/pix.svg)
+  Missing Asset | Garden Rice | assets/companion/pix/item/garden-rice.png
+  Missing Asset | Berry Parfait | assets/companion/pix/item/berry-parfait.png
+  Missing Asset | Foam Kite | assets/companion/pix/item/foam-kite.png
+  Missing Asset | Petal Crown | assets/companion/pix/item/petal-crown.png
+  Missing Asset | Cloud Chair | assets/companion/pix/item/cloud-chair.png
+  Missing Asset | Paper Stars | assets/companion/pix/item/paper-stars.png
+  Missing Asset | Garden Playdate | assets/companion/pix/item/garden-invite.png
+pixparty (device icon: device-icons/pixparty.svg)
+  Missing Asset | Garden Rice | assets/companion/pixparty/item/garden-rice.png
+  Missing Asset | Berry Parfait | assets/companion/pixparty/item/berry-parfait.png
+  Missing Asset | Foam Kite | assets/companion/pixparty/item/foam-kite.png
+  Missing Asset | Petal Crown | assets/companion/pixparty/item/petal-crown.png
+  Missing Asset | Cloud Chair | assets/companion/pixparty/item/cloud-chair.png
+  Missing Asset | Paper Stars | assets/companion/pixparty/item/paper-stars.png
+  Missing Asset | Party Bunting | assets/companion/pixparty/item/party-bunting.png
+  Missing Asset | Garden Playdate | assets/companion/pixparty/item/garden-invite.png

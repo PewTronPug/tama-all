@@ -8,7 +8,10 @@ export async function openParadiseJournal(slot,profile){
     r.onblocked=()=>rej(Error('Close other Paradise tabs and reopen this game.'));
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
   });
-  const key=base=>JSON.stringify([slot,base]);
+  const key=base=>{
+    if(typeof base!=='string'||!base.length||base.length>160)throw new TypeError('Invalid Paradise checkpoint revision.');
+    return JSON.stringify([slot,base]);
+  };
   function change(fn,signal){
     if(signal?.aborted)return Promise.reject(signal.reason);
     return new Promise((res,rej)=>{
@@ -27,10 +30,16 @@ export async function openParadiseJournal(slot,profile){
       const r=db.transaction('partial').objectStore('partial').get(key(base));
       r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
     });},
-    stage(base,at,state,signal){return change(s=>{
-      const k=key(base),old=s.get(k);
-      old.onsuccess=()=>{if(!old.result||old.result.at<at)s.put({base,at,state},k);};
-    },signal);},
+    async stage(base,at,state,signal){
+      const k=key(base);
+      if(!Number.isSafeInteger(at)||at<0||!(state instanceof Uint8Array)||!state.length)
+        throw new TypeError('Invalid Paradise shadow checkpoint.');
+      const snapshot=new Uint8Array(state);
+      return change(s=>{
+        const old=s.get(k);
+        old.onsuccess=()=>{if(!signal?.aborted&&(!old.result||old.result.at<at))s.put({base,at,state:snapshot},k);};
+      },signal);
+    },
     clear:base=>change(s=>s.delete(key(base))),
     close:()=>db.close(),
   };

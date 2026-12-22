@@ -1,5 +1,80 @@
 {
+  "version": 1,
   "device": "tamago",
+  "deviceIcon": "device-icons/tamago.svg",
+  "sources": [
+    {
+      "title": "Bandai · Tama-Go and Gotchi Figures commercial",
+      "url": "https://www.youtube.com/watch?v=cWa8VVnugS0"
+    },
+    {
+      "title": "TamaTalk · Figure photo and product-number reference",
+      "url": "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/"
+    },
+    {
+      "title": "Tama-Go instruction booklet (mirror)",
+      "url": "https://manuals.plus/m/dfa5d8184cbc17862f5150fe31786ca65b78ea258f6267ab14164edefbd9b5d0"
+    }
+  ],
+  "entries": [
+    {
+      "id": "mame",
+      "displayName": "Mametchi",
+      "category": "figure",
+      "path": "assets/companion/tamago/figure/mame.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact full-figure photo in a forum post; public viewing is not a reuse grant. No photo license verified.",
+      "sourceURL": "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Tama-Go Mametchi figure image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+        "https://www.youtube.com/watch?v=cWa8VVnugS0",
+        "https://manuals.plus/m/dfa5d8184cbc17862f5150fe31786ca65b78ea258f6267ab14164edefbd9b5d0"
+      ]
+    },
+    {
+      "id": "meme",
+      "displayName": "Memetchi",
+      "category": "figure",
+      "path": "assets/companion/tamago/figure/meme.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact full-figure photo in a forum post; public viewing is not a reuse grant. No photo license verified.",
+      "sourceURL": "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Tama-Go Memetchi figure image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+        "https://www.youtube.com/watch?v=cWa8VVnugS0",
+        "https://manuals.plus/m/dfa5d8184cbc17862f5150fe31786ca65b78ea258f6267ab14164edefbd9b5d0"
+      ]
+    },
+    {
+      "id": "kuchi",
+      "displayName": "Kuchipatchi",
+      "category": "figure",
+      "path": "assets/companion/tamago/figure/kuchi.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact full-figure photo in a forum post; public viewing is not a reuse grant. No photo license verified.",
+      "sourceURL": "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Tama-Go Kuchipatchi figure image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://www.tamatalk.com/threads/tamatown-tama-go-figures-complete-list.188899/",
+        "https://www.youtube.com/watch?v=cWa8VVnugS0",
+        "https://manuals.plus/m/dfa5d8184cbc17862f5150fe31786ca65b78ea258f6267ab14164edefbd9b5d0"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/tamago.svg"
   ],

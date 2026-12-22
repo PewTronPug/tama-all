@@ -2,7 +2,7 @@
 import {smartCanvas,smartPcm} from './browser-av.mjs';
 import {smartDisplayWait} from './display-wait.mjs';
 export function localSmartPlayer({canvas,context,destination,onFrame,onError,onDisplayWait=()=>{},onSaveStatus=()=>{}}){
-  const worker=new Worker(new URL('./engine-worker.mjs',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./engine-worker.mjs?v=native-generation1',import.meta.url),{type:'module'});
   const output=smartCanvas(canvas);
   const display=smartDisplayWait(onDisplayWait);
   const audio=context&&destination?smartPcm(context,destination):null;

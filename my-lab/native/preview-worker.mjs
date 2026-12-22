@@ -3,7 +3,9 @@ import init,{BrowserCore} from './pocketpet_wasm.js';
 import {identifyMyLabFirmware} from './mylab-profile.mjs';
 import {nativeBootKey} from './native-key-prepare.mjs';
 import {pwmSignal} from './lab-audio.mjs';
-import {openLabStorage} from './mylab-appdata-storage.mjs';
+import {readParadiseUartDiagnostics} from '../../companion/devices/paradise-native-boundary.mjs';
+import {openLabStorage} from './mylab-appdata-storage.mjs?v=appdata-native-identity-1';
+let adultDiagnosticAllowed=false;
 let core,input,closing=false,opening=false, outstanding=false, then=0, active=false, suspended=false;
 const hexes=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const cancel=new AbortController();
@@ -38,6 +40,13 @@ function cleanup(){
 function fail(){cleanup();if(!closing)postMessage({type:'error'});}
 globalThis.onmessage=async({data:m})=>{
  try{
+  if(m?.type==='uartDiagnostics'&&Number.isSafeInteger(m.id)){
+   // Do not call fail() for an unavailable diagnostic; this is not a guest fault.
+   if(!adultDiagnosticAllowed||!core||!active||opening||closing||suspended||pendingExit!==null)
+    {reply('uartDiagnosticsResult',{id:m.id,error:'Open the native adult My Lab game first.'});return;}
+   try{reply('uartDiagnosticsResult',{id:m.id,diagnostic:{...readParadiseUartDiagnostics(core,{model:'mylab'}),stamp:'STOCK DIAGNOSTIC ONLY — D2 ACCEPTANCE REQUIRED',transferLocksGranted:0}});}
+   catch{reply('uartDiagnosticsResult',{id:m.id,error:'Could not read the native link diagnostic.'});}return;
+  }
   if(m?.type==='close'){
    closing=true;suspended=true;
    if(opening)cancel.abort();
@@ -66,7 +75,7 @@ globalThis.onmessage=async({data:m})=>{
    return;
   }
   if(m?.type==='open'&&!core&&!opening&&m.bytes instanceof ArrayBuffer){
-   opening=true;
+   opening=true;adultDiagnosticAllowed=m.profile==null;
    const raw=input=new Uint8Array(m.bytes),profile=identifyMyLabFirmware(raw);
    if(profile?.version!=='v1.0.00'||profile.compatibility)throw Error();
    const before=await digest(raw);

@@ -1,5 +1,175 @@
 {
+  "version": 1,
   "device": "paradise",
+  "deviceIcon": "device-icons/paradise.svg",
+  "sources": [
+    {
+      "title": "Bandai · Paradise gifts and My Lab",
+      "url": "https://tamagotchi-official.com/us/series/paradise/"
+    },
+    {
+      "title": "Bandai · Royal Kingdom Lab Tama",
+      "url": "https://tamagotchi-official.com/us/series/paradise/news/01_1719/"
+    },
+    {
+      "title": "Tamagotchi Center · P-COM Lab",
+      "url": "https://tamagotchicenter.com/p-com"
+    }
+  ],
+  "entries": [
+    {
+      "id": "kite",
+      "displayName": "Kite",
+      "category": "craft",
+      "path": "assets/companion/paradise/craft/kite.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion craft template, not a released Lab item.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Paradise Kite craft image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "ufo",
+      "displayName": "Ufo",
+      "category": "craft",
+      "path": "assets/companion/paradise/craft/ufo.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion craft template, not a released Lab item.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Paradise Ufo craft image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "planter",
+      "displayName": "Planter",
+      "category": "craft",
+      "path": "assets/companion/paradise/craft/planter.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion craft template, not a released Lab item.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Paradise Planter craft image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "lantern",
+      "displayName": "Lantern",
+      "category": "craft",
+      "path": "assets/companion/paradise/craft/lantern.png",
+      "dimensions": null,
+      "status": "no-confirmed-image",
+      "assetReason": "Original Companion craft template, not a released Lab item.",
+      "sourceURL": null,
+      "license": null,
+      "attribution": "No exact artwork approved.",
+      "suggestedExactSearch": "Tamagotchi Paradise Lantern craft image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "party-tiara",
+      "displayName": "Party Tiara",
+      "category": "lab-item",
+      "path": "assets/companion/paradise/lab-item/party-tiara.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; no file-level approval for an offline copy.",
+      "sourceURL": "https://tamagotchi-official.com/us/series/paradise/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Paradise Party Tiara lab item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "impressive-beard",
+      "displayName": "Impressive Beard",
+      "category": "lab-item",
+      "path": "assets/companion/paradise/lab-item/impressive-beard.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; no file-level approval for an offline copy.",
+      "sourceURL": "https://tamagotchi-official.com/us/series/paradise/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Paradise Impressive Beard lab item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "royal-cape",
+      "displayName": "Royal Cape",
+      "category": "lab-item",
+      "path": "assets/companion/paradise/lab-item/royal-cape.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; no file-level approval for an offline copy.",
+      "sourceURL": "https://tamagotchi-official.com/us/series/paradise/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Paradise Royal Cape lab item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    },
+    {
+      "id": "luxury-bath",
+      "displayName": "Luxury Bath",
+      "category": "lab-item",
+      "path": "assets/companion/paradise/lab-item/luxury-bath.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; no file-level approval for an offline copy.",
+      "sourceURL": "https://tamagotchi-official.com/us/series/paradise/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Paradise Luxury Bath lab item image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/paradise/",
+        "https://tamagotchi-official.com/us/series/paradise/news/01_1719/",
+        "https://tamagotchicenter.com/p-com"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/paradise.svg"
   ],

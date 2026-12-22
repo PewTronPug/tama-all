@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createNormalColorCore} from '../color-normal-runtime.mjs';
+const bytes=readFileSync(new URL('../normal-color/color-core.wasm',import.meta.url));
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'bd99a799e84153f5589c63892b9657226664823e7ec6e4b32d697681ade31df8');
+const module=await WebAssembly.compile(bytes);
+const base=new Uint8Array(0x400000);
+new DataView(base.buffer).setUint32(0,0x00c00400,true); // generated, not a retail signature
+await assert.rejects(createNormalColorCore('id',base,{module}),/Wrong firmware size/);
+const x=(await WebAssembly.instantiate(module,{})).exports;x._initialize();
+const input=()=>new Uint8Array(x.memory.buffer,x.color_rom(),0x800000);
+input().set(base);
+assert.equal(x.color_open(11,base.length),0);
+input().set(base,base.length);
+assert.equal(x.color_open(11,0x800000),0,'doubling a 4MiB-style vector cannot normalize the address space');
+new DataView(input().buffer,input().byteOffset,input().byteLength).setUint32(0x400000,0x02000401,true);
+assert.equal(x.color_open(11,0x800000),0,'unaligned generated vector rejected');
+new DataView(input().buffer,input().byteOffset,input().byteLength).setUint32(0x400000,0x02000400,true);
+assert.equal(x.color_open(11,0x800000),1,'valid 8MiB-layout generated entry');
+assert.equal(x.color_pc(),0x02000400);
+assert.equal(x.color_cycles(),0n);
+console.log('SYNTHETIC NEGATIVE GEOMETRY TEST ONLY: native shipped iD rejects 4MiB bank and 4MiB-style mirrored reset, accepts valid generated 8MiB geometry at zero cycles. No slot map, IR, stock or unlock proof.');

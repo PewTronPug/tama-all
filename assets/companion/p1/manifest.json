@@ -1,5 +1,32 @@
 {
+  "version": 1,
   "device": "p1",
+  "deviceIcon": "device-icons/p1.svg",
+  "sources": [
+    {
+      "title": "Bandai · Gen 1 Growth Chart",
+      "url": "https://tamagotchi-official.com/us/series/original/item/01_200/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "growth-chart",
+      "displayName": "Gen 1 growth chart",
+      "category": "reference",
+      "path": "assets/companion/p1/reference/growth-chart.png",
+      "dimensions": null,
+      "status": "exact-online-reference",
+      "assetReason": "Exact official reference; no file-level approval for an offline copy.",
+      "sourceURL": "https://tamagotchi-official.com/us/series/original/item/01_200/",
+      "license": null,
+      "attribution": "Reference only; no file-level reuse grant confirmed.",
+      "suggestedExactSearch": "Tamagotchi Original P1 Gen 1 growth chart reference image sprite Bandai",
+      "licenseURL": null,
+      "sourcesReviewed": [
+        "https://tamagotchi-official.com/us/series/original/item/01_200/"
+      ]
+    }
+  ],
   "bundled": [
     "device-icons/p1.svg"
   ],

@@ -1,0 +1,33 @@
+--- a/runtime-src/crates/capybara-core/src/emulator/peripherals/uart.rs
++++ b/runtime-src/crates/capybara-core/src/emulator/peripherals/uart.rs
+@@ -52,2 +52,7 @@
+     pub link_rx_consumed: u32,
++    // Diagnostic lifetime only: never alter serialized checkpoint format.
++    #[serde(skip)]
++    pub link_tx_discarded: u64,
++    #[serde(skip)]
++    pub link_rx_discarded: u64,
+     tx_phase: u64,
+@@ -83,2 +88,4 @@
+             link_rx_consumed: 0,
++            link_tx_discarded: 0,
++            link_rx_discarded: 0,
+             tx_phase: 0,
+@@ -199,2 +206,3 @@
+                     self.rx_jetes += self.rx_fifo.len() as u64;
++                    self.link_rx_discarded = self.link_rx_discarded.saturating_add(self.rx_fifo.len() as u64);
+                     self.rx_fifo.clear();
+@@ -203,2 +211,3 @@
+                 if (val & 0x04) != 0 {
++                    self.link_tx_discarded = self.link_tx_discarded.saturating_add(self.tx_fifo.len() as u64);
+                     self.tx_fifo.clear();
+@@ -326,2 +335,4 @@
+     pub fn reinitialiser(&mut self) {
++        self.link_tx_discarded = self.link_tx_discarded.saturating_add(self.tx_fifo.len() as u64);
++        self.link_rx_discarded = self.link_rx_discarded.saturating_add(self.rx_fifo.len() as u64);
+         self.tx_fifo.clear();
+@@ -333,2 +344,4 @@
+     pub fn vider_la_ligne(&mut self) {
++        self.link_tx_discarded = self.link_tx_discarded.saturating_add(self.tx_out.len() as u64);
++        self.link_rx_discarded = self.link_rx_discarded.saturating_add(self.rx_in.len() as u64).saturating_add(self.rx_fifo.len() as u64);
+         self.tx_out.clear();
