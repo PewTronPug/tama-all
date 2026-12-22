@@ -1,3 +1,4 @@
+import {friendInput,sharePreviewData} from './social-shell.mjs?v=1';
 import {createIdentityKey,loadIdentityKey,forgetIdentityKey,identityFingerprint} from './identity-key-store.mjs';
 import {verifiedPublic} from './peer-proof.mjs';
 import {makeFriendShareLink,drawFriendQr} from './profile-qr.mjs';
@@ -10,7 +11,20 @@ const modelName={paradise:'Paradise',idl:'iD L',fouru:'4U',on:'Meets / On',ps:"P
 const live=new Map();let seen={},myTopModels=new Set();
 let formProfile=null,formRevision=null,policyEpoch=0;
 let state,review=null,restoreReview=null, busy=false,cardEpoch=0,reviewEpoch=0,backupEpoch=0,routeGeneration=0,pageClosed=false,ownKey=null,keyEpoch=0;
-function clearShare(){cardEpoch++;$('cardOut').value='';$('linkOut').value='';const canvas=$('friendQr');canvas.hidden=true;canvas.width=canvas.height=1;$('friendQrDownload').hidden=true;$('friendQrDownload').removeAttribute('href');}
+function renderSharePreview(){
+ const own=permitted()?state?.profile:null;
+ const model=sharePreviewData(own,{shareBio:$('shareBio').checked,avatar:$('shareAvatar').checked,top:$('shareTop').checked,showcase:$('shareShowcase').checked,card:$('cardOut').value,link:$('linkOut').value},parseCard,parseFriendLink);
+ $('profileChipLabel').textContent=own?own.username+'#'+own.tag:'My profile';$('profileChipAvatar').textContent=own?.username?.slice(0,1).toUpperCase()||'?';
+ $('sharePreviewName').textContent=model.name||'Create your profile';$('sharePreviewMode').textContent=model.mode;
+ const av=$('sharePreviewAvatar');av.replaceChildren();av.textContent=own?.username?.slice(0,1).toUpperCase()||'?';
+ if(model.avatar){const image=document.createElement('img');image.src=model.avatar;image.alt='Shared avatar preview';av.append(image);}
+ $('sharePreviewBio').textContent=model.bio;$('sharePreviewBio').hidden=!model.bio;
+ const host=$('sharePreviewTop');host.replaceChildren();
+ for(const row of model.top){const item=document.createElement('div');item.className='social-preview-tama';const label=p((modelName[row.model]||row.model)+' · '+row.edition+' · '+row.minutes+' min');item.append(label);const shot=model.showcase.find(x=>x.model===row.model&&x.edition===row.edition);if(shot){const image=document.createElement('img');image.alt='Shared gameplay thumbnail';image.src=shot.thumbnail;item.append(image);}host.append(item);}
+ $('sharePreviewHint').textContent=model.pending?'Refresh the share preview to include your selected media. Until then this shows the text card.':model.mode==='Exact prepared card'||model.mode==='Exact friend link'?'This is exactly the information prepared for sharing. Nothing is sent automatically.':'This is the text-card preview. Choose extra fields in Share profile.';
+}
+function refreshOptedPreview(){if(permitted()&&state?.profile&&($('shareAvatar').checked||$('shareTop').checked||$('shareShowcase').checked||$('shareBio').checked)&&typeof $('exportCard').onclick==='function')void $('exportCard').onclick();}
+function clearShare(){cardEpoch++;$('cardOut').value='';$('linkOut').value='';const canvas=$('friendQr');canvas.hidden=true;canvas.width=canvas.height=1;$('friendQrDownload').hidden=true;$('friendQrDownload').removeAttribute('href');renderSharePreview();}
 const status=t=>{$('status').textContent=t;};
 function permitted(){if(pageClosed||!window.TamaKidsRoute||window.TamaKidsRoute.locked||window.TamaKidsRoute.redirect)return false;try{const value=localStorage.getItem('tama-all:kids-lock:v1');return value===null||JSON.parse(value)?.active===false;}catch{return false;}}
 window.addEventListener('pagehide',()=>{pageClosed=true;routeGeneration++;clearShare();reviewEpoch++;backupEpoch++;});
@@ -20,7 +34,7 @@ function p(text){const el=document.createElement('p');el.textContent=text;return
 async function write(op,seen=state?.revision){
  if(busy||!permitted())return;
  busy=true;status("Saving…");const generation=routeGeneration,owns=()=>permitted()&&generation===routeGeneration;
- try{const updated=await localSocial({op,seen,owns});if(!owns())return;state=updated;if(op.kind==='profile'||op.kind==='restore'){clearShare();render(true);}else render();status('Saved locally.');}
+ try{const updated=await localSocial({op,seen,owns});if(!owns())return;state=updated;if(op.kind==='profile'||op.kind==='restore'){clearShare();render(true);refreshOptedPreview();}else render();status('Saved locally.');}
  catch(e){if(!owns())return;status(e.message);try{const updated=await localSocial({owns});if(owns()){state=updated;render();}}catch{if(owns())status('Local social storage is unavailable. Your draft was kept.');}}
  finally{busy=false;}
 }
@@ -38,7 +52,7 @@ function render(hydrateProfile=false){
  const own=state.profile,renderedRevision=state.revision;
  if(hydrateProfile){$('username').value=own?.username??'';$('tag').value=own?.tag??'';$('bio').value=own?.bio??'';formProfile=own?structuredClone(own):null;formRevision=renderedRevision;}
  else if(sameProfile(own,formProfile))formRevision=renderedRevision;
- $('identity').textContent=own?own.username+'#'+own.tag+' · local/offline':'Create a local identity first.';
+ $('identity').textContent=own?own.username+'#'+own.tag+' · local/offline':'Create a local identity first.';renderSharePreview();
  $('exportCard').disabled=!own;$('createIdentityKey').disabled=!own||Boolean(ownKey);if(hydrateProfile)void refreshIdentityKey();
  const query=$('search').value.toLowerCase();$('friends').replaceChildren();
  const overlap=f=>new Set((f.top??[]).map(x=>x.model).filter(m=>myTopModels.has(m))).size;
@@ -51,6 +65,11 @@ function render(hydrateProfile=false){
    l.append(input,document.createTextNode(label));input.addEventListener('change',()=>write({kind:'preferences',id:f.id,favorite:f.favorite,playdates:f.playdates,gifts:f.gifts,profileVisible:f.profileVisible,[k]:input.checked},renderedRevision));row.append(l);
   }
   row.append(button('Remove',()=>write({kind:'remove',id:f.id},renderedRevision)),button('Block',()=>write({kind:'block',id:f.id},renderedRevision)));
+  const all=[...row.children],head=document.createElement('div');head.className='social-friend-head';
+  if(all[0]?.tagName==='IMG')head.append(all.shift());
+  if(all.length)head.append(all.shift());
+  const invite=document.createElement('a');invite.className='social-invite-link';invite.textContent=f.playdates?'Invite':'Playdates';invite.href='./#friend='+f.id;invite.target='_blank';invite.rel='noopener noreferrer';head.append(invite);
+  const more=document.createElement('details');more.className='social-friend-more';const summary=document.createElement('summary');summary.textContent='Profile & settings';more.append(summary,...all);row.replaceChildren(head,more);row.className='social-friend-row';
   $('friends').append(row);
  }
  const trusted=state.trust?.[own?.id]??{};const pinHost=$('trustedPins');pinHost.replaceChildren();
@@ -65,7 +84,7 @@ function render(hydrateProfile=false){
 if(permitted()){
  try{const initial=await localSocial({owns:permitted});if(permitted()){state=initial;render(true);}}catch{status('Local social storage is unavailable. Reload to retry.');}
  $('profile').onsubmit=e=>{e.preventDefault();write({kind:'profile',username:$('username').value,tag:$('tag').value,bio:$('bio').value},formRevision);};
- for(const k of ['shareBio','shareAvatar','shareTop','shareShowcase'])$(k).onchange=clearShare;
+ for(const k of ['shareBio','shareAvatar','shareTop','shareShowcase'])$(k).onchange=()=>{clearShare();refreshOptedPreview();};
  $('exportCard').onclick=async()=>{clearShare();const epoch=cardEpoch;try{const profile=structuredClone(state.profile),shareBio=$('shareBio').checked,avatarWanted=$('shareAvatar').checked,topWanted=$('shareTop').checked,showcaseWanted=$('shareShowcase').checked;if(showcaseWanted&&!topWanted)throw Error('Select Include Top 3 to share matching screenshots.');
  const owns=()=>epoch===cardEpoch&&permitted()&&sameProfile(state?.profile,profile);
  const initialAvatar=avatarWanted?(await readMedia('avatar')).revision:null,initialShowcase=showcaseWanted?(await readShowcaseCaptures()).revision:null;
@@ -75,23 +94,23 @@ if(permitted()){
  if(!owns())return;
  const [current,latestAvatar,latestShowcase]=await Promise.all([localSocial({owns}),avatarWanted?readMedia('avatar'):null,showcaseWanted?readShowcaseCaptures():null]);
  if(!owns())return;
- if(!sameProfile(current.profile,profile)||avatarWanted&&latestAvatar.revision!==initialAvatar||showcaseWanted&&latestShowcase.revision!==initialShowcase)throw Error('Profile or images changed in another tab. Review and create the card again.');$('cardOut').value=showcaseWanted?cardV4Json(profile,{shareBio,avatar,top,showcase}):avatarWanted||topWanted?cardV2Json(profile,{shareBio,avatar,top}):cardJson(profile,{shareBio});
+ if(!sameProfile(current.profile,profile)||avatarWanted&&latestAvatar.revision!==initialAvatar||showcaseWanted&&latestShowcase.revision!==initialShowcase)throw Error('Profile or images changed in another tab. Review and create the card again.');$('cardOut').value=showcaseWanted?cardV4Json(profile,{shareBio,avatar,top,showcase}):avatarWanted||topWanted?cardV2Json(profile,{shareBio,avatar,top}):cardJson(profile,{shareBio});renderSharePreview();
  status(showcaseWanted?'Offline card includes '+showcase.length+' local gameplay thumbnails. Share only with trusted people; copied cards cannot be remotely revoked. No slots or saves included.':'Copy this offline card to share. No screenshots or slot identifiers included.');}catch(e){if(epoch===cardEpoch)status(e.message);}};
  $('createIdentityKey').onclick=async()=>{const id=state?.profile?.id,epoch=++keyEpoch,owns=()=>permitted()&&state?.profile?.id===id&&keyEpoch===epoch;if(!id||!owns())return;$('createIdentityKey').disabled=true;
   try{await createIdentityKey(id,owns);if(owns()){await refreshIdentityKey();status('Local nonexportable identity key created. Share only its public fingerprint.');}}catch(e){if(owns())status(e.message);}finally{if(permitted()&&!ownKey)$('createIdentityKey').disabled=false;}};
  $('exportPinnedCard').onclick=async()=>{if(!permitted()||!ownKey||!state?.profile)return;clearShare();const profile=structuredClone(state.profile),key=ownKey,epoch=keyEpoch,share=$('shareBio').checked,owns=()=>permitted()&&state?.profile?.id===profile.id&&keyEpoch===epoch&&ownKey===key&&$('shareBio').checked===share;
-  try{if(await identityFingerprint(profile.id,owns)!==key.proof.fingerprint||!owns())throw Error('Identity key changed. Review again.');$('cardOut').value=cardV3Json(profile,key.proof,{shareBio:share});status('Share this public fingerprint card privately; compare the fingerprint through a trusted channel.');}catch(e){if(owns()){status(e.message);await refreshIdentityKey();}}};
+  try{if(await identityFingerprint(profile.id,owns)!==key.proof.fingerprint||!owns())throw Error('Identity key changed. Review again.');$('cardOut').value=cardV3Json(profile,key.proof,{shareBio:share});renderSharePreview();status('Share this public fingerprint card privately; compare the fingerprint through a trusted channel.');}catch(e){if(owns()){status(e.message);await refreshIdentityKey();}}};
  let forgetConfirm=null;
  $('forgetIdentityKey').onclick=async()=>{const id=state?.profile?.id,key=ownKey,epoch=keyEpoch;if(!permitted()||!key||!id)return;
   if(forgetConfirm!==key.proof.fingerprint){forgetConfirm=key.proof.fingerprint;$('forgetIdentityKey').textContent='Confirm forget key (peers must re-review)';return;}
   const owns=()=>permitted()&&keyEpoch===epoch&&state?.profile?.id===id&&ownKey===key;
   try{await forgetIdentityKey(id,key.proof.fingerprint,owns);if(owns()){clearShare();forgetConfirm=null;$('forgetIdentityKey').textContent='Forget local identity key';window.dispatchEvent(new Event('tama-social-policy-changed'));if(typeof BroadcastChannel==='function')try{const c=new BroadcastChannel('tama-social-policy-v1');c.postMessage('changed');c.close();}catch{}await refreshIdentityKey();status('Local key forgotten. Existing peers must review your new key.');}}catch(e){if(owns())status(e.message);}};
  $('copyCard').onclick=()=>{const field=$('cardOut');if(!field.value){status('Create a friend card first.');return;}field.select();if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(field.value).then(()=>status('Friend card copied.'),()=>status('Card selected; use Copy.'));else status('Card selected; use Copy.');};
- $('shareLink').onclick=()=>{if(!permitted())return;clearShare();try{const link=makeFriendShareLink(state.profile,location.href,{shareBio:$('shareBio').checked}),canvas=$('friendQr');drawFriendQr(canvas,link);$('linkOut').value=link;$('friendQrDownload').href=canvas.toDataURL('image/png');$('friendQrDownload').hidden=false;canvas.hidden=false;status('Share the link or QR privately. It contains the selected text-only card; no avatar, playtime, screenshot or slot data.');}catch(e){clearShare();status(e.message);}};
+ $('shareLink').onclick=()=>{if(!permitted())return;clearShare();try{const link=makeFriendShareLink(state.profile,location.href,{shareBio:$('shareBio').checked}),canvas=$('friendQr');drawFriendQr(canvas,link);$('linkOut').value=link;renderSharePreview();$('friendQrDownload').href=canvas.toDataURL('image/png');$('friendQrDownload').hidden=false;canvas.hidden=false;status('Share the link or QR privately. It contains the selected text-only card; no avatar, playtime, screenshot or slot data.');}catch(e){clearShare();status(e.message);}};
  function loadFriendLink(){if(!permitted()||!location.hash.startsWith('#card='))return;reviewEpoch++;review=null;$('reviewPanel').hidden=true;$('cardIn').value='';try{const decoded=parseFriendLink(location.hash);$('cardIn').value=decoded;status('Friend card from link loaded. Review before adding.');}catch(e){status(e.message);}finally{history.replaceState(null,'',location.pathname+location.search);}}
  loadFriendLink();window.addEventListener('hashchange',loadFriendLink);
  $('review').onclick=async()=>{const epoch=++reviewEpoch,text=$('cardIn').value,seen=state?.revision;review=null;$('reviewPanel').hidden=true;$('pinReview').hidden=true;$('confirmPin').checked=false;$('accept').textContent='Add reviewed card';
- try{const card=parseCard(text);if(card.proof)await verifiedPublic(card.proof);let staged=text;if(card.avatar||card.showcase){const avatar=card.avatar?await sanitizeSharedAvatar(card.avatar):null;
+ try{const decoded=friendInput(text,parseFriendLink),card=parseCard(decoded);if(card.proof)await verifiedPublic(card.proof);let staged=decoded;if(card.avatar||card.showcase){const avatar=card.avatar?await sanitizeSharedAvatar(card.avatar):null;
  if(card.showcase){const showcase=[];for(const x of card.showcase){if(epoch!==reviewEpoch||!permitted()||$('cardIn').value!==text)return;showcase.push({...x,thumbnail:await sanitizeShowcaseThumbnail(x.thumbnail)});}staged=cardV4Json(card,{shareBio:true,avatar,top:card.top,showcase});}
  else staged=cardV2Json(card,{shareBio:true,avatar,top:card.top});}
  if(epoch!==reviewEpoch||$('cardIn').value!==text||!permitted())return;
@@ -143,7 +162,7 @@ const mediaEpoch=new Map();
 async function changeMedia(kind,file){
  if(!permitted())return;
  const text=$('mediaStatus');text.textContent='Checking image…';const epoch=(mediaEpoch.get(kind)||0)+1;mediaEpoch.set(kind,epoch);const owns=()=>permitted()&&mediaEpoch.get(kind)===epoch;
- try{const prior=await readMedia(kind),media=file===null?null:await normalizeMedia(file,kind);if(!owns())return;await writeMedia(kind,media,prior.revision,owns);if(owns()){clearShare();await refreshMedia();text.textContent='Saved locally.';}}
+ try{const prior=await readMedia(kind),media=file===null?null:await normalizeMedia(file,kind);if(!owns())return;await writeMedia(kind,media,prior.revision,owns);if(owns()){clearShare();await refreshMedia();refreshOptedPreview();text.textContent='Saved locally.';}}
  catch(e){if(owns())text.textContent=e.message;}
 }
 if(permitted()){
