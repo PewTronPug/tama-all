@@ -18,7 +18,7 @@ import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from '.
 import { createPixPhoneCamera } from './pix-phone-camera.mjs?v=pix-public-camera-1';
 import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera,readPixOpticalDiagnostics } from './pix-virtual-camera.mjs?v=pix-album-v52-optical-read-1';
-import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
+import { formatCareAlert, careNotificationTag, newCareAlerts, CARE_LOCAL_PREFIX, CARE_OPT_IN, parseCareRecord, careRecordKey, saveCareRecord, listCareRecords, careNotificationsEnabled, setCareNotificationsEnabled } from './care-alerts.mjs';
 import { preparePush, enablePush, schedulePush, cancelPush } from './push-client.mjs';
 import {ADULT_DB,kidDbName,permittedKidRom,saveKidPreview} from '../../kids/kid-store.mjs';
 import {mountKidPlayer} from '../../kids/player.mjs';
@@ -127,6 +127,31 @@ $('#pixFastForward').onclick = () => {
 };
 let careSampleSecond = -1;
 const careSignals = new Map(), careNames = new Map(), careLastSent = new Map(), careAcknowledged = new Set();
+const careObservedAt=new Map();
+function acceptCareRecord(record){
+  const id=record.deviceId, before=careSignals.get(id)||[];
+  for(const reason of before){careAcknowledged.delete(id+':'+reason);careLastSent.delete(id+':'+reason);}
+  careSignals.set(id,record.reasons);careNames.set(id,record.name);careObservedAt.set(id,record.at);
+  for(const reason of record.acknowledged)careAcknowledged.add(id+':'+reason);
+  for(const [reason,time] of Object.entries(record.sent))careLastSent.set(id+':'+reason,time);
+}
+function persistCareDevice(id){
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  const reasons=careSignals.get(id)||[];
+  saveCareRecord(localStorage,{v:2,deviceId:id,name:String(careNames.get(id)||id).slice(0,256),
+    at:careObservedAt.get(id)||Date.now(),reasons,
+    acknowledged:reasons.filter(r=>careAcknowledged.has(id+':'+r)),sent:Object.fromEntries(reasons.filter(r=>careLastSent.has(id+':'+r)).map(r=>[r,careLastSent.get(id+':'+r)]))});
+}
+if(!KIDS_PLAY&&!window.TamaKidsRoute?.locked&&!getLock()?.active)
+  for(const record of listCareRecords(localStorage))acceptCareRecord(record);
+window.addEventListener('storage',event=>{
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  if(event.key===CARE_OPT_IN){renderCarePermission();return;}
+  if(!event.key?.startsWith(CARE_LOCAL_PREFIX))return;
+  const record=parseCareRecord(event.newValue);
+  if(record&&careRecordKey(record.deviceId)===event.key){acceptCareRecord(record);renderCareAlerts();}
+});
+
 
 function show(which) {
   $('#home').hidden = which !== 'home'; $('#workspace').hidden = which !== 'workspace'; $('#library').hidden = which !== 'library';
@@ -384,7 +409,7 @@ let pixNotesEpoch=0,pixNotesSelection=null,pixNotesReview=null;
 const selectedPixNotesKey=()=>activeRom?.model===model&&isPix(model)?
   JSON.stringify([model,activeRom.id,activeRom.hash]):null;
 function renderActive() {
-  refreshCompanion();
+  refreshCompanion();renderCareAlerts();
   if($('#notesPanel').open&&pixNotesSelection!==selectedPixNotesKey())void refreshPixNotes();
   renderPixRtcPause();
   $('#activeRom').textContent = activeRom ? `SELECTED · ${activeRom.name} · ${(activeRom.bytes / 1048576).toFixed(2)} MB${MODELS[model].available === false ? ' · ROM stored; emulator core unavailable' : ''}` : ($('#romList').childElementCount?'Select a ROM from the list.':'Add your game ROM to begin.');
@@ -1100,11 +1125,14 @@ function fitPixExclusive() {
   if(!pixExclusive)return;
   const vv=window.visualViewport;
   const native=document.fullscreenElement===pixFullscreenCard;
-  const props={'--pix-visible-x':native?0:vv?.offsetLeft??0,'--pix-visible-y':native?0:vv?.offsetTop??0,
-    '--pix-visible-w':native?document.documentElement.clientWidth:vv?.width??document.documentElement.clientWidth,
-    '--pix-visible-h':native?document.documentElement.clientHeight:vv?.height??document.documentElement.clientHeight};
+  const zoomed=!native&&vv&&vv.scale>1.01;
+  pixFullscreenCard.classList.toggle('exclusive-zoomed',Boolean(zoomed));
+  const props={'--pix-visible-x':zoomed?vv.offsetLeft:0,'--pix-visible-y':zoomed?vv.offsetTop:0,
+    '--pix-visible-w':zoomed?Math.min(vv.width,innerWidth):innerWidth,
+    '--pix-visible-h':zoomed?Math.min(vv.height,innerHeight):innerHeight};
   for(const [key,value] of Object.entries(props))pixFullscreenCard.style.setProperty(key,value+'px');
   const {width,height}=pixExclusiveShell.getBoundingClientRect();
+  pixExclusiveShell.style.setProperty('--lcd-ratio',String(pixExclusiveCanvas.width/Math.max(1,pixExclusiveCanvas.height)));
   const scale=Math.min(width/Math.max(1,pixExclusiveCanvas.width),height/Math.max(1,pixExclusiveCanvas.height));
   pixExclusiveShell.style.setProperty('--exclusive-lcd-w',Math.max(0,pixExclusiveCanvas.width*scale)+'px');
   pixExclusiveShell.style.setProperty('--exclusive-lcd-h',Math.max(0,pixExclusiveCanvas.height*scale)+'px');
@@ -1123,7 +1151,7 @@ function updateExclusiveShutter(){
 }
 async function closePixExclusive(){
   if(!pixExclusive)return;
-  pixExclusive=false;pixExclusiveNative=false;
+  pixExclusive=false;pixExclusiveNative=false;pixFullscreenCard.classList.remove('exclusive-zoomed');
   pixFullscreenExit.hidden=true;
   delete $('#workspace').dataset.exclusiveCamera;
   document.documentElement.classList.remove('pix-exclusive','tama-exclusive');
@@ -1160,9 +1188,10 @@ document.addEventListener('fullscreenchange',()=>{
   if(pixExclusiveNative&&!document.fullscreenElement)void closePixExclusive();
   else fitPixExclusive();
 });
-window.addEventListener('resize',fitPixExclusive);
-window.visualViewport?.addEventListener('resize',fitPixExclusive);
-window.visualViewport?.addEventListener('scroll',fitPixExclusive);
+function refitPixExclusive(){fitPixExclusive();requestAnimationFrame(fitPixExclusive);setTimeout(fitPixExclusive,120);}
+window.addEventListener('resize',refitPixExclusive);
+window.visualViewport?.addEventListener('resize',refitPixExclusive);
+window.visualViewport?.addEventListener('scroll',refitPixExclusive);
 new MutationObserver(()=>{if($('#workspace').hidden)void closePixExclusive();}).observe($('#workspace'),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('keydown',event=>{
   if(!pixExclusive)return;
@@ -1492,6 +1521,9 @@ async function updateCount() {
 async function refreshShelf() {
   if(KIDS_PLAY)return;
   const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
+  const localIds=new Set(roms.map(r=>r?.id));
+  // Both normal players use the same library; do not retain a deleted pet's alert.
+  for(const id of [...careSignals.keys()])if(!localIds.has(id)){careSignals.delete(id);careNames.delete(id);careObservedAt.delete(id);try{localStorage.removeItem(careRecordKey(id));}catch{}}
   const byModel = new Map();
   for (const rom of roms) if (rom?.model) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
   const saved = new Set(saves.filter(row => row?.id).map(row => row.id));
@@ -1508,18 +1540,21 @@ function activeAlerts() {
   const alerts = [];
   for (const [deviceId, reasons] of careSignals) for (const reason of reasons) {
     const alert = formatCareAlert(deviceId, careNames.get(deviceId), reason);
-    if (alert && !careAcknowledged.has(alert.key)) alerts.push(alert);
+    if (alert && !careAcknowledged.has(alert.key)) alerts.push({...alert,observedAt:careObservedAt.get(deviceId)||0});
   }
   return alerts;
 }
 function renderCareAlerts() {
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   const alerts = activeAlerts(), strip = $('#careAlertStrip');
+  const current=$('#careWorkspaceStrip'), active=alerts.filter(a=>a.deviceId===activeRom?.id);
+  if(current){current.hidden=!active.length;current.textContent=active.map(a=>a.need).join(' · ');current.title='Last reported by the running game';}
   strip.hidden = alerts.length === 0;
-  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}</span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
+  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}<small> · Last observed</small></span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
   strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
     const alert = alerts.find(item => item.key === button.dataset.tend);
     if (!alert) return;
-    careAcknowledged.add(alert.key); void cancelPush(alert.deviceId, alert.reason);
+    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId); void cancelPush(alert.deviceId, alert.reason);
     renderCareAlerts(); await openDeviceId(alert.deviceId);
   });
   for (const card of document.querySelectorAll('.device[data-model]')) {
@@ -1530,7 +1565,7 @@ function renderCareAlerts() {
   }
 }
 function readVerifiedCareSignals() {
-  if(KIDS_PLAY)return;
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   if (!core || !activeRom || typeof core.care_signals !== 'function') return;
   const reasons = [...new Set(core.care_signals().split(',').filter(reason => formatCareAlert(activeRom.id, activeRom.name, reason)))];
   const old = careSignals.get(activeRom.id) || [];
@@ -1539,7 +1574,10 @@ function readVerifiedCareSignals() {
     void cancelPush(activeRom.id, reason);
   }
   careSignals.set(activeRom.id, reasons); careNames.set(activeRom.id, activeRom.name);
+  const changed=old.length!==reasons.length||old.some(r=>!reasons.includes(r));
+  if(changed||!careObservedAt.has(activeRom.id))careObservedAt.set(activeRom.id,Date.now());
   const fresh = newCareAlerts(new Map([[activeRom.id, reasons.filter(reason => !careAcknowledged.has(`${activeRom.id}:${reason}`))]]), careNames, careLastSent, Date.now());
+  if(changed||fresh.length){careObservedAt.set(activeRom.id,Date.now());persistCareDevice(activeRom.id);}
   renderCareAlerts();
   for (const alert of fresh) { void notifyCare(alert).catch(error => console.warn('Care notification unavailable:', error)); playCareChime(); }
 }
@@ -1553,12 +1591,14 @@ async function openDeviceId(deviceId) {
   if(await openWorkspace(rom.model))await selectRom(rom);
 }
 async function notifyCare(alert) {
-  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
-  try { if (await schedulePush(alert)) return; } catch (error) {
-    console.warn('Push scheduling unavailable; showing local alert:', error);
-  }
-  const registration = await navigator.serviceWorker.ready;
-  await registration.showNotification(alert.deviceName, { body: alert.need, tag: careNotificationTag(alert), data: { deviceId: alert.deviceId }, icon: './icon.svg' });
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active||!careNotificationsEnabled(localStorage)||
+     !('Notification' in window)||Notification.permission!=='granted')return;
+  const options={body:alert.need,tag:careNotificationTag(alert),data:{kind:'tama-care',deviceId:alert.deviceId},icon:new URL('./icon.svg',location.href).href};
+  try{
+    const registration=await navigator.serviceWorker?.getRegistration();
+    if(registration){await registration.showNotification(alert.deviceName,options);return;}
+  }catch{/* Desktop direct notification fallback; in-app status stays visible. */}
+  try{const n=new Notification(alert.deviceName,options);n.onclick=()=>{window.focus();void openDeviceId(alert.deviceId);n.close();};}catch{}
 }
 function playCareChime() {
   if (!audioContext || audioContext.state !== 'running' || audioMuted || !audioGain) return;
@@ -1567,22 +1607,35 @@ function playCareChime() {
   tone.connect(gain).connect(audioGain); tone.start(now); tone.stop(now + .11);
   tone.onended = () => { tone.disconnect(); gain.disconnect(); };
 }
-async function requestCareAlertPermission() {
-  void resumeAudio();
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !isSecureContext) return toast('Care notifications need HTTPS or an installed Home Screen app');
-  try {
-    const permission = Notification.requestPermission();
-    const result = await permission;
-    const pushReady = result === 'granted' && await enablePush().catch(error => {
-      console.warn('Closed-app push unavailable:', error); return false;
-    });
-    $('#enableCareAlerts').textContent = result === 'granted' ? 'Care alerts on' : 'Enable care alerts';
-    toast(result !== 'granted' ? 'Notification permission was not granted'
-      : pushReady ? 'Push alerts enabled; install this app to Home Screen on iOS'
-      : 'In-app care alerts enabled. Closed-app push needs an HTTPS push service.');
-  } catch (error) { toast(error.message || String(error)); }
+function renderCarePermission(){
+  const button=$('#enableCareAlerts');if(!button)return;
+  const enabled=careNotificationsEnabled(localStorage)&&'Notification' in window&&Notification.permission==='granted';
+  button.textContent=enabled?'Turn off care notifications':'Enable care notifications';
+  button.setAttribute('aria-pressed',String(enabled));
 }
-$('#enableCareAlerts').onclick = requestCareAlertPermission;
+async function requestCareAlertPermission(){
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  void resumeAudio();
+  if(careNotificationsEnabled(localStorage)&&'Notification' in window&&Notification.permission==='granted'){
+    setCareNotificationsEnabled(localStorage,false);renderCarePermission();
+    try{const reg=await navigator.serviceWorker?.getRegistration();for(const n of await reg?.getNotifications?.()||[])if(n.tag.startsWith('care-'))n.close();}catch{}
+    toast('Care notifications off. In-game care indicators remain available.');return;
+  }
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)){
+    toast('Care alerts work in the game. For iPhone notifications, add Tama All to your Home Screen first.');return;
+  }
+  if(!('Notification' in window)||!isSecureContext){toast('In-game care alerts are available; system notifications are not supported here.');return;}
+  try{
+    const result=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    setCareNotificationsEnabled(localStorage,result==='granted');renderCarePermission();
+    if(result==='granted'){
+      toast('Care notifications enabled while the app is open. Closed-app push is not configured.');
+      for(const alert of activeAlerts())if(alert.deviceId===activeRom?.id&&running&&Date.now()-(careObservedAt.get(alert.deviceId)||0)<5*60_000)void notifyCare(alert);
+    }else toast('System notifications unavailable. In-game care alerts remain enabled.');
+  }catch{toast('In-game care alerts remain available; system notifications are unavailable.');}
+}
+$('#enableCareAlerts').onclick=requestCareAlertPermission;renderCarePermission();
 navigator.serviceWorker?.addEventListener('message', event => { if (!KIDS_PLAY&&event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
 const routedDevice = new URL(location.href).searchParams.get('device');
 const modelQuery=new URL(location.href).searchParams.get('model');

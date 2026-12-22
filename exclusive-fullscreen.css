@@ -150,3 +150,63 @@ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=para
   width:clamp(62px,17svh,69px)!important;height:clamp(53px,15svh,59px)!important;
  }
 }
+
+/* Full visual viewport for both the shelf and standalone players. Fixed stage
+   excludes Companion panels, profile actions and tool drawers. */
+html.root-exclusive body.pearl-desk #workspace#workspace .player-card{
+ inset:auto!important;top:var(--root-visible-y,0px)!important;left:var(--root-visible-x,0px)!important;
+ width:min(100vw,var(--root-visible-w,100vw))!important;height:min(100dvh,var(--root-visible-h,100dvh))!important;
+}
+html.tama-exclusive body.pearl-desk #workspace#workspace .player-card{max-height:none!important;min-width:0!important;contain:layout paint}
+html.tama-exclusive body.pearl-desk #workspace#workspace .player-card::backdrop{background:#f6f5f4}
+html.tama-exclusive body.pearl-desk #workspace#workspace .player-card .controls{
+ --abc-size:min(clamp(44px,19vw,86px),calc((100vw - 56px)/3));
+}
+@media (orientation:portrait){
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card .controls{
+  --abc-size:min(clamp(54px,21vw,94px),calc((100vw - 48px)/3));
+ }
+}
+@media (orientation:landscape){
+ html.tama-exclusive body.pearl-desk #workspace#workspace .player-card{
+  padding-top:max(5px,env(safe-area-inset-top))!important;
+  padding-right:calc(max(8px,env(safe-area-inset-right)) + 46px)!important;
+  gap:clamp(3px,1svh,8px)!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace .player-card .controls{
+  --abc-size:min(clamp(44px,17svh,74px),calc((100svh - 48px)/3));
+  gap:clamp(4px,3svh,12px)!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel{
+  margin-inline-end:0!important;justify-self:center!important;
+ }
+ html.tama-exclusive body.pearl-desk #workspace#workspace[data-control-theme=paradise] .player-card #paradiseWheel:not([hidden]) button{
+  width:clamp(44px,16svh,64px)!important;height:clamp(44px,14svh,59px)!important;
+ }
+}
+
+/* Care status uses the existing soft Pearl palette; no artwork changes. */
+.care-workspace-strip{margin:0;padding:6px 12px;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.care-workspace-strip[hidden]{display:none!important}
+html.tama-exclusive body.pearl-desk #workspace .player-card > #careWorkspaceStrip:not([hidden]){
+ display:block!important;position:absolute;z-index:2;top:max(5px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 65px);margin:0;pointer-events:none;
+}
+
+html.tama-exclusive body.pearl-desk #workspace .player-card #screen{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+
+/* Landscape play never covers the guest LCD with the care status. */
+@media(orientation:landscape){html.tama-exclusive body.pearl-desk #workspace .player-card > #careWorkspaceStrip:not([hidden]){display:none!important}}
+
+/* CSS sizes against the actual container rather than potentially delayed
+   visualViewport/resize events in WebKit after rotating the phone. */
+html.root-exclusive body.pearl-desk #workspace#workspace .player-card:not(.exclusive-zoomed),
+html.pix-exclusive body.pearl-desk #workspace#workspace .player-card:not(.exclusive-zoomed){
+ inset:0!important;width:100vw!important;height:100dvh!important;
+}
+@supports (width:1cqw) {
+ html.tama-exclusive body.pearl-desk #workspace .player-card #shell.shell{container-type:size}
+ html.tama-exclusive body.pearl-desk #workspace .player-card #screen{
+   width:min(100cqw,calc(100cqh * var(--lcd-ratio,1)))!important;
+   height:auto!important;aspect-ratio:auto!important;max-width:100%!important;max-height:100%!important;
+ }
+}

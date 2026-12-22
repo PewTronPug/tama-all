@@ -1,5 +1,10 @@
 # What's new in Tama All
 
+## Fullscreen and care alerts
+
+- Dedicated fullscreen player fits the original LCD aspect ratio and existing controls to the visible phone viewport, including rotation; Companion and settings panels stay outside the play stage. My Lab has its own reversible fullscreen control.
+- Restored local care notices from actual guest-reported needs, persistent across reload, with explicit notification opt-in/off and in-game fallback. iPhone system alerts require Home Screen installation where supported. Unattended closed-app push is not configured.
+
 ## Companion and Friends preview
 
 - Preserves the standalone Companion Playroom and adds local Companion panels for all 15 main models, with device-specific catalogs, local creators and mini-games, read-only Gen 1/2 archives, and backup/rollback controls. These are previews; unverified native transfers remain locked.

@@ -80,6 +80,30 @@ const release=(id,minimum=0)=>{
   else{held.delete(id);controls();}
 };
 const allUp=()=>{for(const entry of held.values())clearTimeout(entry.timer);held.clear();controls();};
+const labFullscreenButton=$('#lab-fullscreen'),labStage=$('.play'),labScreen=$('.screen-frame');
+let labFullscreen=false,labFullscreenScroll=0;
+function fitLabFullscreen(){
+ if(!labFullscreen)return;
+ const r=labScreen.getBoundingClientRect(),scale=Math.min(r.width/160,r.height/128);
+ canvas.style.setProperty('--lab-lcd-w',Math.max(0,160*scale)+'px');canvas.style.setProperty('--lab-lcd-h',Math.max(0,128*scale)+'px');
+}
+const labFullscreenObserver=typeof ResizeObserver==='function'?new ResizeObserver(fitLabFullscreen):null;
+function setLabFullscreen(value){
+ if(KID)return;
+ if(value===labFullscreen)return;
+ allUp();
+ if(value)labFullscreenScroll=window.scrollY;
+ labFullscreen=value;document.documentElement.classList.toggle('lab-local-fullscreen',value);
+ labFullscreenButton.setAttribute('aria-pressed',String(value));labFullscreenButton.setAttribute('aria-label',value?'Exit fullscreen':'Fullscreen');labFullscreenButton.title=value?'Exit fullscreen':'Fullscreen';labFullscreenButton.textContent=value?'×':'⛶';
+ if(embeddedLab)window.parent.postMessage({type:'tama-lab-fullscreen',active:value},location.origin);
+ if(value){labFullscreenObserver?.observe(labScreen);fitLabFullscreen();requestAnimationFrame(fitLabFullscreen);setTimeout(fitLabFullscreen,150);}
+ else{labFullscreenObserver?.disconnect();canvas.style.removeProperty('--lab-lcd-w');canvas.style.removeProperty('--lab-lcd-h');window.scrollTo(0,labFullscreenScroll);}
+}
+labFullscreenButton.hidden=Boolean(KID);
+labFullscreenButton.onclick=()=>setLabFullscreen(!labFullscreen);
+window.addEventListener('resize',()=>{fitLabFullscreen();requestAnimationFrame(fitLabFullscreen);});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&labFullscreen){setLabFullscreen(false);e.preventDefault();}});
+
 
 const stop=()=>{
   resetLabSocial();pearlFramePreview.leave();resetUartDiagnostic();

@@ -37,7 +37,7 @@ import { takePixRtcWake, takePixStandbyShutter, restoreRetainedPixBoot } from '.
 import { createPixPhoneCamera } from './pix-phone-camera.mjs?v=pix-public-camera-1';
 import { createPixSpeaker } from './pix-audio.mjs';
 import { createPixVirtualCamera } from './pix-virtual-camera.mjs?v=pix-album-v52';
-import { formatCareAlert, careNotificationTag, newCareAlerts } from './care-alerts.mjs';
+import { formatCareAlert, careNotificationTag, newCareAlerts, CARE_LOCAL_PREFIX, CARE_OPT_IN, parseCareRecord, careRecordKey, saveCareRecord, listCareRecords, careNotificationsEnabled, setCareNotificationsEnabled } from './care-alerts.mjs';
 import { preparePush, enablePush, schedulePush, cancelPush } from './push-client.mjs';
 import {ADULT_DB,kidDbName,permittedKidRom,saveKidPreview} from './kids/kid-store.mjs';
 import {mountKidPlayer} from './kids/player.mjs';
@@ -179,6 +179,31 @@ $('#speed').addEventListener('input', event => {
 });
 let careSampleSecond = -1;
 const careSignals = new Map(), careNames = new Map(), careLastSent = new Map(), careAcknowledged = new Set();
+const careObservedAt=new Map();
+function acceptCareRecord(record){
+  const id=record.deviceId, before=careSignals.get(id)||[];
+  for(const reason of before){careAcknowledged.delete(id+':'+reason);careLastSent.delete(id+':'+reason);}
+  careSignals.set(id,record.reasons);careNames.set(id,record.name);careObservedAt.set(id,record.at);
+  for(const reason of record.acknowledged)careAcknowledged.add(id+':'+reason);
+  for(const [reason,time] of Object.entries(record.sent))careLastSent.set(id+':'+reason,time);
+}
+function persistCareDevice(id){
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  const reasons=careSignals.get(id)||[];
+  saveCareRecord(localStorage,{v:2,deviceId:id,name:String(careNames.get(id)||id).slice(0,256),
+    at:careObservedAt.get(id)||Date.now(),reasons,
+    acknowledged:reasons.filter(r=>careAcknowledged.has(id+':'+r)),sent:Object.fromEntries(reasons.filter(r=>careLastSent.has(id+':'+r)).map(r=>[r,careLastSent.get(id+':'+r)]))});
+}
+if(!KIDS_PLAY&&!window.TamaKidsRoute?.locked&&!getLock()?.active)
+  for(const record of listCareRecords(localStorage))acceptCareRecord(record);
+window.addEventListener('storage',event=>{
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  if(event.key===CARE_OPT_IN){renderCarePermission();return;}
+  if(!event.key?.startsWith(CARE_LOCAL_PREFIX))return;
+  const record=parseCareRecord(event.newValue);
+  if(record&&careRecordKey(record.deviceId)===event.key){acceptCareRecord(record);renderCareAlerts();}
+});
+
 
 function show(which) {
   if(which!=='workspace')meetsTabs?.clear();
@@ -269,10 +294,11 @@ window.addEventListener('message', event=>{
     renderLabRomStatus();
     return;
   }
+  if(event.data?.type==='tama-lab-fullscreen'&&typeof event.data.active==='boolean'){if(!KIDS_PLAY&&!getLock()?.active)document.documentElement.classList.toggle('lab-immersive',event.data.active);return;}
   if(event.data?.type!=='tama-lab-exit-result')return;
   clearTimeout(labExitTimer);labExitTimer=null;$('#labBack').disabled=false;
   if(event.data.ok!==true){$('#labStatus').textContent='Save not confirmed. My Lab is still open.';return;}
-  $('#labMount').replaceChildren();labFrame=null;
+  document.documentElement.classList.remove('lab-immersive');$('#labMount').replaceChildren();labFrame=null;
   if (location.hash==='#my-lab')history.replaceState(null,'',location.pathname+location.search);
   const returnTo=labReturn;
   labReturn=null;
@@ -596,7 +622,7 @@ async function selectRom(row) {
   activeRom=row;renderActive();$('#launch').disabled=MODELS[model].available===false;void refreshKey();return true;
 }
 function renderActive() {
-  refreshCompanion();
+  refreshCompanion();renderCareAlerts();
   renderRtcInfo();
   $('#activeRom').textContent = activeRom ? `SELECTED · ${activeRom.name} · ${(activeRom.bytes / 1048576).toFixed(2)} MB${MODELS[model].available === false ? ' · ROM stored; emulator core unavailable' : ''}` : ($('#romList').childElementCount?'Select a ROM from the list.':'Add your game ROM to begin.');
 }
@@ -1500,41 +1526,92 @@ $('#reset').onclick = async () => {
   if(isPix(model)&&!activeRom)return toast('Select or add a Pix ROM first');
   if(activeRom)return launchDevice({fresh:isPix(model)});
 };
-function setSmartFullscreen(active) {
-  const button=$('#fullscreen');
-  document.body.classList.toggle('immersive',active);
-  button.setAttribute('aria-pressed',String(active));
-  button.setAttribute('aria-label',active?'Exit fullscreen':'Fullscreen');
-  button.title=active?'Exit fullscreen':'Fullscreen';
+// Dedicated play stage: only the LCD and original controls are visible.
+const exclusiveWorkspace=$('#workspace'), exclusiveCard=exclusiveWorkspace.querySelector('.player-card');
+const exclusiveShell=$('#shell'), exclusiveCanvas=$('#screen'), exclusiveExit=$('#exclusiveExit');
+let rootExclusive=false, rootExclusiveNative=false, rootExclusiveResize=null, rootExclusiveScroll=0, rootExclusiveTrigger=null;
+function fitRootExclusive(){
+  if(!rootExclusive)return;
+  const vv=window.visualViewport, native=document.fullscreenElement===exclusiveCard;
+  // WebKit may report its previous visualViewport after rotation. At normal
+  // scale the dynamic CSS viewport follows the real layout; use visual offsets
+  // only while zoomed. No form inputs are visible on the play stage.
+  const zoomed=!native&&vv&&vv.scale>1.01;
+  exclusiveCard.classList.toggle('exclusive-zoomed',Boolean(zoomed));
+  const width=zoomed?Math.min(vv.width,innerWidth):innerWidth;
+  const height=zoomed?Math.min(vv.height,innerHeight):innerHeight;
+  for(const [key,value] of Object.entries({'--root-visible-x':zoomed?vv.offsetLeft:0,'--root-visible-y':zoomed?vv.offsetTop:0,'--root-visible-w':width,'--root-visible-h':height}))
+    exclusiveCard.style.setProperty(key,Math.max(0,value)+'px');
+  const box=exclusiveShell.getBoundingClientRect(), w=Math.max(1,exclusiveCanvas.width),h=Math.max(1,exclusiveCanvas.height);
+  const scale=Math.max(0,Math.min(box.width/w,box.height/h));
+  exclusiveShell.style.setProperty('--lcd-ratio',String(w/h));
+  exclusiveShell.style.setProperty('--exclusive-lcd-w',w*scale+'px');
+  exclusiveShell.style.setProperty('--exclusive-lcd-h',h*scale+'px');
 }
-$('#fullscreen').onclick = async () => {
-  if(smartSession){
-    releaseAllButtons();void resumeAudio();
-    const active=!document.body.classList.contains('immersive');
-    setSmartFullscreen(active);
-    if(!active&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
-    else if(active&&!/iPhone|iPad|iPod/i.test(navigator.userAgent)){
-      try{await $('#workspace').requestFullscreen?.();}catch{}
-    }
-    return;
+async function closeRootExclusive(){
+  if(!rootExclusive)return;
+  rootExclusive=false;rootExclusiveNative=false;exclusiveCard.classList.remove('exclusive-zoomed');
+  exclusiveExit.hidden=true;
+  document.documentElement.classList.remove('root-exclusive','tama-exclusive');
+  rootExclusiveResize?.disconnect();rootExclusiveResize=null;
+  for(const k of ['--root-visible-x','--root-visible-y','--root-visible-w','--root-visible-h'])exclusiveCard.style.removeProperty(k);
+  for(const k of ['--exclusive-lcd-w','--exclusive-lcd-h'])exclusiveShell.style.removeProperty(k);
+  releaseAllButtons();clearPixTouch();smartSession?.clearInput();
+  $('#fullscreen').setAttribute('aria-pressed','false');
+  $('#fullscreen').setAttribute('aria-label','Fullscreen');$('#fullscreen').title='Fullscreen';
+  try{if(document.fullscreenElement===exclusiveCard)await document.exitFullscreen();}catch{}
+  window.scrollTo(0,rootExclusiveScroll);
+  if(!exclusiveWorkspace.hidden)(rootExclusiveTrigger??$('#fullscreen')).focus({preventScroll:true});
+  rootExclusiveTrigger=null;
+}
+async function openRootExclusive(){
+  if(rootExclusive||exclusiveWorkspace.hidden)return;
+  rootExclusive=true;rootExclusiveNative=false;
+  rootExclusiveScroll=window.scrollY;rootExclusiveTrigger=document.activeElement;
+  document.documentElement.classList.add('root-exclusive','tama-exclusive');
+  document.body.classList.remove('immersive');
+  exclusiveExit.hidden=false;$('#fullscreen').setAttribute('aria-pressed','true');
+  $('#fullscreen').setAttribute('aria-label','Exit fullscreen');$('#fullscreen').title='Exit fullscreen';
+  fitRootExclusive();
+  if(typeof ResizeObserver==='function'){
+    rootExclusiveResize=new ResizeObserver(fitRootExclusive);
+    rootExclusiveResize.observe(exclusiveShell);rootExclusiveResize.observe(exclusiveCanvas);
   }
+  if(!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&exclusiveCard.requestFullscreen){
+    try{await exclusiveCard.requestFullscreen();rootExclusiveNative=document.fullscreenElement===exclusiveCard;}catch{}
+    if(!rootExclusive&&document.fullscreenElement===exclusiveCard){await document.exitFullscreen().catch(()=>{});return;}
+  }
+  if(rootExclusive)exclusiveExit.focus({preventScroll:true});
+}
+function setSmartFullscreen(active){
+  if(KIDS_PLAY){document.body.classList.toggle('immersive',active);return;}
+  if(active)void openRootExclusive();else void closeRootExclusive();
+}
+$('#fullscreen').onclick=async()=>{
   void resumeAudio();
-  if (document.fullscreenElement) { document.body.classList.remove('immersive'); await document.exitFullscreen(); return; }
-  if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); return; }
-  document.body.classList.add('immersive');
-  if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    try { if ($('#workspace').requestFullscreen) await $('#workspace').requestFullscreen(); } catch {}
+  if(KIDS_PLAY){
+    document.body.classList.toggle('immersive');return;
   }
+  if(rootExclusive)await closeRootExclusive();else await openRootExclusive();
 };
-document.addEventListener('keydown', (event) => {
-  if(event.key!=='Escape')return;
-  if(smartSession&&document.body.classList.contains('immersive')){ releaseAllButtons();setSmartFullscreen(false); }
-  else document.body.classList.remove('immersive');
-});
-let smartNativeFullscreen=false;
+exclusiveExit.onclick=()=>void closeRootExclusive();
 document.addEventListener('fullscreenchange',()=>{
-  if(document.fullscreenElement&&smartSession){smartNativeFullscreen=true;return;}
-  if(smartNativeFullscreen&&!document.fullscreenElement){smartNativeFullscreen=false;releaseAllButtons();setSmartFullscreen(false);}
+  if(rootExclusiveNative&&!document.fullscreenElement)void closeRootExclusive();else fitRootExclusive();
+});
+function refitRootExclusive(){fitRootExclusive();requestAnimationFrame(fitRootExclusive);setTimeout(fitRootExclusive,120);}
+window.addEventListener('resize',refitRootExclusive);
+window.visualViewport?.addEventListener('resize',refitRootExclusive);
+window.visualViewport?.addEventListener('scroll',refitRootExclusive);
+new MutationObserver(()=>{if(exclusiveWorkspace.hidden)void closeRootExclusive();else fitRootExclusive();}).observe(exclusiveWorkspace,{attributes:true,attributeFilter:['hidden','data-control-theme','class']});
+document.addEventListener('keydown',event=>{
+  if(!rootExclusive){if(event.key==='Escape'&&KIDS_PLAY)document.body.classList.remove('immersive');return;}
+  if(event.key==='Escape'){event.preventDefault();void closeRootExclusive();return;}
+  if(event.key!=='Tab')return;
+  const items=[exclusiveExit,...exclusiveCard.querySelectorAll('.controls button,#paradiseWheel button,#smartHome,#pixShutter')].filter(el=>!el.disabled&&el.getClientRects().length);
+  const current=items.indexOf(document.activeElement);
+  if(current<0||(event.shiftKey?current===0:current===items.length-1)){
+    event.preventDefault();items[event.shiftKey?items.length-1:0]?.focus({preventScroll:true});
+  }
 });
 
 let lastKidPreviewAt=-Infinity;
@@ -2012,6 +2089,9 @@ async function updateCount() {
 async function refreshShelf() {
   if(KIDS_PLAY)return;
   const [roms, saves] = await Promise.all([all('roms'), all('saves')]);
+  const localIds=new Set(roms.map(r=>r?.id));
+  // Both normal players use the same library; do not retain a deleted pet's alert.
+  for(const id of [...careSignals.keys()])if(!localIds.has(id)){careSignals.delete(id);careNames.delete(id);careObservedAt.delete(id);try{localStorage.removeItem(careRecordKey(id));}catch{}}
   const byModel = new Map();
   for (const rom of roms) if (rom?.model) byModel.set(rom.model, (byModel.get(rom.model) || 0) + 1);
   const saved = new Set(saves.filter(row => row?.id).map(row => row.id));
@@ -2066,18 +2146,21 @@ function activeAlerts() {
   const alerts = [];
   for (const [deviceId, reasons] of careSignals) for (const reason of reasons) {
     const alert = formatCareAlert(deviceId, careNames.get(deviceId), reason);
-    if (alert && !careAcknowledged.has(alert.key)) alerts.push(alert);
+    if (alert && !careAcknowledged.has(alert.key)) alerts.push({...alert,observedAt:careObservedAt.get(deviceId)||0});
   }
   return alerts;
 }
 function renderCareAlerts() {
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   const alerts = activeAlerts(), strip = $('#careAlertStrip');
+  const current=$('#careWorkspaceStrip'), active=alerts.filter(a=>a.deviceId===activeRom?.id);
+  if(current){current.hidden=!active.length;current.textContent=active.map(a=>a.need).join(' · ');current.title='Last reported by the running game';}
   strip.hidden = alerts.length === 0;
-  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}</span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
+  strip.innerHTML = alerts.map(alert => `<div class="care-alert"><span><strong>${esc(alert.deviceName)}</strong> · ${esc(alert.need)}<small> · Last observed</small></span><button class="small" data-tend="${esc(alert.key)}">TEND / OPEN</button></div>`).join('');
   strip.querySelectorAll('[data-tend]').forEach(button => button.onclick = async () => {
     const alert = alerts.find(item => item.key === button.dataset.tend);
     if (!alert) return;
-    careAcknowledged.add(alert.key); void cancelPush(alert.deviceId, alert.reason);
+    careAcknowledged.add(alert.key);persistCareDevice(alert.deviceId); void cancelPush(alert.deviceId, alert.reason);
     renderCareAlerts(); await openDeviceId(alert.deviceId);
   });
   for (const card of document.querySelectorAll('.device[data-model]')) {
@@ -2088,7 +2171,7 @@ function renderCareAlerts() {
   }
 }
 function readVerifiedCareSignals() {
-  if(KIDS_PLAY)return;
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
   if (!core || !activeRom || typeof core.care_signals !== 'function') return;
   const reasons = [...new Set(core.care_signals().split(',').filter(reason => formatCareAlert(activeRom.id, activeRom.name, reason)))];
   const old = careSignals.get(activeRom.id) || [];
@@ -2097,7 +2180,10 @@ function readVerifiedCareSignals() {
     void cancelPush(activeRom.id, reason);
   }
   careSignals.set(activeRom.id, reasons); careNames.set(activeRom.id, activeRom.name);
+  const changed=old.length!==reasons.length||old.some(r=>!reasons.includes(r));
+  if(changed||!careObservedAt.has(activeRom.id))careObservedAt.set(activeRom.id,Date.now());
   const fresh = newCareAlerts(new Map([[activeRom.id, reasons.filter(reason => !careAcknowledged.has(`${activeRom.id}:${reason}`))]]), careNames, careLastSent, Date.now());
+  if(changed||fresh.length){careObservedAt.set(activeRom.id,Date.now());persistCareDevice(activeRom.id);}
   renderCareAlerts();
   for (const alert of fresh) { void notifyCare(alert).catch(error => console.warn('Care notification unavailable:', error)); playCareChime(); }
 }
@@ -2111,12 +2197,14 @@ async function openDeviceId(deviceId) {
   if(!await openWorkspace(rom.model))return; await selectRom(rom);
 }
 async function notifyCare(alert) {
-  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
-  try { if (await schedulePush(alert)) return; } catch (error) {
-    console.warn('Push scheduling unavailable; showing local alert:', error);
-  }
-  const registration = await navigator.serviceWorker.ready;
-  await registration.showNotification(alert.deviceName, { body: alert.need, tag: careNotificationTag(alert), data: { deviceId: alert.deviceId }, icon: './icon.svg' });
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active||!careNotificationsEnabled(localStorage)||
+     !('Notification' in window)||Notification.permission!=='granted')return;
+  const options={body:alert.need,tag:careNotificationTag(alert),data:{kind:'tama-care',deviceId:alert.deviceId},icon:new URL('./icon.svg',location.href).href};
+  try{
+    const registration=await navigator.serviceWorker?.getRegistration();
+    if(registration){await registration.showNotification(alert.deviceName,options);return;}
+  }catch{/* Desktop direct notification fallback; in-app status stays visible. */}
+  try{const n=new Notification(alert.deviceName,options);n.onclick=()=>{window.focus();void openDeviceId(alert.deviceId);n.close();};}catch{}
 }
 function playCareChime() {
   if (!audioContext || audioContext.state !== 'running' || audioMuted || !audioGain) return;
@@ -2125,22 +2213,35 @@ function playCareChime() {
   tone.connect(gain).connect(audioGain); tone.start(now); tone.stop(now + .11);
   tone.onended = () => { tone.disconnect(); gain.disconnect(); };
 }
-async function requestCareAlertPermission() {
-  void resumeAudio();
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !isSecureContext) return toast('Care notifications need HTTPS or an installed Home Screen app');
-  try {
-    const permission = Notification.requestPermission();
-    const result = await permission;
-    const pushReady = result === 'granted' && await enablePush().catch(error => {
-      console.warn('Closed-app push unavailable:', error); return false;
-    });
-    $('#enableCareAlerts').textContent = result === 'granted' ? 'Care alerts on' : 'Enable care alerts';
-    toast(result !== 'granted' ? 'Notification permission was not granted'
-      : pushReady ? 'Push alerts enabled; install this app to Home Screen on iOS'
-      : 'In-app care alerts enabled. Closed-app push needs an HTTPS push service.');
-  } catch (error) { toast(error.message || String(error)); }
+function renderCarePermission(){
+  const button=$('#enableCareAlerts');if(!button)return;
+  const enabled=careNotificationsEnabled(localStorage)&&'Notification' in window&&Notification.permission==='granted';
+  button.textContent=enabled?'Turn off care notifications':'Enable care notifications';
+  button.setAttribute('aria-pressed',String(enabled));
 }
-$('#enableCareAlerts').onclick = requestCareAlertPermission;
+async function requestCareAlertPermission(){
+  if(KIDS_PLAY||window.TamaKidsRoute?.locked||getLock()?.active)return;
+  void resumeAudio();
+  if(careNotificationsEnabled(localStorage)&&'Notification' in window&&Notification.permission==='granted'){
+    setCareNotificationsEnabled(localStorage,false);renderCarePermission();
+    try{const reg=await navigator.serviceWorker?.getRegistration();for(const n of await reg?.getNotifications?.()||[])if(n.tag.startsWith('care-'))n.close();}catch{}
+    toast('Care notifications off. In-game care indicators remain available.');return;
+  }
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)){
+    toast('Care alerts work in the game. For iPhone notifications, add Tama All to your Home Screen first.');return;
+  }
+  if(!('Notification' in window)||!isSecureContext){toast('In-game care alerts are available; system notifications are not supported here.');return;}
+  try{
+    const result=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    setCareNotificationsEnabled(localStorage,result==='granted');renderCarePermission();
+    if(result==='granted'){
+      toast('Care notifications enabled while the app is open. Closed-app push is not configured.');
+      for(const alert of activeAlerts())if(alert.deviceId===activeRom?.id&&running&&Date.now()-(careObservedAt.get(alert.deviceId)||0)<5*60_000)void notifyCare(alert);
+    }else toast('System notifications unavailable. In-game care alerts remain enabled.');
+  }catch{toast('In-game care alerts remain available; system notifications are unavailable.');}
+}
+$('#enableCareAlerts').onclick=requestCareAlertPermission;renderCarePermission();
 navigator.serviceWorker?.addEventListener('message', event => { if (!KIDS_PLAY&&event.data?.type === 'open-device') void openDeviceId(event.data.deviceId); });
 const routedDevice = new URL(location.href).searchParams.get('device');
 const modelQuery=new URL(location.href).searchParams.get('model');
