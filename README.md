@@ -1,14 +1,20 @@
 <h1 align="center">Tama All</h1>
 <p align="center"><img src="tama-all-banner.png" alt="Tama All with three glowing virtual pet handhelds" width="960"></p>
 <p align="center"><a href="https://pewtronpug.github.io/tama-all/"><img src="play-tama-all.svg" alt="Play Tama All" width="228" height="52"></a></p>
-<p align="center"><strong>Your favorite Tamagotchi devices, one browser.</strong></p>
-<p align="center">Hatch, feed, play, and check in on your virtual pets from a phone, tablet, or computer. No app to install.</p>
+<p align="center"><strong>Every generation. One home. Built to work.</strong></p>
+<p align="center">Bring compatible Tamagotchi experiences together in one browser, with clear feature status and reliability ahead of model count.</p>
 
 <p align="center">
   <img src="device-icons/paradise.svg" alt="Tamagotchi Paradise" width="64">
   <img src="device-icons/pix.svg" alt="Tamagotchi Pix" width="64">
   <img src="device-icons/on.svg" alt="Tamagotchi Meets / On" width="64">
 </p>
+
+## Reliability first
+
+Tama All is prioritizing dependable play over adding more device names. A model is not considered fully supported just because its firmware starts or a screen appears. Release claims must be backed by model-specific tests for boot, core gameplay, controls, save/load persistence, and recovery. Hardware-dependent features and browser limitations must be labeled separately.
+
+The current project is in a reliability audit. Some models and features remain experimental or incomplete; check the in-app status and [the release quality gates](docs/reliability-release-gates.md) before relying on a particular capability. We will not describe a model as fully verified without recorded evidence.
 
 ## Companion and Friends preview
 
@@ -32,16 +38,24 @@ Tama All doesn't include or download firmware. Your imported files and saves sta
 
 ## What makes it different
 
-- **A browser emulator for Tamagotchi Pix.** Play the original Pix with touch controls, the shutter, and game audio. On supported browsers, you can also try your own camera and view the Album. Performance and behavior vary by browser; some screens and features are still in progress.
-- **See what your pet needs at a glance.** Supported pets can show care notices on the device shelf while the app is open. Tap a notice to open that pet.
-- **Make it yours.** Meets Studio gives Meets / On players tools for custom wallpapers, items, and Gotchi Points. My Lab has its own workspace, with optional native-size display and locally generated game audio.
-- **Play at your own pace.** Open a device’s clock info to see how it handles time away and turn off offline catch-up where supported. iD, iD L, P’s, 4U+, and Plus Color have a separate long-gap workspace that leaves the normal save alone. Each model’s test coverage and catch-up limits are different.
+- **One browser workspace.** Access supported Tamagotchi experiences from a phone, tablet, or computer without installing a separate app.
+- **Model-specific tools.** Meets Studio, My Lab, Companion panels, and clock controls are kept separate from claims about original hardware behavior.
+- **Local-first data.** Firmware, saves, and keys remain in your browser. Export a backup before changing browsers or clearing site data.
+- **Honest capability labels.** Experimental previews, local-only tools, unavailable hardware features, and verified game behavior are distinct states—not interchangeable claims.
+
+## Current limitations
+
+- **Pix:** Touch controls, shutter, and game audio are implemented, but behavior and performance vary by browser and some screens/features remain in progress. A successful boot alone is not a full compatibility pass.
+- **Smart:** A playable preview with touchscreen controls, square fullscreen, and browser-local native autosaves. Physical animation timing and offline progression are not verified. Read the [Smart controls and source notes](smart-local/README.md).
+- **P1/P2:** Reference archives only; they are not presented as playable models.
+- **Care alerts:** The public GitHub Pages build currently shows in-app notices only. Closed-app push notifications are not configured.
+- **Transfers and linking:** Do not assume a local preview or pairing flow is an original-device transfer. Live retail transfers remain locked until model-specific receipt, cold-reload, and rollback evidence exists.
 
 ## Where Tama All is headed
 
-- **Care notifications across devices.** The goal is to send care alerts to supported phones, tablets, and computers, even when Tama All is closed where the platform allows it. The public GitHub Pages build currently shows in-app notices only. Closed-app notifications depend on browser support, permissions, and the right app setup.
-- **Real-time clock recovery for every supported model.** The goal is for your pet to catch up when you reopen the app, without aging twice or losing progress. Each model is tested separately.
-- **More Tamagotchi devices.** Tama All keeps growing as more devices are dumped by their owners and their hardware behavior is understood. **Smart** is a playable preview with touchscreen controls, square fullscreen, and browser-local native autosaves. Its physical animation timing and offline progression are not verified. Read the [Smart controls and source notes](smart-local/README.md).
+- **Reliability before expansion.** Fix critical boot, navigation, gameplay, and save defects before adding models or major features.
+- **Measured compatibility.** Publish model-by-model results and browser limitations, with the test evidence behind each status.
+- **Useful connected features.** Continue work on care notifications, clock recovery, and device communication only with clearly scoped support and verified behavior.
 
 ## Help shape the next update
 
