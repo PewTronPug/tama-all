@@ -1,5 +1,13 @@
 # What's new in Tama All
 
+## Reliability-first direction
+
+- Set reliability ahead of model-count expansion. New model additions and nonessential feature expansion are paused while Critical or High release blockers remain in advertised playable models.
+- Added [model-by-model release gates](docs/reliability-release-gates.md) covering boot/recovery, representative gameplay, controls/navigation, save and cold-reload persistence, hardware-specific features, browser/device coverage, regression tests, and evidence.
+- Clarified that Verified requires recorded, reproducible evidence for the exact model, firmware/edition, and browser/device combination. Initialization, synthetic fixtures, and screenshots alone are not compatibility proof.
+- Initial audit priorities: reproduce Pix boot failures; resolve P1/P2 menu usability or clearly maintain archive-only labeling; audit Smart gyro, microphone, and linking capabilities; and verify save/load persistence before expanding scope.
+- This is a policy and documentation change, not a claim that the listed defects have already been fixed or that any model has newly passed verification.
+
 ## Restore the previous Pearl visuals
 
 - Restored the original six illustrated care gems and the previous Pearl alert cards from the approved fullscreen preview. The game workspace now opens in a separate viewport layer rather than a constrained shelf column, so the background cannot leak into fullscreen.
